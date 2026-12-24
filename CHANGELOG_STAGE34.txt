@@ -1,0 +1,10 @@
+Stage 34 — Bardic Inspiration Combat Integration
+- Added player command 5E INSPIRE <target>.
+- Added Bardic Inspiration die scaling from d6 through d12 at Bard levels 1, 5, 10, and 15.
+- Grants a persistent single-use die to another living creature in the same room.
+- Uses the existing persistent Bardic Inspiration resource pool.
+- Integrated Inspiration into 5e attack rolls: it is consumed only when the unmodified
+  attack would miss; natural 1 and natural 20 retain their normal behavior.
+- Added 16 focused tests for die progression, uses, target validation, and attack-roll behavior.
+- Documented current limitations: attack rolls only, same-room range approximation,
+  no 10-minute expiration, and no live-server verification.

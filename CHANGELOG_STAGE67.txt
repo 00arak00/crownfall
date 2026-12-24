@@ -1,0 +1,1 @@
+Stage 67: added Crownfall5eDestroyUndead rules adapter and executable Java regression test. Integration pending.

@@ -1,0 +1,16 @@
+Stage 46 - Paladin Aura of Protection
+
+- Added the 2014 Paladin Aura of Protection rule: Paladin level 6+, add the
+  Paladin's Charisma modifier to saving throws, with a minimum +1.
+- The 5E SAVE command now applies an eligible allied aura to the saving throw.
+- The Paladin's own aura applies to their own saves.
+- Multiple Aura of Protection bonuses do not stack; the strongest eligible
+  same-room allied aura is used.
+- Runtime eligibility uses CoffeeMud group membership and same-room presence.
+
+Known limitation:
+CoffeeMud's room model does not provide a reliable 5e tactical distance in feet
+for this adapter. Same-room grouped allies are treated as within 10 feet. This
+is a documented spatial approximation. The aura currently modifies the
+Crownfall 5E SAVE command; it does not replace CoffeeMud's legacy percentage-
+based checkSavingThrows pipeline or automatically affect every native spell.

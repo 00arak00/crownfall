@@ -1,0 +1,26 @@
+STAGE 57 — CLERIC DIVINE INTERVENTION
+
+Added:
+- `5E DIVINE` for Cleric level 10+.
+- Percentile success chance equals Cleric level at levels 10–19.
+- Automatic success at Cleric level 20.
+- Failed attempts are blocked until a long rest.
+- Successful interventions persist a seven-in-game-day cooldown using the
+  character's CoffeeMud local calendar; long rests do not clear this cooldown.
+- `5E REST LONG` test recovery clears the failed-attempt marker.
+- Calendar arithmetic, level gates, percentile thresholds, automatic level-20
+  success, and seven-day cooldown logic have deterministic unit coverage.
+- 21 new focused assertions.
+
+Adjudication limitation:
+The 2014 rules leave the precise intervention to the DM. The adapter records
+success and instructs the player that a DM/SysOp must adjudicate; it does not
+select or automatically execute a miracle. No staff notification workflow is
+implemented yet.
+
+Validation:
+- All 40 cumulative test programs passed.
+- Full cumulative Linux script compiled changed Java sources and ran tests
+  against a separate full CoffeeMud source/class tree.
+- Linux script syntax check passed.
+- Full clean Ant build and live server/multiplayer testing remain outstanding.

@@ -1,0 +1,8 @@
+Stage 28
+- Added Warlock Pact Magic slot expenditure and persistence.
+- Added Pact slot recovery on short and long rests.
+- Added Warlock known-spell and cantrip progression.
+- Corrected Ranger known-spell progression at levels 7-8.
+- Added Warlock mapped spell access for existing catalog entries.
+- Added 5E PACT and 5E SLOT PACT commands; integrated Pact slot expenditure into 5E CAST.
+- Fifteen cumulative automated test mains passed under targeted compilation.

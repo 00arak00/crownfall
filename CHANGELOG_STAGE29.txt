@@ -1,0 +1,7 @@
+Stage 29
+- Added Crownfall5eMysticArcanum persistent state helper.
+- Added once-per-long-rest use tracking for Warlock Mystic Arcanum levels 6-9.
+- Added 2014 unlock thresholds: Warlock levels 11/13/15/17.
+- Added player command integration for listing, recording DM-awarded native spell choices, and casting recorded Arcanum.
+- Long-rest test recovery now restores Mystic Arcanum uses.
+- Added automated progression/persistence/recovery tests and updated build scripts.

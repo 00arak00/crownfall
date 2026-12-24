@@ -1,0 +1,8 @@
+Stage 25 - Prepared Spell Selection
+
+Added Crownfall5ePreparedSpells for persistent prepared-spell choices.
+Added PREPARE, UNPREPARE, and PREPARED player commands.
+Enforced preparation for leveled Cleric, Druid, and Paladin spells.
+Added Paladin/Ranger level-2 spellcasting gate.
+Added canonical, case-insensitive ability ID handling.
+Targeted compile passed; 13 cumulative automated test mains passed.

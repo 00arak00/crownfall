@@ -1,0 +1,17 @@
+CROWNFALL 5E — STAGE 49: ROGUE RELIABLE TALENT AND SLIPPERY MIND
+
+New player command:
+  5E CHECK <STR|DEX|CON|INT|WIS|CHA> <DC> [PROF] [EXPERTISE] [ADV|DIS]
+
+Reliable Talent (Rogue 11): on a proficient ability check, each d20 result below 10 is treated as 10 before advantage/disadvantage selects the die. The command accepts PROF or EXPERTISE as explicit flags because individual skill proficiencies are not yet persisted in the character record. This means the player/DM must accurately identify whether the check is proficient; the command does not yet validate a named skill against a stored proficiency list.
+
+Slippery Mind (Rogue 15): Wisdom saving throws gain proficiency in the player-facing 5E SAVE command. It stacks correctly with the Rogue's existing Dexterity and Intelligence save proficiencies without double-counting.
+
+Limitations: 5E CHECK is a generic ability-check resolver, not yet connected to all native CoffeeMud skill checks. 5E SAVE remains a player-facing resolver and does not intercept every native spell/effect save. The full native skill proficiency/expertise selection system remains future work.
+
+Verification:
+- New regression test: 14 assertions.
+- All 32 cumulative test programs passed using the compiled CoffeeMud base classes.
+- Changed Java sources (RogueFeatures, Crownfall5e command, new test) compiled against CoffeeMud base classes.
+- Linux test script syntax checked.
+- Full clean Ant build and live multiplayer tests remain outstanding.

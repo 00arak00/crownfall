@@ -1,0 +1,7 @@
+Stage 59 — Rogue Elusive
+- Added Rogue level 18 Elusive eligibility and status predicate.
+- Wired Elusive into Crownfall5eCombat.rollToHit to suppress attack advantage
+  against a non-incapacitated Rogue.
+- Preserved disadvantage from Patient Defense and Reckless Attack exposure.
+- Expanded Rogue advanced-feature tests by twelve assertions.
+- Updated cumulative test-script stage labels.

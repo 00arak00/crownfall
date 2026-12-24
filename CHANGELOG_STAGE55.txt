@@ -1,0 +1,23 @@
+STAGE 55 — BARBARIAN PRIMAL CHAMPION
+
+Added:
+- Barbarian level-20 Primal Champion: +4 Strength and +4 Constitution, each
+  capped at 24.
+- Automatic one-time application on the first Crownfall 5e command after the
+  character reaches Barbarian 20.
+- Permanent baseCharStats updates and a persistent tattoo guard against
+  duplicate application.
+- Retroactive Constitution modifier HP adjustment across all 20 5e levels.
+- `5E PRIMAL` status command.
+- Level-20 Barbarian Strength/Constitution ASI caps raised to 24; all other
+  ability-score caps remain 20.
+- Eighteen focused regression assertions.
+
+Validation:
+- All 38 cumulative test programs passed.
+- New Primal Champion test passed (18 assertions).
+- Full cumulative Linux test script compiled changed sources and tests against
+  a separate full CoffeeMud source/class tree.
+- Linux shell syntax check passed.
+- ZIP integrity checked after packaging.
+- Full clean Ant build and live server/multiplayer testing remain outstanding.

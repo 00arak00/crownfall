@@ -1,0 +1,16 @@
+Crownfall 5e Stage 16
+
+Added:
+- Monk Deflect Missiles defensive reaction (Monk 3+).
+- Ranged and thrown weapon damage reduction: 1d10 + Dex modifier + Monk level.
+- Readied/cancel command support: 5E DEFLECT / 5E DEFLECT OFF.
+- Evasion eligibility and pure damage rule helper for Monk/Rogue level 7+.
+- Combat hook for Deflect Missiles.
+- Automated tests for Deflect Missiles and Evasion arithmetic.
+
+Not yet implemented:
+- Actual projectile capture into inventory.
+- Ki-powered missile return attack.
+- Evasion integration with successful/failed Dexterity saving throw events.
+- Exact D&D reaction and turn timing.
+- Live CoffeeMud server testing.

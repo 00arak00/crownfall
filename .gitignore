@@ -1,0 +1,31 @@
+# CoffeeMud runtime data and private configuration
+/coffeemud.ini
+/coffeemud.ini.*
+/resources/fakedb/*
+!/resources/fakedb/fakedb.schema
+/resources/ipblock.ini
+/web/*.ini
+*.log
+/startup-debug.txt
+*.db
+*.bak
+*.tmp
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.jks
+*.p12
+# Compiled output and duplicate extracted source tree
+*.class
+/planet_ink/
+/build/
+/out/
+/target/
+Thumbs.db
+.DS_Store
+# Local area exports
+/Alderfall*.cmare
+/mobs crownfall_catalog_check.cmare
+

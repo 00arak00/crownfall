@@ -1,0 +1,7 @@
+Stage 19
+- Added full and half caster spell-slot tables for levels 1-20.
+- Added Warlock Pact Magic progression reference.
+- Added persistent standard spell-slot expenditure and 5E SPELLS / 5E SLOT commands.
+- Connected standard spell-slot recovery to the SysOp long-rest test command.
+- Added progression tests; ten test suites pass.
+- Spell casting and Warlock pact-slot accounting remain future work.

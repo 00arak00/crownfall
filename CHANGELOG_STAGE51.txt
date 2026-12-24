@@ -1,0 +1,6 @@
+STAGE 51 — MONK STILLNESS OF MIND
+- Added Monk 7+ Stillness of Mind eligibility.
+- Added `5E STILLNESS` player command.
+- Ends only an explicit allow-list of CoffeeMud charm/fear effect IDs.
+- Leaves Confusion and other unlisted mind-affecting effects untouched.
+- Added eight eligibility assertions and updated both test scripts.

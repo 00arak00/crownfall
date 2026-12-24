@@ -1,0 +1,6 @@
+Stage 17
+- Added Monk Step of the Wind command: 5E KI STEP <direction>.
+- Requires Monk level 2+ and spends one Ki.
+- Uses CoffeeMud RUN as a movement adapter; no true doubled movement or opportunity-attack suppression.
+- Added tests for Monk level 2 unlock and non-Monk rejection.
+- Targeted compile succeeded; all eight test mains passed.

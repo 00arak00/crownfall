@@ -1,0 +1,14 @@
+Crownfall 5e — Stage 39: Divine Smite vs. Undead and Fiends
+
+Changes
+- Divine Smite now adds one additional radiant d8 when its target is undead or a fiend.
+- Undead detection uses CoffeeMud's CMLib.flags().isUndead(target).
+- Fiend detection uses the target race category: Demon, Devil, Fiend, Demodand, or Yugoloth.
+- The bonus die is added after the ordinary slot-level cap, so a 4th-level-or-higher slot produces 6d8 against these targets.
+- Critical hits double the full smite dice pool, including the special-target die.
+- MUDFight passes the actual defender into the smite damage resolver.
+
+Limitations
+- Fiend detection depends on CoffeeMud race categories; custom races using other categories will not be recognized automatically.
+- The smite must still be readied before the attack. Choosing to smite after seeing a hit is not yet implemented.
+- Full clean Ant build and live server combat testing remain outstanding.

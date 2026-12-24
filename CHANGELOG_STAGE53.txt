@@ -1,0 +1,13 @@
+Stage 53 — Monk Perfect Self
+
+- Added level-20 Monk Perfect Self eligibility.
+- Added persistent partial resource restoration with maximum-cap enforcement.
+- Integrated automatic 4-Ki recovery when a level-20 Monk has zero Ki at the
+  first top-level weapon attack of a new encounter.
+- Checks both attacker and target, including when a player Monk is attacked first.
+- Encounter marker prevents repeated recovery during the same combat and is cleared
+  when the MOB tick observes that combat has ended.
+- Added nine focused regression assertions and expanded resource persistence tests.
+- Updated Windows/Linux cumulative test scripts to include the new test.
+- Limitation: first weapon attack approximates initiative because CoffeeMud exposes
+  no separate initiative-roll callback here; spell-only encounter starts are not covered.

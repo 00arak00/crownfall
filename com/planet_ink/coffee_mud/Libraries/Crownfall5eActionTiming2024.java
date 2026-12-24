@@ -1,0 +1,46 @@
+package com.planet_ink.coffee_mud.Libraries;
+
+/** One bonus action per approximate six-second MUD round; transient Rage timing.
+ * Pure state: callers supply monotonically increasing, nonnegative round numbers.
+ * All mutations of a character's state must be serialized by its caller.
+ */
+public final class Crownfall5eActionTiming2024 {
+    private Crownfall5eActionTiming2024() {}
+    public static final long ROUND_NANOS=6000000000L;
+    public static final int MAX_RAGE_ROUNDS=100;
+    public static final class State {
+        private long bonusRound=-1, start=-1, expiry=-1;
+        private boolean persistent;
+        public boolean bonusAvailable(long round) { return round>=0 && round>bonusRound; }
+        public boolean spendBonus(long round) {
+            if(!bonusAvailable(round)) return false;
+            bonusRound=round; return true;
+        }
+        public boolean raging(long round) { return start>=0 && round>=start && round<expiry; }
+        public boolean startRage(long round, int level) {
+            if(level<1 || level>20 || raging(round) || !spendBonus(round)) return false;
+            start=round; persistent=level>=15;
+            expiry=round+(persistent?MAX_RAGE_ROUNDS:2);
+            return true;
+        }
+        public boolean canExtend(long round) {
+            return raging(round) && !persistent && round>start && Math.min(start+MAX_RAGE_ROUNDS,round+2)>expiry;
+        }
+        public boolean extendByAttackOrSave(long round) {
+            if(!canExtend(round)) return false;
+            expiry=Math.min(start+MAX_RAGE_ROUNDS,round+2); return true;
+        }
+        public boolean extendByBonus(long round) {
+            if(!canExtend(round) || !spendBonus(round)) return false;
+            return extendByAttackOrSave(round);
+        }
+        public void endRage() { start=-1; expiry=-1; persistent=false; }
+        public boolean persistent() { return persistent; }
+        public boolean checkRage(long round, boolean heavyArmor, boolean incapacitated, boolean unconscious) {
+            if(!raging(round) || heavyArmor || unconscious || (!persistent && incapacitated)) {
+                endRage(); return false;
+            }
+            return true;
+        }
+    }
+}

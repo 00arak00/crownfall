@@ -1,0 +1,5 @@
+Stage 31
+- Introduced persistent subclass selection infrastructure with Fighter Champion as the first supported path.
+- Added Champion Improved Critical (19-20 at level 3) and Superior Critical (18-20 at level 15) to live 5e attack resolution.
+- Corrected player attack proficiency to use Crownfall's persisted 5e level when a Crownfall class is registered.
+- Added 17th cumulative test suite and updated build scripts.

@@ -1,0 +1,7 @@
+Stage 60 — Sorcerer Sorcerous Restoration
+- Added Sorcerer level-20 eligibility and up-to-four-point short-rest recovery.
+- Integrated recovery with the persistent Sorcery Points resource ledger.
+- Added `5E SORCEROUS` status command and short-rest hook.
+- Added 13 deterministic assertions.
+- Updated cumulative Windows and Linux build/test scripts to 42 test programs.
+- Full cumulative Linux compile/test script passed.

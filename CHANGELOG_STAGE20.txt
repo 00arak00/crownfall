@@ -1,0 +1,7 @@
+Stage 20
+- Added 5e spellcasting ability mapping and spell math (save DC and spell attack bonus).
+- Added player-facing spellcasting stats command.
+- Added a bridge from 5e spell-slot accounting to known native CoffeeMud spell, prayer, and chant abilities.
+- Slot is expended only after native ability invocation reports success.
+- Added automated mapping and calculation tests.
+- Explicitly documented unsupported 5e spell-level validation, class spell lists, components, concentration, cantrips, upcasting, and native mana costs.

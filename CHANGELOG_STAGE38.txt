@@ -1,0 +1,10 @@
+Stage 38 — Paladin Divine Smite
+- Added `5E SMITE <slot level>` to ready a Paladin Divine Smite.
+- The spell slot is reserved but not spent until a melee weapon hit lands.
+- Added radiant damage of 2d8 at 1st-level slot, +1d8 per slot level, capped at 5d8.
+- Critical hits double the Divine Smite damage dice.
+- Added `5E SMITE OFF` to cancel a pending smite without spending a slot.
+- Integrated the bonus into CoffeeMud's successful weapon-damage calculation.
+- Added seven automated assertions for scaling, cap, and critical damage.
+- Compiled changed sources; all 24 cumulative test programs passed.
+- Full clean Ant build and live server/multiplayer testing remain outstanding.

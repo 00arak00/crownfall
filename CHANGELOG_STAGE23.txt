@@ -1,0 +1,6 @@
+Stage 23
+- Added five verified native ability mappings to the 5e spell catalog.
+- Added Cleric, Druid, Paladin, Ranger, and Warlock class access for the listed spells.
+- Extended catalog tests for class restrictions and minimum slot levels.
+- Targeted compile passed; all 12 cumulative automated test mains passed.
+- No full Ant build or live-server verification claimed.

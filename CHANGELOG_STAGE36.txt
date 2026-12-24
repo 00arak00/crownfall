@@ -1,0 +1,24 @@
+STAGE 36 — BATTLE MASTER PRECISION ATTACK
+
+Added:
+- Crownfall5eBattleMaster helper with 2014 Battle Master superiority die sizes
+  and use progression.
+- Persistent superiority-die count and readied Precision Attack state.
+- 5E MANEUVER PRECISION and 5E MANEUVER OFF commands.
+- MUDFight attack-roll integration: when a readied attack would miss, roll and
+  add one superiority die; preserve the resource when the attack already hits.
+- Short/long rest recovery through the existing SysOp-only 5E REST test command.
+- Eleven deterministic Battle Master rule tests.
+
+Verification:
+- Targeted compilation of Crownfall5eBattleMaster, Crownfall5eCombat,
+  MUDFight, Crownfall5e command, and tests passed against CoffeeMud 5.11.0.1
+  precompiled dependencies.
+- All 22 cumulative automated test programs passed.
+- Full clean Ant build and live CoffeeMud/multiplayer test remain outstanding.
+
+Limitations:
+- Only Precision Attack is implemented; other Battle Master maneuvers remain
+  unimplemented.
+- The maneuver is readied before the attack, rather than selected after seeing
+  the d20 roll; this is a practical command-driven approximation.

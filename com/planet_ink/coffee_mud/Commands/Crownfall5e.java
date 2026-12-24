@@ -1,0 +1,1591 @@
+package com.planet_ink.coffee_mud.Commands;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Enumeration;
+
+import com.planet_ink.coffee_mud.Commands.StdCommand;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eCharacterData;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eWizardCapstones;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMobMastery2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMobTopple2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eResourceLedger2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eResources2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eFeatures;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eFeatureData;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eFeatureData.Entry;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eActiveFeatures;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkFeatures;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkDefense;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eRogueFeatures;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eStrokeOfLuck;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5ePrimalChampion;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eBardFeatures;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eDivineIntervention;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eCleansingTouch;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSorcerousRestoration;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eArchdruid;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eCharacterData.Record;
+import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
+import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellCatalog;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5ePreparedSpells;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eWizardSpellbook;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eKnownSpells;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMysticArcanum;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSubclasses;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eFightingStyles;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eFighterFeatures;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eIndomitable;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eBattleMaster;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eRecklessAttack;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eDivineSmite;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eAuraOfProtection;
+import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
+import com.planet_ink.coffee_mud.core.CMSecurity;
+import com.planet_ink.coffee_mud.core.CMLib;
+
+/** Player-facing command shell for the Crownfall 5e rules layer. */
+public class Crownfall5e extends StdCommand
+{
+    private final String[] access = I(new String[] { "5E", "CROWN5E" });
+
+    /** Read-only diagnostic: does not initialize, migrate, or spend resources. */
+    private static void showResources2024(final MOB mob)
+    {
+        final Record r=Crownfall5eCharacterData.load(mob);
+        if(r==null || r.characterClass==null || r.level<1 || r.level>20)
+        {
+            mob.tell("Choose a Crownfall class and level before inspecting 2024 resources.");
+            return;
+        }
+        final String cls=r.characterClass.name();
+        final String resource;
+        if(cls.equalsIgnoreCase("Barbarian")) resource="Rage";
+        else if(cls.equalsIgnoreCase("Fighter")) resource="Second Wind";
+        else if(cls.equalsIgnoreCase("Monk")) resource="Focus Points";
+        else if(cls.equalsIgnoreCase("Sorcerer")) resource="Sorcery Points";
+        else if(cls.equalsIgnoreCase("Cleric")) resource="Channel Divinity";
+        else
+        {
+            mob.tell("No Stage 75 resource ledger policy exists yet for "+cls+". Legacy resources are unchanged.");
+            return;
+        }
+        try
+        {
+            final int maximum=Crownfall5eResources2024.maximum(cls,resource,r.level);
+            final int remaining=Crownfall5eResourceLedger2024.current(mob,cls,resource,r.level);
+            mob.tell("2024 "+cls+" (level "+r.level+"): "+resource+" "+remaining+"/"+maximum
+                +". Rage and Second Wind use this ledger; other abilities may still use legacy resources.");
+        }
+        catch(final RuntimeException e)
+        {
+            mob.tell("Unable to read 2024 resource ledger; no resource was modified.");
+        }
+    }
+
+
+
+    @Override
+    public String[] getAccessWords()
+    {
+        return access;
+    }
+
+    @Override
+    public boolean execute(final MOB mob, final List<String> commands, final int metaFlags)
+        throws IOException
+    {
+        if(mob == null)
+            return false;
+        if(mob.isMonster())
+        {
+            mob.tell("This command is for player characters.");
+            return false;
+        }
+
+        final String sub = (commands.size() > 1) ? commands.get(1).toUpperCase() : "SHEET";
+        final String primalUpdate=Crownfall5ePrimalChampion.applyIfEligible(mob);
+        if(primalUpdate!=null) mob.tell(primalUpdate);
+        if(sub.equals("HELP") || sub.equals("?"))
+        {
+            mob.tell("Crownfall 5e commands:\n"
+                + "  5E SHEET              Show your 5e character sheet\n"
+                + "  5E CLASS <class>      Choose your core 5e class (once)\n"
+                + "  5E SUBCLASS [name|LIST] Choose/show a 2014 PHB subclass for your class\n"
+                + "  5E STYLE [style]      Choose/show Fighting Style (Archery, Defense, Dueling)\n"
+                + "  5E XP                 Show your 5e XP and level\n"
+                + "  5E AWARD <amount>     Award 5e XP to yourself (SysOp only)\n"
+                + "  5E FEATURES           List class features unlocked at your level\n"
+                + "  5E RESOURCES           Show legacy class resource pools\n"
+                + "  5E STAND             Stand from Crownfall Prone (costs movement)\n"
+                + "  5E WEAPONMASTERY [LEARN weapon|SWAP old new|TACTICAL PUSH/SAP/SLOW/OFF]  Manage 2024 weapon choices (quote names with spaces)\n"
+                + "  5E 2024 RESOURCES      Inspect the separate 2024 resource ledger (read-only)\n"
+                + "  5E SPELLS              Show 5e spell-slot progression\n"
+                + "  5E SLOT <level|PACT>   Spend one spell slot manually\n"
+                + "  5E PACT                Show Warlock Pact Magic slots\n"
+                + "  5E ARCANUM [LEARN <6-9> <ability ID>|CAST <6-9> [target]|LIST]  Warlock Mystic Arcanum\n"
+                + "  5E CAST <slot> <ability ID> [target]  Cast a learned CoffeeMud spell/prayer/chant\n"
+                + "  5E SPELL STATS        Show your 5e spell save DC and spell attack bonus\n"
+                + "  5E SAVE <STR|DEX|CON|INT|WIS|CHA> <DC> [ADV|DIS] [INDOMITABLE] [DAMAGE <amount>] Roll a save; resolve rerolls/Evasion\n"
+                + "  5E CHECK <STR|DEX|CON|INT|WIS|CHA> <DC> [PROF] [EXPERTISE] [ADV|DIS] [STROKE|TACTICAL] Roll a 5e ability check; Reliable Talent at Rogue 11\n"
+                + "  5E SPELL LIST         Show currently mapped 5e spells for your class\n"
+                + "  5E SPELLBOOK           Show your Wizard spellbook\n"
+                + "  5E LEARN <ability ID>  Record a DM-awarded known spell or Wizard spellbook entry\n"
+                + "  5E KNOWN               Show Bard/Sorcerer/Ranger/Warlock known spells\n"
+                + "  5E REPLACE <old ID> <new ID> Replace one known leveled spell when gaining a level\n"
+                + "  5E PREPARE <ability ID> Prepare a Cleric/Druid/Paladin/Wizard spell\n"
+                + "  5E UNPREPARE <ability ID> Remove a prepared spell\n"
+                + "  5E PREPARED           Show your prepared spells\n"
+                + "  5E SPEND <resource> [amount]  Spend a class resource\n"
+                + "  5E RAGE [OFF|EXTEND]  Activate, end, or maintain Barbarian Rage\n"
+                + "  5E INSPIRE <target>   Bard: grant a Bardic Inspiration die for the target next attack roll\n"
+                + "  5E SECONDWIND [SHIFT signed-steps] Fighter self-heal (1d10 + level)\n"
+                + "  5E ACTIONSURGE       Fighter level 2+: spend a use for one immediate extra weapon attack\n"
+                + "  5E MANEUVER PRECISION|OFF  Battle Master: ready/cancel Precision Attack\n"
+                + "  5E RECKLESS [OFF]       Barbarian level 2+: Reckless Attack\n"
+                + "  5E SMITE <slot level|OFF> Paladin level 2+: ready Divine Smite for next melee hit\n"
+                + "  5E LAYONHANDS <HP>    Heal yourself; or <target> <HP> to heal an adjacent creature\n"
+                + "  5E SNEAKATTACK       Show Rogue Sneak Attack damage and conditions\n"
+                + "  5E CUNNING DASH <direction>  Rogue level 2+: native RUN adapter\n"
+                + "  5E UNCANNY           Show Rogue level 5+ Uncanny Dodge status\n"
+                + "  5E STROKE [ATTACK|OFF|STATUS] Rogue level 20: turn a miss into a hit\n"
+                + "  5E PRIMAL             Show Barbarian level-20 Primal Champion status (auto-applied)\n"
+                + "  5E SUPERIOR           Show Bard level-20 Superior Inspiration status (encounter-start recovery)\n"
+                + "  5E SORCEROUS          Show Sorcerer level-20 Sorcerous Restoration status\n"
+                + "  5E ARCHDRUID         Show Druid level-20 unlimited Wild Shape status\n"
+                + "  5E MASTERY <1st ID> <2nd ID>  Set Wizard level-18 Spell Mastery choices\n"
+                + "  5E SIGNATURE <3rd ID> <3rd ID> Set Wizard level-20 Signature Spells\n"
+                + "  5E WIZARD FEATURES    Show Wizard capstone selections\n"
+                + "  5E DIVINE             Cleric level 10+: attempt Divine Intervention (level 20 automatic)\n"
+                + "  5E CLEANSE [target] <ability ID> Paladin level 14+: end one spell effect (CHA uses/long rest)\n"
+                + "  5E KI FLURRY         Monk: spend 1 Ki; empower next melee hit (adapter approximation)\n"
+                + "  5E KI PATIENT        Monk: spend 1 Ki; Dodge against next incoming attack\n  5E KI STEP <direction> Monk: spend 1 Ki; native RUN movement adapter\n"
+                + "  5E STILLNESS         Monk level 7+: end recognized charm/fear effects\n"
+                + "  5E EMPTYBODY         Monk level 18+: spend 4 Ki for native invisibility and one-hit weapon resistance adapter\n"
+                + "  5E DEFLECT [OFF]     Monk level 3+: ready/cancel Deflect Missiles\n"
+                + "  5E EVASION           Show Rogue/Monk Evasion eligibility\n"
+                + "  5E REST SHORT|LONG    Restore resources (SysOp test command only)\n"
+                + "Classes: Barbarian, Bard, Cleric, Druid, Fighter, Monk, Paladin, Ranger, Rogue, Sorcerer, Warlock, Wizard.");
+            return false;
+        }
+        if(sub.equals("CLASS"))
+        {
+            if(commands.size() < 3)
+            {
+                mob.tell("Choose a class: BARBARIAN, BARD, CLERIC, DRUID, FIGHTER, MONK, PALADIN, RANGER, ROGUE, SORCERER, WARLOCK, or WIZARD.");
+                return false;
+            }
+            final Record current = Crownfall5eCharacterData.load(mob);
+            if(current.characterClass != null)
+            {
+                mob.tell("Your 5e class is already " + current.characterClass.name() + ". Class changes are not enabled.");
+                return false;
+            }
+            final Crownfall5eCombat.CoreClass chosen = Crownfall5eCombat.coreClass(commands.get(2));
+            if(chosen == null)
+            {
+                mob.tell("Unknown 5e class. Use 5E HELP to see the twelve core classes.");
+                return false;
+            }
+            Crownfall5eCharacterData.save(mob, chosen, 0L);
+            mob.tell("Your Crownfall 5e class is now " + chosen.name() + ". You are level 1 with 0 5e XP.");
+            mob.tell("Your class choice is saved with your character. This does not change your native CoffeeMud class or level.");
+            return false;
+        }
+        if(sub.equals("PRIMAL"))
+        {
+            mob.tell(Crownfall5ePrimalChampion.status(mob));
+            return false;
+        }
+        if(sub.equals("SUPERIOR"))
+        {
+            mob.tell(Crownfall5eBardFeatures.status(mob));
+            return false;
+        }
+        if(sub.equals("ARCHDRUID"))
+        {
+            final Record dr=Crownfall5eCharacterData.load(mob);
+            if(dr==null) mob.tell("No Crownfall 5e character record found.");
+            else mob.tell(Crownfall5eArchdruid.status(dr.characterClass==null?null:dr.characterClass.name(),dr.level));
+            return false;
+        }
+        if(sub.equals("SORCEROUS"))
+        {
+            mob.tell(Crownfall5eSorcerousRestoration.status(mob));
+            return false;
+        }
+        if(sub.equals("MASTERY") || sub.equals("SIGNATURE"))
+        {
+            final Record wr=Crownfall5eCharacterData.load(mob);
+            if(wr.characterClass!=Crownfall5eCombat.CoreClass.WIZARD)
+            { mob.tell("Only Wizards can select Wizard capstone spells."); return false; }
+            if(commands.size()<4)
+            { mob.tell("Usage: 5E "+sub+" <first ability ID> <second ability ID>"); return false; }
+            final boolean ok=sub.equals("MASTERY")
+                ? Crownfall5eWizardCapstones.setMastery(mob,wr.level,commands.get(2),commands.get(3))
+                : Crownfall5eWizardCapstones.setSignatures(mob,wr.level,commands.get(2),commands.get(3));
+            mob.tell(ok ? (sub.equals("MASTERY") ? "Spell Mastery choices saved." : "Signature Spell choices saved.")
+                : "Choices rejected. Check your Wizard level, spellbook entries, required spell levels, and distinct selections.");
+            return false;
+        }
+        if(sub.equals("WIZARD"))
+        {
+            final Record wr=Crownfall5eCharacterData.load(mob);
+            mob.tell(Crownfall5eWizardCapstones.status(mob,wr.level));
+            return false;
+        }
+        if(sub.equals("DIVINE"))
+        {
+            mob.tell(Crownfall5eDivineIntervention.attempt(mob));
+            return false;
+        }
+        if(sub.equals("CLEANSE"))
+        {
+            cleanseTouch(mob,commands);
+            return false;
+        }
+        if(sub.equals("ASI"))
+        {
+            spendAbilityImprovement(mob, commands);
+            return false;
+        }
+        if(sub.equals("FEATURES"))
+        {
+            showFeatures(mob);
+            return false;
+        }
+        if(sub.equals("STAND"))
+        {
+            mob.tell(commands.size()==2?Crownfall5eMobTopple2024.stand(mob):"Usage: 5E STAND");
+            return false;
+        }
+        if(sub.equals("WEAPONMASTERY"))
+        {
+            if(commands.size()==2) mob.tell(Crownfall5eMobMastery2024.status(mob));
+            else if(commands.size()==4 && commands.get(2).equalsIgnoreCase("LEARN"))
+                mob.tell(Crownfall5eMobMastery2024.learn(mob,commands.get(3)));
+            else if(commands.size()==4 && commands.get(2).equalsIgnoreCase("TACTICAL"))
+                mob.tell(Crownfall5eMobMastery2024.tactical(mob,commands.get(3)));
+            else if(commands.size()==5 && commands.get(2).equalsIgnoreCase("SWAP"))
+                mob.tell(Crownfall5eMobMastery2024.swap(mob,commands.get(3),commands.get(4)));
+            else mob.tell("Usage: 5E WEAPONMASTERY [LEARN weapon|SWAP old new|TACTICAL PUSH/SAP/SLOW/OFF]. Quote names containing spaces.");
+            return false;
+        }
+        if(sub.equals("2024"))
+        {
+            if(commands.size()>2 && commands.get(2).equalsIgnoreCase("RESOURCES"))
+                showResources2024(mob);
+            else
+                mob.tell("Usage: 5E 2024 RESOURCES");
+            return false;
+        }
+        if(sub.equals("RESOURCES"))
+        {
+            showResources(mob);
+            return false;
+        }
+        if(sub.equals("SAVE"))
+        {
+            rollSavingThrow(mob,commands);
+            return false;
+        }
+        if(sub.equals("CHECK"))
+        {
+            rollAbilityCheck(mob,commands);
+            return false;
+        }
+        if(sub.equals("SPELLS"))
+        {
+            showSpellSlots(mob);
+            return false;
+        }
+        if(sub.equals("SLOT"))
+        {
+            spendSpellSlot(mob,commands);
+            return false;
+        }
+        if(sub.equals("PACT"))
+        {
+            showPactSlots(mob);
+            return false;
+        }
+        if(sub.equals("ARCANUM"))
+        {
+            useMysticArcanum(mob,commands);
+            return false;
+        }
+        if(sub.equals("CAST"))
+        {
+            castSpell(mob,commands);
+            return false;
+        }
+        if(sub.equals("SPELL"))
+        {
+            if(commands.size()>2 && commands.get(2).equalsIgnoreCase("STATS")) showSpellStats(mob);
+            else if(commands.size()>2 && commands.get(2).equalsIgnoreCase("LIST")) showSpellList(mob);
+            else mob.tell("Usage: 5E SPELL STATS or 5E SPELL LIST");
+            return false;
+        }
+        if(sub.equals("SPELLBOOK"))
+        {
+            showSpellbook(mob);
+            return false;
+        }
+        if(sub.equals("LEARN"))
+        {
+            learnSpell(mob,commands);
+            return false;
+        }
+        if(sub.equals("KNOWN"))
+        {
+            showKnownSpells(mob);
+            return false;
+        }
+        if(sub.equals("REPLACE"))
+        {
+            replaceKnownSpell(mob,commands);
+            return false;
+        }
+        if(sub.equals("PREPARE"))
+        {
+            prepareSpell(mob,commands);
+            return false;
+        }
+        if(sub.equals("UNPREPARE"))
+        {
+            unprepareSpell(mob,commands);
+            return false;
+        }
+        if(sub.equals("PREPARED"))
+        {
+            showPreparedSpells(mob);
+            return false;
+        }
+        if(sub.equals("SPEND"))
+        {
+            spendResource(mob,commands);
+            return false;
+        }
+        if(sub.equals("RAGE"))
+        {
+            final String option=commands.size()>2?commands.get(2).toUpperCase(java.util.Locale.ROOT):"";
+            final String result=option.equals("OFF") ? Crownfall5eActiveFeatures.endRage(mob)
+                : option.equals("EXTEND") ? Crownfall5eActiveFeatures.extendRage(mob)
+                : option.isEmpty() ? Crownfall5eActiveFeatures.activateRage(mob) : "Usage: 5E RAGE [OFF|EXTEND]";
+            mob.tell(result);
+            return false;
+        }
+        if(sub.equals("RECKLESS"))
+        {
+            final String result=(commands.size()>2 && commands.get(2).equalsIgnoreCase("OFF"))
+                ? Crownfall5eRecklessAttack.cancel(mob) : Crownfall5eRecklessAttack.ready(mob);
+            mob.tell(result);
+            return false;
+        }
+        if(sub.equals("SMITE"))
+        {
+            if(commands.size()>2 && commands.get(2).equalsIgnoreCase("OFF"))
+                mob.tell(Crownfall5eDivineSmite.cancel(mob));
+            else if(commands.size()<3)
+                mob.tell("Usage: 5E SMITE <spell slot level> or 5E SMITE OFF");
+            else
+            {
+                try { mob.tell(Crownfall5eDivineSmite.ready(mob,Integer.parseInt(commands.get(2)))); }
+                catch(final NumberFormatException e) { mob.tell("Specify a spell slot level from 1 to 5."); }
+            }
+            return false;
+        }
+        if(sub.equals("INSPIRE"))
+        {
+            if(commands.size()<3)
+            {
+                mob.tell("Usage: 5E INSPIRE <target name>");
+                return false;
+            }
+            final StringBuilder targetName=new StringBuilder();
+            for(int i=2;i<commands.size();i++)
+            {
+                if(targetName.length()>0) targetName.append(' ');
+                targetName.append(commands.get(i));
+            }
+            final MOB target=(mob.location()==null)?null:mob.location().fetchInhabitant(targetName.toString());
+            if(target==null)
+                mob.tell("You do not see that target here. Bardic Inspiration uses same-room range as a 60-foot approximation.");
+            else
+                mob.tell(Crownfall5eActiveFeatures.grantBardicInspiration(mob,target));
+            return false;
+        }
+        if(sub.equals("ACTIONSURGE") || sub.equals("ACTION"))
+        {
+            final Record r=requireCharacter(mob);
+            if(r.characterClass==null) return false;
+            final MOB target=mob.getVictim();
+            if(!Crownfall5eFighterFeatures.eligibleForActionSurge(r.characterClass.name(),r.level,
+                    (target!=null)&&mob.isInCombat()))
+            {
+                mob.tell(Crownfall5eFighterFeatures.status(mob));
+                mob.tell("The current Action Surge adapter requires you to be in combat with a visible target; it grants one immediate extra weapon attack.");
+                return false;
+            }
+            if(!mob.mayPhysicallyAttack(target))
+            {
+                mob.tell("You cannot physically attack your current target right now.");
+                return false;
+            }
+            if(!Crownfall5eFeatureData.load(mob,"FIGHTER",r.level,
+                    mob.charStats().getStat(CharStats.STAT_CHARISMA)).stream().anyMatch(e -> e.name.equalsIgnoreCase("Action Surge") && e.current>0))
+            {
+                mob.tell("You have no Action Surge use remaining.");
+                return false;
+            }
+            final boolean sent=com.planet_ink.coffee_mud.core.CMLib.combat().postAttack(mob,target,mob.fetchWieldedItem());
+            if(!sent)
+            {
+                mob.tell("The extra attack could not be started; your Action Surge use was not spent.");
+                return false;
+            }
+            if(!Crownfall5eFighterFeatures.spendActionSurge(mob))
+                mob.tell("The extra attack was sent, but its resource ledger could not be updated. Please report this to an administrator.");
+            else
+                mob.tell("You use Action Surge to make an additional weapon attack. "+Crownfall5eFighterFeatures.status(mob));
+            return false;
+        }
+        if(sub.equals("MANEUVER"))
+        {
+            if(commands.size()<3)
+            {
+                mob.tell("Usage: 5E MANEUVER PRECISION or 5E MANEUVER OFF");
+                mob.tell(Crownfall5eBattleMaster.status(mob));
+                return false;
+            }
+            final String maneuver=commands.get(2).toUpperCase();
+            if(maneuver.equals("OFF")) mob.tell(Crownfall5eBattleMaster.cancelPrecision(mob));
+            else if(maneuver.equals("PRECISION")) mob.tell(Crownfall5eBattleMaster.readyPrecision(mob));
+            else mob.tell("Stage 36 currently implements Precision Attack. Use 5E MANEUVER PRECISION.");
+            return false;
+        }
+        if(sub.equals("SECONDWIND"))
+        {
+            int shift=0;
+            if(commands.size()!=2){
+                if(commands.size()!=4||!commands.get(2).equalsIgnoreCase("SHIFT")){mob.tell("Usage: 5E SECONDWIND [SHIFT signed-steps]");return false;}
+                try{shift=Integer.parseInt(commands.get(3));}catch(NumberFormatException ex){mob.tell("Use signed range steps, each five feet.");return false;}
+                if(shift==0){mob.tell("Choose a nonzero shift.");return false;}
+            }
+            final int healed=Crownfall5eActiveFeatures.useSecondWind(mob,shift);
+            if(healed==-4){mob.tell("Tactical Shift is unavailable at that distance or in this encounter.");return false;}
+            if(healed==-5){mob.tell("You use Second Wind at full HP.");return false;}
+            if(healed==-2) mob.tell("You have already used your bonus action this round.");
+            else if(healed==-3) mob.tell("You cannot act right now.");
+            else if(healed<0) mob.tell("Second Wind is available only to Fighters.");
+            else if(healed==0) mob.tell("You have no Second Wind use remaining, or you are already at full HP.");
+            else mob.tell("You use Second Wind and recover "+healed+" HP.");
+            return false;
+        }
+        if(sub.equals("SNEAKATTACK"))
+        {
+            final Record r=requireCharacter(mob);
+            if(r.characterClass==null) return false;
+            if(r.characterClass!=Crownfall5eCombat.CoreClass.ROGUE)
+                mob.tell("Sneak Attack is available only to Rogues.");
+            else
+                mob.tell("Your Sneak Attack is "+Crownfall5eActiveFeatures.sneakAttackDice(r.level)+"d6. It applies automatically once per CoffeeMud combat tick when you hit with a finesse or ranged weapon and an ally is engaging your target at melee range. A critical hit doubles the Sneak Attack dice.");
+            return false;
+        }
+        if(sub.equals("CUNNING"))
+        {
+            if((commands.size()<4)||(!commands.get(2).equalsIgnoreCase("DASH")))
+            {
+                mob.tell("Usage: 5E CUNNING DASH <direction>. Cunning Action requires Rogue level 2+. Hide and Disengage adapters are not yet connected.");
+                return false;
+            }
+            final StringBuilder direction=new StringBuilder();
+            for(int i=3;i<commands.size();i++)
+            {
+                if(direction.length()>0) direction.append(' ');
+                direction.append(commands.get(i));
+            }
+            mob.tell(Crownfall5eRogueFeatures.cunningDash(mob,direction.toString(),metaFlags));
+            return false;
+        }
+        if(sub.equals("STROKE"))
+        {
+            if(commands.size()<3 || commands.get(2).equalsIgnoreCase("STATUS"))
+                mob.tell(Crownfall5eStrokeOfLuck.status(mob));
+            else if(commands.get(2).equalsIgnoreCase("ATTACK"))
+                mob.tell(Crownfall5eStrokeOfLuck.armAttack(mob));
+            else if(commands.get(2).equalsIgnoreCase("OFF"))
+                mob.tell(Crownfall5eStrokeOfLuck.cancelAttack(mob));
+            else
+                mob.tell("Usage: 5E STROKE [ATTACK|OFF|STATUS]. For a failed ability check, add STROKE to 5E CHECK.");
+            return false;
+        }
+        if(sub.equals("UNCANNY"))
+        {
+            final Record r=requireCharacter(mob);
+            if(r.characterClass==null) return false;
+            if(r.characterClass!=Crownfall5eCombat.CoreClass.ROGUE)
+                mob.tell("Uncanny Dodge is available only to Rogues.");
+            else if(r.level<5)
+                mob.tell("Uncanny Dodge unlocks at Rogue level 5. Your current level is "+r.level+".");
+            else
+                mob.tell("Uncanny Dodge is active: when an attacker you can see hits you, the next weapon attack damage event in the current CoffeeMud MOB tick is halved (round down). This tick boundary approximates the 5e reaction/round boundary.");
+            return false;
+        }
+        if(sub.equals("EMPTYBODY"))
+        {
+            mob.tell(Crownfall5eMonkFeatures.activateEmptyBody(mob));
+            return false;
+        }
+        if(sub.equals("STILLNESS"))
+        {
+            final int removed=Crownfall5eMonkFeatures.useStillnessOfMind(mob);
+            if(removed<0)
+                mob.tell("Stillness of Mind requires Monk level 7 or higher.");
+            else if(removed==0)
+                mob.tell("Stillness of Mind finds no recognized charm or fear effect to end. Confusion and other mind-affecting effects are unaffected.");
+            else
+                mob.tell("Stillness of Mind ends "+removed+" recognized charm/fear effect(s).");
+            return false;
+        }
+        if(sub.equals("DEFLECT"))
+        {
+            if((commands.size()>2)&&(commands.get(2).equalsIgnoreCase("OFF")))
+            {
+                Crownfall5eMonkDefense.cancelDeflectMissiles(mob);
+                mob.tell("You lower your guard and stop readying Deflect Missiles.");
+            }
+            else
+                mob.tell(Crownfall5eMonkDefense.armDeflectMissiles(mob));
+            return false;
+        }
+        if(sub.equals("EVASION"))
+        {
+            final Record r=requireCharacter(mob);
+            if(r.characterClass==null) return false;
+            if(Crownfall5eMonkDefense.hasEvasion(mob))
+                mob.tell("You have Evasion. When an effect allows a Dexterity saving throw for half damage, you take no damage on a success and half damage on a failure. The saving-throw damage pipeline is not yet connected.");
+            else if((r.characterClass==Crownfall5eCombat.CoreClass.MONK)||(r.characterClass==Crownfall5eCombat.CoreClass.ROGUE))
+                mob.tell("Evasion unlocks at level 7. Your current level is "+r.level+".");
+            else
+                mob.tell("Evasion is a Monk or Rogue feature.");
+            return false;
+        }
+        if(sub.equals("KI"))
+        {
+            if(commands.size()<3)
+            {
+                mob.tell("Usage: 5E KI FLURRY, 5E KI PATIENT, or 5E KI STEP <direction>");
+                return false;
+            }
+            final String action=commands.get(2).toUpperCase();
+            final String result;
+            if(action.equals("FLURRY")) result=Crownfall5eMonkFeatures.activateFlurry(mob);
+            else if(action.equals("PATIENT") || action.equals("DEFENSE")) result=Crownfall5eMonkFeatures.activatePatientDefense(mob);
+            else if(action.equals("STEP")) result=Crownfall5eMonkFeatures.stepOfTheWind(mob,commands.size()>3?commands.get(3):"",metaFlags);
+            else result="Unknown Monk Ki action. Available: FLURRY, PATIENT, STEP.";
+            mob.tell(result);
+            return false;
+        }
+        if(sub.equals("LAYONHANDS"))
+        {
+            if(commands.size()<3) { mob.tell("Usage: 5E LAYONHANDS <HP> OR 5E LAYONHANDS <target name> <HP>"); return false; }
+            final MOB target;
+            final String amountText;
+            if(commands.size()==3)
+            {
+                target=mob;
+                amountText=commands.get(2);
+            }
+            else
+            {
+                final StringBuilder targetName=new StringBuilder();
+                for(int i=2;i<commands.size()-1;i++)
+                {
+                    if(targetName.length()>0) targetName.append(' ');
+                    targetName.append(commands.get(i));
+                }
+                target=(mob.location()==null)?null:mob.location().fetchInhabitant(targetName.toString());
+                amountText=commands.get(commands.size()-1);
+                if(target==null) { mob.tell("You do not see that target here. Lay on Hands requires touch range in the same room."); return false; }
+            }
+            int amount;
+            try { amount=Integer.parseInt(amountText); }
+            catch(final NumberFormatException e) { mob.tell("Enter a whole-number amount of HP to restore."); return false; }
+            final int healed=Crownfall5eActiveFeatures.useLayOnHands(mob,target,amount);
+            if(healed==-1) mob.tell("Lay on Hands is available only to Paladins.");
+            else if(healed==-2) mob.tell("The amount must be greater than zero.");
+            else if(healed==-3) mob.tell("You cannot spend more Lay on Hands points than the target's missing HP.");
+            else if(healed==-4) mob.tell("Lay on Hands requires a target in your room.");
+            else if(healed==-5) mob.tell("That target is already at full HP.");
+            else if(healed==0) mob.tell("You do not have enough Lay on Hands points remaining.");
+            else
+            {
+                mob.tell("You restore "+healed+" HP to "+(target==mob?"yourself":target.name())+" with Lay on Hands.");
+                if(target!=mob) target.tell(mob.name()+" restores "+healed+" HP to you with Lay on Hands.");
+            }
+            return false;
+        }
+        if(sub.equals("REST"))
+        {
+            restoreResources(mob,commands);
+            return false;
+        }
+        if(sub.equals("AWARD"))
+        {
+            if(!CMSecurity.isASysOp(mob))
+            {
+                mob.tell("Only a SysOp can award Crownfall 5e XP.");
+                return false;
+            }
+            if(commands.size() < 3)
+            {
+                mob.tell("Usage: 5E AWARD <positive amount>");
+                return false;
+            }
+            final long amount;
+            try
+            {
+                amount = Long.parseLong(commands.get(2));
+            }
+            catch(final NumberFormatException e)
+            {
+                mob.tell("XP amount must be a whole number.");
+                return false;
+            }
+            if(amount <= 0L)
+            {
+                mob.tell("XP award must be greater than zero.");
+                return false;
+            }
+            try
+            {
+                final Record before = Crownfall5eCharacterData.load(mob);
+                final int gained = Crownfall5eCharacterData.awardExperience(mob, amount);
+                final Record updated = Crownfall5eCharacterData.load(mob);
+                int hpGain=0;
+                if(gained>0)
+                {
+                    hpGain=applyLevelUpHitPoints(mob, updated);
+                    final int asiGain=Crownfall5eCharacterData.addPendingAbilityImprovements(mob,before.level,updated.level);
+                    mob.tell("You gained " + gained + " Crownfall 5e level(s). Your maximum and current HP increased by " + hpGain + ".");
+                    if(asiGain>0)
+                        mob.tell("You have " + Crownfall5eCharacterData.load(mob).pendingAbilityImprovements + " unspent ability improvement(s). Use 5E ASI to spend one.");
+                }
+                mob.tell("Awarded " + amount + " Crownfall 5e XP. Total: " + updated.experience + ". Level: " + updated.level + ".");
+            }
+            catch(final IllegalStateException e)
+            {
+                mob.tell("Choose your 5e class first with: 5E CLASS <class>");
+            }
+            return false;
+        }
+        if(sub.equals("STYLE"))
+        {
+            final Record record=Crownfall5eCharacterData.load(mob);
+            if(record.characterClass==null)
+            {
+                mob.tell("Choose your 5e class first with 5E CLASS <class>.");
+                return false;
+            }
+            final String subclass=Crownfall5eSubclasses.selected(mob);
+            if(commands.size()<3)
+            {
+                mob.tell(Crownfall5eFightingStyles.summary(mob,record.characterClass.name(),record.level,subclass));
+                return false;
+            }
+            int slot=1;
+            String style=commands.get(2);
+            if(style.equalsIgnoreCase("EXTRA"))
+            {
+                if(commands.size()<4)
+                {
+                    mob.tell("Usage: 5E STYLE EXTRA <ARCHERY|DEFENSE|DUELING>");
+                    return false;
+                }
+                slot=2;
+                style=commands.get(3);
+            }
+            if(Crownfall5eFightingStyles.choose(mob,record.characterClass.name(),record.level,subclass,slot,style))
+                mob.tell("Fighting Style selected: "+Crownfall5eFightingStyles.normalize(style)+".");
+            else
+                mob.tell("That Fighting Style choice is unavailable, already used, or invalid. Available styles: ARCHERY, DEFENSE, DUELING. Champion Fighters gain a second choice at level 10.");
+            return false;
+        }
+        if(sub.equals("SUBCLASS"))
+        {
+            final Record record=Crownfall5eCharacterData.load(mob);
+            if(record.characterClass==null)
+            {
+                mob.tell("Choose your 5e class first with 5E CLASS <class>.");
+                return false;
+            }
+            if(commands.size()<3)
+            {
+                mob.tell(Crownfall5eSubclasses.summary(record.characterClass.name(),record.level,Crownfall5eSubclasses.selected(mob)));
+                return false;
+            }
+            if(commands.get(2).equalsIgnoreCase("LIST"))
+            {
+                mob.tell(Crownfall5eSubclasses.summary(record.characterClass.name(),record.level,""));
+                return false;
+            }
+            final StringBuilder requestedBuilder=new StringBuilder();
+            for(int i=2;i<commands.size();i++)
+            { if(i>2) requestedBuilder.append('_'); requestedBuilder.append(commands.get(i)); }
+            final String requested=requestedBuilder.toString();
+            if(!Crownfall5eSubclasses.supports(record.characterClass.name(),requested))
+            {
+                mob.tell("That subclass is not in the 2014 PHB options for your class. Use 5E SUBCLASS LIST.");
+                return false;
+            }
+            if(record.level<Crownfall5eSubclasses.choiceLevel(record.characterClass.name()))
+            {
+                mob.tell(record.characterClass.name()+" subclass selection unlocks at level "+Crownfall5eSubclasses.choiceLevel(record.characterClass.name())+".");
+                return false;
+            }
+            if(Crownfall5eSubclasses.choose(mob,record.characterClass.name(),record.level,requested))
+                mob.tell("You have chosen "+record.characterClass.name()+" / "+requestedBuilder.toString()+". The choice is persistent. Use 5E SUBCLASS to view its feature milestones; most subclass effects are not yet mechanically integrated.");
+            else
+                mob.tell("A subclass is already selected: "+Crownfall5eSubclasses.selected(mob)+". Subclass changes are not enabled.");
+            return false;
+        }
+        if(sub.equals("XP"))
+        {
+            final Record record = Crownfall5eCharacterData.load(mob);
+            if(record.characterClass == null)
+                mob.tell("You have not chosen a Crownfall 5e class. Use: 5E CLASS <class>");
+            else if(record.level >= 20)
+                mob.tell("Crownfall 5e: " + record.characterClass.name() + ", level 20 (maximum), "
+                    + record.experience + " XP.");
+            else
+                mob.tell("Crownfall 5e: " + record.characterClass.name() + ", level " + record.level
+                    + ", " + record.experience + " XP. Next level at "
+                    + Crownfall5eCombat.xpForLevel(record.level + 1) + " XP.");
+            return false;
+        }
+        if(sub.equals("SHEET") || sub.equals("STATUS"))
+        {
+            showSheet(mob);
+            return false;
+        }
+        mob.tell("Unknown 5e subcommand. Use 5E HELP.");
+        return false;
+    }
+
+
+    private Record requireCharacter(final MOB mob)
+    {
+        final Record record=Crownfall5eCharacterData.load(mob);
+        if(record.characterClass==null)
+            mob.tell("Choose your 5e class first with 5E CLASS <class>.");
+        return record;
+    }
+
+    private int charisma(final MOB mob)
+    {
+        return mob.charStats().getStat(CharStats.STAT_CHARISMA);
+    }
+
+    private void cleanseTouch(final MOB mob, final List<String> commands)
+    {
+        if(commands.size()<3)
+        {
+            mob.tell("Usage: 5E CLEANSE [target] <ability ID>; omit target to cleanse yourself. Use 5E CLEANSE STATUS to check uses.");
+            return;
+        }
+        if((commands.size()==3)&&(commands.get(2).equalsIgnoreCase("STATUS")))
+        {
+            mob.tell(Crownfall5eCleansingTouch.status(mob));
+            return;
+        }
+        if(mob.location()==null)
+        {
+            mob.tell("You must be in a room to use Cleansing Touch.");
+            return;
+        }
+        final String abilityID=commands.get(commands.size()-1);
+        MOB target=mob;
+        if(commands.size()>3)
+        {
+            final StringBuilder name=new StringBuilder();
+            for(int i=2;i<commands.size()-1;i++)
+            { if(i>2) name.append(' '); name.append(commands.get(i)); }
+            target=mob.location().fetchInhabitant(name.toString());
+            if(target==null)
+            {
+                mob.tell("No creature named '"+name.toString()+"' is here.");
+                return;
+            }
+        }
+        mob.tell(Crownfall5eCleansingTouch.cleanse(mob,target,abilityID));
+    }
+
+    private void showFeatures(final MOB mob)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        mob.tell("^H--- UNLOCKED 5E CLASS FEATURES ---^N");
+        for(final Crownfall5eFeatures.Feature f:Crownfall5eFeatures.features(r.characterClass.name(),r.level))
+            mob.tell(f.toString());
+        mob.tell("Implemented active actions: Barbarian Rage, Fighter Second Wind, Paladin Lay on Hands, Monk Flurry of Blows and Patient Defense. Other class/subclass features remain incomplete.");
+    }
+
+    private void showResources(final MOB mob)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        final List<Entry> entries=Crownfall5eFeatureData.load(mob,r.characterClass.name(),r.level,charisma(mob));
+        if(entries.size()==0)
+        {
+            mob.tell("No tracked class resource pools are available for your class at this level.");
+            return;
+        }
+        mob.tell("^H--- 5E CLASS RESOURCES ---^N");
+        for(final Entry e:entries)
+            mob.tell(e.name+": "+e.current+"/"+e.maximum+" (recovers on "+(e.refresh==Crownfall5eFeatures.RestType.SHORT?"short or long":"long")+" rest)");
+    }
+
+    private void spendResource(final MOB mob, final List<String> commands)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        if(commands.size()<3)
+        {
+            mob.tell("Usage: 5E SPEND <resource name> [amount]");
+            return;
+        }
+        int amount=1;
+        if(commands.size()>3)
+        {
+            try { amount=Integer.parseInt(commands.get(commands.size()-1)); }
+            catch(final NumberFormatException e) { mob.tell("Amount must be a positive whole number."); return; }
+        }
+        if(amount<=0) { mob.tell("Amount must be positive."); return; }
+        final int end=(commands.size()>3)?commands.size()-1:commands.size();
+        final StringBuilder resource=new StringBuilder();
+        for(int i=2;i<end;i++) { if(i>2) resource.append(' '); resource.append(commands.get(i)); }
+        try
+        {
+            if(!Crownfall5eFeatureData.spend(mob,r.characterClass.name(),r.level,charisma(mob),resource.toString(),amount))
+                mob.tell("Not enough "+resource+" remaining.");
+            else
+                mob.tell("Spent "+amount+" "+resource+". Use 5E RESOURCES to check your remaining pool.");
+        }
+        catch(final IllegalArgumentException e) { mob.tell(e.getMessage()); }
+    }
+
+    private void restoreResources(final MOB mob, final List<String> commands)
+    {
+        if(!CMSecurity.isASysOp(mob))
+        {
+            mob.tell("Rest recovery is a SysOp-only test command until timed in-world rest rules are implemented.");
+            return;
+        }
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        if(commands.size()<3)
+        {
+            mob.tell("Usage: 5E REST SHORT or 5E REST LONG");
+            return;
+        }
+        final Crownfall5eFeatures.RestType type;
+        if(commands.get(2).equalsIgnoreCase("SHORT")) type=Crownfall5eFeatures.RestType.SHORT;
+        else if(commands.get(2).equalsIgnoreCase("LONG")) type=Crownfall5eFeatures.RestType.LONG;
+        else { mob.tell("Choose SHORT or LONG."); return; }
+        Crownfall5eFeatureData.rest(mob,r.characterClass.name(),r.level,charisma(mob),type);
+        // Stage 83: restore the 2024 ledger used by live Rage and Second Wind.
+        // The legacy rest call above remains for other, not-yet-migrated abilities.
+        if(r.characterClass==Crownfall5eCombat.CoreClass.BARBARIAN)
+            Crownfall5eResourceLedger2024.rest(mob,"Barbarian","Rage",r.level,
+                type==Crownfall5eFeatures.RestType.SHORT ? Crownfall5eResources2024.Rest.SHORT : Crownfall5eResources2024.Rest.LONG);
+        if(r.characterClass==Crownfall5eCombat.CoreClass.FIGHTER)
+            Crownfall5eResourceLedger2024.rest(mob,"Fighter","Second Wind",r.level,
+                type==Crownfall5eFeatures.RestType.SHORT ? Crownfall5eResources2024.Rest.SHORT : Crownfall5eResources2024.Rest.LONG);
+        Crownfall5eActiveFeatures.clearRage(mob); // Both completed rests outlast Rage.
+        Crownfall5eBattleMaster.restoreOnRest(mob);
+        Crownfall5eStrokeOfLuck.restoreOnRest(mob);
+        int sorcerousRestored=0;
+        if(type==Crownfall5eFeatures.RestType.SHORT)
+        {
+            Crownfall5eSpellSlots.restoreShortRest(mob,r.characterClass.name(),r.level);
+            sorcerousRestored=Crownfall5eSorcerousRestoration.onShortRest(mob);
+        }
+        Crownfall5eWizardCapstones.restoreOnRest(mob);
+        if(type==Crownfall5eFeatures.RestType.LONG)
+        {
+            Crownfall5eMobMastery2024.onLongRest(mob);
+            Crownfall5eMonkFeatures.clearTemporaryEffects(mob);
+            Crownfall5eSpellSlots.restoreLongRest(mob);
+            Crownfall5eMysticArcanum.restoreLongRest(mob);
+            Crownfall5eDivineIntervention.onLongRest(mob);
+        }
+        mob.tell("Crownfall 5e "+type.name().toLowerCase()+"-rest resource recovery applied. This test command does not advance in-game time or restore HP.");
+        if(sorcerousRestored>0) mob.tell("Sorcerous Restoration returns "+sorcerousRestored+" Sorcery Point(s).");
+    }
+
+    private void useMysticArcanum(final MOB mob, final List<String> commands)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        if(r.characterClass!=Crownfall5eCombat.CoreClass.WARLOCK)
+        { mob.tell("Mystic Arcanum is a Warlock feature."); return; }
+        if(commands.size()<3 || commands.get(2).equalsIgnoreCase("LIST"))
+        { mob.tell(Crownfall5eMysticArcanum.summary(mob,r.level)); return; }
+        final String action=commands.get(2).toUpperCase();
+        if(action.equals("LEARN"))
+        {
+            if(commands.size()<5)
+            { mob.tell("Usage: 5E ARCANUM LEARN <6-9> <native spell ability ID>"); return; }
+            final int arcanumLevel;
+            try { arcanumLevel=Integer.parseInt(commands.get(3)); }
+            catch(final NumberFormatException e) { mob.tell("Arcanum level must be 6, 7, 8, or 9."); return; }
+            final String abilityID=commands.get(4);
+            Ability selected=null;
+            for(final Enumeration<Ability> e=mob.allAbilities();e.hasMoreElements();)
+            {
+                final Ability a=e.nextElement();
+                if(Crownfall5eSpellcasting.isSpellAbility(a) && a.ID().equalsIgnoreCase(abilityID))
+                { selected=a; break; }
+            }
+            if(selected==null)
+            { mob.tell("You must already know that native CoffeeMud spell/prayer/chant. Mystic Arcanum choices are DM-awarded."); return; }
+            if(!Crownfall5eMysticArcanum.learn(mob,r.level,arcanumLevel,selected.ID()))
+            { mob.tell("Cannot record that Arcanum: check the Warlock level unlock, level 6-9, and whether a choice is already recorded."); return; }
+            mob.tell("Mystic Arcanum level "+arcanumLevel+" recorded as "+selected.ID()+". It can be cast once per long rest without spending a Pact Magic slot.");
+            return;
+        }
+        if(action.equals("CAST"))
+        {
+            if(commands.size()<4)
+            { mob.tell("Usage: 5E ARCANUM CAST <6-9> [target arguments]"); return; }
+            final int arcanumLevel;
+            try { arcanumLevel=Integer.parseInt(commands.get(3)); }
+            catch(final NumberFormatException e) { mob.tell("Arcanum level must be 6, 7, 8, or 9."); return; }
+            final String abilityID=Crownfall5eMysticArcanum.selectedSpell(mob,arcanumLevel);
+            if(abilityID==null)
+            { mob.tell("No spell is recorded for that Mystic Arcanum level. Use 5E ARCANUM LEARN after the DM awards a spell."); return; }
+            if(!Crownfall5eMysticArcanum.canCast(mob,r.level,arcanumLevel,abilityID))
+            { mob.tell("That Mystic Arcanum is unavailable, not unlocked, or already used since your last long rest."); return; }
+            Ability selected=null;
+            for(final Enumeration<Ability> e=mob.allAbilities();e.hasMoreElements();)
+            {
+                final Ability a=e.nextElement();
+                if(Crownfall5eSpellcasting.isSpellAbility(a) && a.ID().equalsIgnoreCase(abilityID))
+                { selected=a; break; }
+            }
+            if(selected==null)
+            { mob.tell("You no longer know the recorded native ability "+abilityID+". Ask a DM to restore it."); return; }
+            final List<String> spellArgs=new ArrayList<String>();
+            for(int i=4;i<commands.size();i++) spellArgs.add(commands.get(i));
+            if(!selected.invoke(mob,spellArgs,null,false,0))
+            { mob.tell("The native ability did not successfully invoke; Mystic Arcanum was not expended."); return; }
+            if(!Crownfall5eMysticArcanum.markUsed(mob,r.level,arcanumLevel,abilityID))
+                mob.tell("WARNING: the ability invoked, but Mystic Arcanum usage could not be recorded. Contact an administrator.");
+            else mob.tell("Mystic Arcanum level "+arcanumLevel+" expended. This feature recharges on a long rest.");
+            mob.tell("Native CoffeeMud spell effects, mana costs, resistance, and scaling remain unchanged; this is a once-per-long-rest usage adapter.");
+            return;
+        }
+        mob.tell("Usage: 5E ARCANUM LIST | LEARN <6-9> <ability ID> | CAST <6-9> [target arguments]");
+    }
+
+    private void showSpellSlots(final MOB mob)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        if(r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK)
+        {
+            showPactSlots(mob);
+            return;
+        }
+        final List<Crownfall5eSpellSlots.Slot> slots=Crownfall5eSpellSlots.load(mob,r.characterClass.name(),r.level);
+        mob.tell(Crownfall5eSpellSlots.summary(r.characterClass.name(),r.level,slots));
+        mob.tell("5E CAST can invoke a learned CoffeeMud spell/prayer/chant; see 5E HELP for the current bridge limitations.");
+    }
+
+
+    private void showPactSlots(final MOB mob)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        if(r.characterClass!=Crownfall5eCombat.CoreClass.WARLOCK)
+        { mob.tell("Pact Magic is available only to Warlocks."); return; }
+        final int max=Crownfall5eSpellSlots.warlockPactSlotCount(r.level);
+        final int current=Crownfall5eSpellSlots.currentPactSlots(mob,"WARLOCK",r.level);
+        mob.tell("Warlock Pact Magic: "+current+"/"+max+" slot(s), all cast at spell level "+Crownfall5eSpellSlots.warlockPactSlotLevel(r.level)+".");
+        mob.tell("Pact slots recover on a short or long rest. Use 5E REST SHORT (SysOp test command) to verify recovery.");
+    }
+
+    private void showSpellList(final MOB mob)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        mob.tell(Crownfall5eSpellCatalog.listFor(r.characterClass.name()));
+    }
+
+    private void showPreparedSpells(final MOB mob)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        final int stat=Crownfall5eSpellcasting.abilityStat(r.characterClass.name());
+        if(stat<0) { mob.tell("Your 5e class does not use prepared-spell tracking."); return; }
+        mob.tell(Crownfall5ePreparedSpells.summary(mob,r.characterClass.name(),r.level,mob.charStats().getStat(stat)));
+    }
+
+    private void prepareSpell(final MOB mob, final List<String> commands)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        if(commands.size()<3) { mob.tell("Usage: 5E PREPARE <ability ID>"); return; }
+        final String className=r.characterClass.name();
+        if(!Crownfall5ePreparedSpells.isPreparedCaster(className))
+        { mob.tell("Prepared-spell selection is currently implemented for Cleric, Druid, Paladin, and Wizard."); return; }
+        final String abilityID=commands.get(2);
+        final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(abilityID);
+        if(spell==null) { mob.tell("That spell is not in the mapped Crownfall 5e catalog."); return; }
+        if(!spell.availableTo(className)) { mob.tell("Your class cannot prepare "+spell.name+"."); return; }
+        final int stat=Crownfall5eSpellcasting.abilityStat(className);
+        if(!Crownfall5ePreparedSpells.canPrepare(className,r.level,abilityID))
+        { mob.tell("You do not yet have spell slots of that level, or that spell is not eligible for your class."); return; }
+        if(className.equalsIgnoreCase("WIZARD") && !Crownfall5eWizardSpellbook.knows(mob,abilityID))
+        { mob.tell("That spell is not in your spellbook. Use 5E LEARN only when the DM awards you a spell."); return; }
+        if(!Crownfall5ePreparedSpells.prepare(mob,className,r.level,mob.charStats().getStat(stat),abilityID))
+        { mob.tell("You already prepared that spell, or your prepared-spell capacity is full. Use 5E PREPARED to check your list."); return; }
+        mob.tell(spell.name+" is now prepared. You must also know its mapped CoffeeMud ability to cast it through the current bridge.");
+    }
+
+    private void showSpellbook(final MOB mob)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        if(r.characterClass!=Crownfall5eCombat.CoreClass.WIZARD)
+        { mob.tell("Only Wizards have a 5e spellbook."); return; }
+        mob.tell(Crownfall5eWizardSpellbook.summary(mob,r.level));
+    }
+
+    private void learnSpell(final MOB mob, final List<String> commands)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        if(commands.size()<3) { mob.tell("Usage: 5E LEARN <ability ID>"); return; }
+        final String id=commands.get(2);
+        final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(id);
+        if(spell==null) { mob.tell("That spell is not in the mapped Crownfall 5e catalog."); return; }
+        if(r.characterClass==Crownfall5eCombat.CoreClass.WIZARD)
+        {
+            if(!spell.availableTo("WIZARD") || !Crownfall5eWizardSpellbook.learn(mob,r.level,id))
+            { mob.tell("Cannot add that spell to your spellbook: check class access, spell level, duplicate status, and remaining book capacity."); return; }
+            mob.tell(spell.name+" has been added to your spellbook. This represents a DM-awarded spell; copying costs and downtime are not automated.");
+            return;
+        }
+        final String c=r.characterClass.name();
+        if(!Crownfall5eKnownSpells.isKnownCaster(c))
+        { mob.tell("Your class does not use this known-spell command. Wizard spellbooks are handled separately."); return; }
+        if(!Crownfall5eKnownSpells.learn(mob,c,r.level,id))
+        { mob.tell("Cannot record that spell: check class access, available slot level, known-spell capacity, and duplicate status."); return; }
+        mob.tell(spell.name+" has been recorded as a known spell. This represents a DM-awarded spell; automatic level-up choices and spell replacement are not implemented.");
+    }
+
+    private void showKnownSpells(final MOB mob)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        final String c=r.characterClass.name();
+        if(!Crownfall5eKnownSpells.isKnownCaster(c))
+        { mob.tell("Known-spell tracking is currently implemented for Bard, Sorcerer, and Ranger."); return; }
+        mob.tell(Crownfall5eKnownSpells.summary(mob,c,r.level));
+    }
+
+    private void replaceKnownSpell(final MOB mob, final List<String> commands)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        final String className=r.characterClass.name();
+        if(!Crownfall5eKnownSpells.isKnownCaster(className))
+        { mob.tell("Known-spell replacement is currently implemented for Bard, Sorcerer, Ranger, and Warlock."); return; }
+        if(commands.size()<4)
+        { mob.tell("Usage: 5E REPLACE <old ability ID> <new ability ID>. Use this when you gain a 5e level."); return; }
+        final Crownfall5eSpellCatalog.Spell oldSpell=Crownfall5eSpellCatalog.find(commands.get(2));
+        final Crownfall5eSpellCatalog.Spell newSpell=Crownfall5eSpellCatalog.find(commands.get(3));
+        if(oldSpell==null || newSpell==null)
+        { mob.tell("Both spells must be in the mapped Crownfall 5e catalog. Use 5E SPELL LIST."); return; }
+        if(!Crownfall5eKnownSpells.replace(mob,className,r.level,oldSpell.id,newSpell.id))
+        { mob.tell("Replacement denied: check that the old leveled spell is known, the new leveled spell is available to your class and slot level, and you have not already replaced a spell at this 5e level."); return; }
+        mob.tell("Known spell replaced: "+oldSpell.name+" -> "+newSpell.name+". This should be used only when gaining a 5e level; cantrips cannot be replaced through this command.");
+    }
+
+    private void unprepareSpell(final MOB mob, final List<String> commands)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        if(commands.size()<3) { mob.tell("Usage: 5E UNPREPARE <ability ID>"); return; }
+        if(!Crownfall5ePreparedSpells.isPreparedCaster(r.characterClass.name()))
+        { mob.tell("Prepared-spell selection is currently implemented for Cleric, Druid, Paladin, and Wizard."); return; }
+        if(!Crownfall5ePreparedSpells.unprepare(mob,commands.get(2)))
+            mob.tell("That spell is not currently prepared.");
+        else mob.tell("Prepared spell removed.");
+    }
+
+    private void showSpellStats(final MOB mob)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        final int stat=Crownfall5eSpellcasting.abilityStat(r.characterClass.name());
+        if(stat<0) { mob.tell("Your 5e class does not have spellcasting."); return; }
+        final int score=mob.charStats().getStat(stat);
+        mob.tell("5e spellcasting ability: "+(stat==CharStats.STAT_INTELLIGENCE?"Intelligence":(stat==CharStats.STAT_WISDOM?"Wisdom":"Charisma")));
+        mob.tell("Spell save DC: "+Crownfall5eSpellcasting.spellSaveDC(r.characterClass.name(),r.level,score));
+        mob.tell("Spell attack bonus: +"+Crownfall5eSpellcasting.spellAttackBonus(r.characterClass.name(),r.level,score));
+        mob.tell("These are 5e reference values; CoffeeMud's native spell resistance and mana rules still apply.");
+    }
+
+    private void castSpell(final MOB mob, final List<String> commands)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        if(!Crownfall5eSpellcasting.isSpellcastingClass(r.characterClass.name()))
+        { mob.tell("Your 5e class does not have spellcasting."); return; }
+        if((r.characterClass==Crownfall5eCombat.CoreClass.PALADIN || r.characterClass==Crownfall5eCombat.CoreClass.RANGER) && r.level<2)
+        { mob.tell("Paladins and Rangers gain 5e spellcasting at level 2."); return; }
+        if(commands.size()<4)
+        { mob.tell("Usage: 5E CAST <slot level|0 for cantrip> <ability ID> [target arguments]"); return; }
+        final int slotLevel;
+        try { slotLevel=Integer.parseInt(commands.get(2)); }
+        catch(final NumberFormatException e) { mob.tell("Spell-slot level must be 0 for a cantrip or 1 to 9 for a leveled spell."); return; }
+        final String requested=commands.get(3);
+        final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(requested);
+        if(spell==null)
+        { mob.tell("That ability is not yet in the Crownfall 5e spell catalog. Use 5E SPELL LIST to see supported spells."); return; }
+        if(!spell.availableTo(r.characterClass.name()))
+        { mob.tell("Your 5e class does not have access to "+spell.name+"."); return; }
+        if(Crownfall5eKnownSpells.isKnownCaster(r.characterClass.name()) && !Crownfall5eKnownSpells.knows(mob,spell.id))
+        { mob.tell(spell.name+" is not recorded as one of your known spells. Use 5E LEARN only when the DM awards it."); return; }
+        if(spell.level>0 && Crownfall5ePreparedSpells.isPreparedCaster(r.characterClass.name())
+           && !Crownfall5ePreparedSpells.isPrepared(mob,spell.id)
+            && !Crownfall5eWizardCapstones.isMasterySpell(mob,spell.id)
+            && !Crownfall5eWizardCapstones.isSignatureSpell(mob,spell.id))
+        { mob.tell(spell.name+" is not prepared. Use 5E PREPARE "+spell.id+" first."); return; }
+        if(slotLevel<spell.level || slotLevel>9)
+        { mob.tell(spell.name+" requires a level "+spell.level+" slot or higher. Use 0 only for cantrips."); return; }
+        if(spell.level==0 && slotLevel!=0)
+        { mob.tell("Cantrips are cast at will: use 5E CAST 0 "+spell.id+"."); return; }
+        final boolean wizardFreeCast=Crownfall5eWizardCapstones.isFreeCast(mob,spell.id,spell.level,
+            r.characterClass.name(),r.level) && slotLevel==spell.level;
+        if(spell.level>0 && !wizardFreeCast)
+        {
+            if(r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK)
+            {
+                final int pactLevel=Crownfall5eSpellSlots.warlockPactSlotLevel(r.level);
+                if(slotLevel!=pactLevel)
+                { mob.tell("Your Warlock Pact Magic slots are all level "+pactLevel+". Cast this spell using 5E CAST "+pactLevel+" "+spell.id+"."); return; }
+                if(Crownfall5eSpellSlots.currentPactSlots(mob,"WARLOCK",r.level)<1)
+                { mob.tell("You have no Pact Magic slots remaining. Recover them with a short or long rest."); return; }
+            }
+            else
+            {
+                final List<Crownfall5eSpellSlots.Slot> slots=Crownfall5eSpellSlots.load(mob,r.characterClass.name(),r.level);
+                if(slotLevel<1 || slotLevel>slots.size() || slots.get(slotLevel-1).current<1)
+                { mob.tell("You do not have an available level "+slotLevel+" spell slot."); return; }
+            }
+        }
+        Ability selected=null;
+        for(final Enumeration<Ability> e=mob.allAbilities();e.hasMoreElements();)
+        {
+            final Ability a=e.nextElement();
+            if(Crownfall5eSpellcasting.isSpellAbility(a) && a.ID().equalsIgnoreCase(requested))
+            { selected=a; break; }
+        }
+        if(selected==null)
+        { mob.tell("You must know the mapped CoffeeMud ability "+requested+" before casting it."); return; }
+        final List<String> spellArgs=new ArrayList<String>();
+        for(int i=4;i<commands.size();i++) spellArgs.add(commands.get(i));
+        if(!selected.invoke(mob,spellArgs,null,false,0))
+        { mob.tell("The ability did not successfully invoke; no 5e spell slot was spent."); return; }
+        if(wizardFreeCast && Crownfall5eWizardCapstones.isSignatureSpell(mob,spell.id))
+            Crownfall5eWizardCapstones.consumeSignature(mob,spell.id);
+        if(spell.level>0 && !wizardFreeCast)
+        {
+            final boolean spent=(r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK)
+                ? Crownfall5eSpellSlots.spendPactSlot(mob,"WARLOCK",r.level)
+                : Crownfall5eSpellSlots.spend(mob,r.characterClass.name(),r.level,slotLevel);
+            if(!spent)
+                mob.tell("WARNING: the spell invoked, but its 5e slot could not be recorded. Contact an administrator.");
+            else if(r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK)
+                mob.tell("Warlock Pact Magic slot expended. Remaining: "+Crownfall5eSpellSlots.currentPactSlots(mob,"WARLOCK",r.level)+"/"+Crownfall5eSpellSlots.warlockPactSlotCount(r.level)+".");
+            else mob.tell("5e level "+slotLevel+" spell slot expended.");
+        }
+        else if(spell.level==0) mob.tell("You cast the cantrip without expending a 5e spell slot.");
+        if(wizardFreeCast) mob.tell("Wizard capstone: "+spell.name+" was cast without expending a spell slot.");
+        if(slotLevel>spell.level)
+            mob.tell("The selected higher-level slot is tracked, but CoffeeMud's native spell effect is not yet scaled for upcasting.");
+        mob.tell("Native CoffeeMud mana costs and resistance rules still apply. Only spells in the current mapped catalog are accepted.");
+    }
+
+    private void spendSpellSlot(final MOB mob, final List<String> commands)
+    {
+        final Record r=requireCharacter(mob);
+        if(r.characterClass==null) return;
+        if(commands.size()<3) { mob.tell("Usage: 5E SLOT <spell level 1-9|PACT>"); return; }
+        if(commands.get(2).equalsIgnoreCase("PACT"))
+        {
+            if(r.characterClass!=Crownfall5eCombat.CoreClass.WARLOCK)
+            { mob.tell("Pact Magic is available only to Warlocks."); return; }
+            if(!Crownfall5eSpellSlots.spendPactSlot(mob,"WARLOCK",r.level))
+            { mob.tell("You have no Pact Magic slots remaining."); return; }
+            mob.tell("You expend one Warlock Pact Magic slot. Remaining: "+Crownfall5eSpellSlots.currentPactSlots(mob,"WARLOCK",r.level)+"/"+Crownfall5eSpellSlots.warlockPactSlotCount(r.level)+".");
+            return;
+        }
+        final int slotLevel;
+        try { slotLevel=Integer.parseInt(commands.get(2)); }
+        catch(final NumberFormatException e) { mob.tell("Spell-slot level must be a number from 1 to 9."); return; }
+        if(!Crownfall5eSpellSlots.spend(mob,r.characterClass.name(),r.level,slotLevel))
+        { mob.tell("No available spell slot at that level for your class and 5e level."); return; }
+        mob.tell("You expend one level "+slotLevel+" spell slot. No spell is cast; this command only tracks slot expenditure.");
+    }
+
+    private void showSheet(final MOB mob)
+    {
+        final Record record = Crownfall5eCharacterData.load(mob);
+        if(record.characterClass == null)
+        {
+            mob.tell("You have not created a Crownfall 5e character yet. Choose a class with: 5E CLASS <class>");
+            return;
+        }
+        final int str = mob.charStats().getStat(CharStats.STAT_STRENGTH);
+        final int dex = mob.charStats().getStat(CharStats.STAT_DEXTERITY);
+        final int con = mob.charStats().getStat(CharStats.STAT_CONSTITUTION);
+        final int intel = mob.charStats().getStat(CharStats.STAT_INTELLIGENCE);
+        final int wis = mob.charStats().getStat(CharStats.STAT_WISDOM);
+        final int cha = mob.charStats().getStat(CharStats.STAT_CHARISMA);
+        final int hp = Crownfall5eCombat.maximumHitPoints(record.characterClass.name(), record.level, con);
+        final StringBuilder out = new StringBuilder();
+        out.append("^H--- CROWNFALL 5E CHARACTER SHEET ---^N\n");
+        out.append("Class: ").append(record.characterClass.name()).append("\n");
+        out.append("Level: ").append(record.level).append(" / 20\n");
+        out.append("Experience: ").append(record.experience).append(" XP\n");
+        out.append("Proficiency bonus: +").append(Crownfall5eCombat.proficiencyBonus(record.level)).append("\n");
+        out.append("Hit die: d").append(record.characterClass.hitDie).append("\n");
+        out.append("5e fixed-average HP estimate: ").append(hp).append("\n");
+        out.append("CoffeeMud maximum HP: ").append(mob.maxState().getHitPoints()).append("\n");
+        out.append("Unspent ability improvements: ").append(record.pendingAbilityImprovements).append("\n");
+        out.append("Ability scores (CoffeeMud current stats):\n");
+        appendAbility(out, "STR", str);
+        appendAbility(out, "DEX", dex);
+        appendAbility(out, "CON", con);
+        appendAbility(out, "INT", intel);
+        appendAbility(out, "WIS", wis);
+        appendAbility(out, "CHA", cha);
+        out.append("^H------------------------------------^N\n");
+        out.append("Note: HP is an estimate only; native CoffeeMud HP/level are not changed yet.");
+        mob.tell(out.toString());
+    }
+
+    /** Apply fixed-average HP for newly earned levels exactly once. */
+    private int applyLevelUpHitPoints(final MOB mob, final Record record)
+    {
+        final int from=Math.max(1,Math.min(record.level,record.hitPointLevelApplied));
+        final int levels=Math.max(0,record.level-from);
+        if(levels==0)
+        {
+            Crownfall5eCharacterData.setHitPointLevelApplied(mob,record.level);
+            return 0;
+        }
+        final int con=mob.charStats().getStat(CharStats.STAT_CONSTITUTION);
+        final int perLevel=Crownfall5eCombat.hitPointGainPerLevel(record.characterClass,con);
+        final int gain=levels*perLevel;
+        mob.baseState().setHitPoints(Math.max(1,mob.baseState().getHitPoints()+gain));
+        mob.recoverMaxState();
+        mob.curState().adjHitPoints(gain,mob.maxState());
+        Crownfall5eCharacterData.setHitPointLevelApplied(mob,record.level);
+        return gain;
+    }
+
+    private void spendAbilityImprovement(final MOB mob, final List<String> commands)
+    {
+        final Record record=Crownfall5eCharacterData.load(mob);
+        if(record.characterClass==null)
+        {
+            mob.tell("Choose your 5e class first with 5E CLASS <class>.");
+            return;
+        }
+        if(record.pendingAbilityImprovements<=0)
+        {
+            mob.tell("You have no unspent ability improvements. They are earned at class-specific levels.");
+            return;
+        }
+        final int[] abilities=new int[2];
+        final int[] increases=new int[2];
+        int slots=0;
+        if(commands.size()==4)
+        {
+            abilities[0]=abilityCode(commands.get(2));
+            increases[0]=parseIncrease(commands.get(3));
+            slots=1;
+        }
+        else if(commands.size()==6)
+        {
+            abilities[0]=abilityCode(commands.get(2));
+            increases[0]=parseIncrease(commands.get(3));
+            abilities[1]=abilityCode(commands.get(4));
+            increases[1]=parseIncrease(commands.get(5));
+            slots=2;
+        }
+        else
+        {
+            mob.tell("Usage: 5E ASI STR 2  OR  5E ASI STR 1 DEX 1. Scores normally cap at 20; a level-20 Barbarian can raise STR/CON to 24.");
+            return;
+        }
+        if((abilities[0]<0)||(increases[0]<1)||(increases[0]>2)
+            ||((slots==2)&&((abilities[1]<0)||(increases[1]!=1)||(increases[0]!=1)||(abilities[0]==abilities[1]))))
+        {
+            mob.tell("Invalid ASI. Use one +2 increase or two different +1 increases.");
+            return;
+        }
+        final int oldCon=Crownfall5eCombat.abilityModifier(mob.charStats().getStat(CharStats.STAT_CONSTITUTION));
+        for(int i=0;i<slots;i++)
+        {
+            final int current=mob.baseCharStats().getStat(abilities[i]);
+            final int cap=Crownfall5ePrimalChampion.abilityScoreCap(record.characterClass.name(),record.level,abilities[i]);
+            if(current+increases[i]>cap)
+            {
+                mob.tell("That increase would raise an ability score above its cap of "+cap+".");
+                return;
+            }
+        }
+        for(int i=0;i<slots;i++)
+            mob.baseCharStats().setStat(abilities[i],mob.baseCharStats().getStat(abilities[i])+increases[i]);
+        mob.recoverCharStats();
+        final int newCon=Crownfall5eCombat.abilityModifier(mob.charStats().getStat(CharStats.STAT_CONSTITUTION));
+        final int hpAdjustment=(newCon-oldCon)*record.level;
+        if(hpAdjustment!=0)
+        {
+            final int newBase=Math.max(1,mob.baseState().getHitPoints()+hpAdjustment);
+            final int actualDelta=newBase-mob.baseState().getHitPoints();
+            mob.baseState().setHitPoints(newBase);
+            mob.recoverMaxState();
+            mob.curState().adjHitPoints(actualDelta,mob.maxState());
+        }
+        else
+            mob.recoverMaxState();
+        Crownfall5eCharacterData.setPendingAbilityImprovements(mob,record.pendingAbilityImprovements-1);
+        mob.tell("Ability improvement applied. Remaining choices: " + (record.pendingAbilityImprovements-1) + ".");
+        mob.tell("Your ability scores and derived modifiers have been recalculated.");
+    }
+
+    private int abilityCode(final String value)
+    {
+        if(value==null) return -1;
+        final String v=value.toUpperCase();
+        if(v.equals("STR")||v.equals("STRENGTH")) return CharStats.STAT_STRENGTH;
+        if(v.equals("DEX")||v.equals("DEXTERITY")) return CharStats.STAT_DEXTERITY;
+        if(v.equals("CON")||v.equals("CONSTITUTION")) return CharStats.STAT_CONSTITUTION;
+        if(v.equals("INT")||v.equals("INTELLIGENCE")) return CharStats.STAT_INTELLIGENCE;
+        if(v.equals("WIS")||v.equals("WISDOM")) return CharStats.STAT_WISDOM;
+        if(v.equals("CHA")||v.equals("CHARISMA")) return CharStats.STAT_CHARISMA;
+        return -1;
+    }
+
+    private int parseIncrease(final String value)
+    {
+        try { return Integer.parseInt(value.replace("+","")); }
+        catch(final Exception e) { return -1; }
+    }
+
+    private void appendAbility(final StringBuilder out, final String label, final int score)
+    {
+        final int mod = Crownfall5eCombat.abilityModifier(score);
+        out.append("  ").append(label).append(" ").append(score).append(" (")
+            .append(mod >= 0 ? "+" : "").append(mod).append(")\n");
+    }
+
+    @Override
+    public boolean canBeOrdered()
+    {
+        return false;
+    }
+
+    /** Player-facing ability check. PROF/EXPERTISE are explicit until skill proficiencies are stored per character. */
+    private void rollAbilityCheck(final MOB mob, final List<String> commands)
+    {
+        if(commands.size()<4)
+        {
+            mob.tell("Usage: 5E CHECK <STR|DEX|CON|INT|WIS|CHA> <DC> [PROF] [EXPERTISE] [ADV|DIS] [STROKE|TACTICAL]");
+            return;
+        }
+        final Record record=Crownfall5eCharacterData.load(mob);
+        if(record.characterClass==null) { mob.tell("Choose your 5e class first with 5E CLASS."); return; }
+        final String ability=commands.get(2).toUpperCase();
+        final int stat;
+        if(ability.equals("STR")||ability.equals("STRENGTH")) stat=CharStats.STAT_STRENGTH;
+        else if(ability.equals("DEX")||ability.equals("DEXTERITY")) stat=CharStats.STAT_DEXTERITY;
+        else if(ability.equals("CON")||ability.equals("CONSTITUTION")) stat=CharStats.STAT_CONSTITUTION;
+        else if(ability.equals("INT")||ability.equals("INTELLIGENCE")) stat=CharStats.STAT_INTELLIGENCE;
+        else if(ability.equals("WIS")||ability.equals("WISDOM")) stat=CharStats.STAT_WISDOM;
+        else if(ability.equals("CHA")||ability.equals("CHARISMA")) stat=CharStats.STAT_CHARISMA;
+        else { mob.tell("Unknown ability. Use STR, DEX, CON, INT, WIS, or CHA."); return; }
+        final int dc;
+        try { dc=Integer.parseInt(commands.get(3)); }
+        catch(final NumberFormatException e) { mob.tell("The ability-check DC must be a number."); return; }
+        if((dc<1)||(dc>50)) { mob.tell("The DC must be between 1 and 50."); return; }
+        boolean proficient=false, expertise=false, advantage=false, disadvantage=false, useStroke=false, useTactical=false;
+        for(int i=4;i<commands.size();i++)
+        {
+            final String option=commands.get(i).toUpperCase();
+            if(option.equals("TACTICAL"))
+            { if(useTactical||useStroke) { mob.tell("Choose one check recovery option."); return; } useTactical=true; }
+            else if(option.equals("STROKE"))
+            { if(useStroke||useTactical) { mob.tell("Choose one check recovery option."); return; } useStroke=true; }
+            else if(option.equals("PROF")||option.equals("PROFICIENT"))
+            { if(proficient) { mob.tell("PROF may only be specified once."); return; } proficient=true; }
+            else if(option.equals("EXPERTISE"))
+            { if(expertise) { mob.tell("EXPERTISE may only be specified once."); return; } proficient=true; expertise=true; }
+            else if(option.equals("ADV")||option.equals("ADVANTAGE"))
+            { if(advantage||disadvantage) { mob.tell("Choose ADV or DIS only once."); return; } advantage=true; }
+            else if(option.equals("DIS")||option.equals("DISADVANTAGE"))
+            { if(advantage||disadvantage) { mob.tell("Choose ADV or DIS only once."); return; } disadvantage=true; }
+            else { mob.tell("Unknown check option: "+commands.get(i)+"."); return; }
+        }
+        final int first=Crownfall5eCombat.rollD20(false,false);
+        final int second=(advantage||disadvantage)?Crownfall5eCombat.rollD20(false,false):0;
+        final int die=Crownfall5eRogueFeatures.resolveReliableTalentRoll(first,second,advantage,disadvantage,
+                proficient,record.characterClass.name(),record.level);
+        final int score=mob.charStats().getStat(stat);
+        final int bonus=Crownfall5eCombat.skillCheckBonus(score,record.level,proficient,expertise);
+        int finalDie=die;
+        int total=finalDie+bonus;
+        boolean stroked=false;
+        if((total<dc)&&useStroke&&Crownfall5eStrokeOfLuck.consumeFailedCheck(mob,true,true))
+        {
+            finalDie=20;
+            total=finalDie+bonus;
+            stroked=true;
+        }
+        final int tactical=useTactical?Crownfall5eActiveFeatures.tacticalMind(mob,total,dc):0;
+        total+=Math.abs(tactical);
+        if(useTactical) mob.tell(tactical>0?"Tactical Mind adds "+tactical+"; one Second Wind use spent.":tactical<0?"Tactical Mind adds "+(-tactical)+"; check still fails, no use spent.":"Tactical Mind not used (success or unavailable).");
+        mob.tell("5e "+ability+" ability check: d20 "+first+(second>0?" / "+second:"")
+            +(proficient?" (proficient)":"")+(expertise?" (expertise)":"")
+            +(Crownfall5eRogueFeatures.hasReliableTalent(record.characterClass.name(),record.level)&&proficient?"; Reliable Talent":"")
+            +(stroked?"; Stroke of Luck treats the die as 20":"")
+            +(bonus>=0?" + ":" - ")+Math.abs(bonus)+(tactical!=0?" + "+Math.abs(tactical):"")+" = "+total+" vs DC "+dc+" — "+(total>=dc?"SUCCESS":"FAILURE")+".");
+        if(useStroke&&!stroked)
+            mob.tell("Stroke of Luck was not spent (the check succeeded, you are not a level-20 Rogue, or the feature was already used).");
+    }
+
+    /** Player-facing 5e saving throw using the chosen 5e class progression. */
+    private void rollSavingThrow(final MOB mob, final List<String> commands)
+    {
+        if(commands.size()<4)
+        {
+            mob.tell("Usage: 5E SAVE <STR|DEX|CON|INT|WIS|CHA> <DC> [ADV|DIS] [INDOMITABLE] [DAMAGE <amount>]");
+            return;
+        }
+        final Record record=Crownfall5eCharacterData.load(mob);
+        if(record.characterClass==null)
+        {
+            mob.tell("Choose your 5e class first with 5E CLASS.");
+            return;
+        }
+        final String ability=commands.get(2).toUpperCase();
+        final Crownfall5eCombat.SavingThrow save;
+        if(ability.equals("STR")||ability.equals("STRENGTH")) save=Crownfall5eCombat.SavingThrow.STRENGTH;
+        else if(ability.equals("DEX")||ability.equals("DEXTERITY")) save=Crownfall5eCombat.SavingThrow.DEXTERITY;
+        else if(ability.equals("CON")||ability.equals("CONSTITUTION")) save=Crownfall5eCombat.SavingThrow.CONSTITUTION;
+        else if(ability.equals("INT")||ability.equals("INTELLIGENCE")) save=Crownfall5eCombat.SavingThrow.INTELLIGENCE;
+        else if(ability.equals("WIS")||ability.equals("WISDOM")) save=Crownfall5eCombat.SavingThrow.WISDOM;
+        else if(ability.equals("CHA")||ability.equals("CHARISMA")) save=Crownfall5eCombat.SavingThrow.CHARISMA;
+        else
+        {
+            mob.tell("Unknown save ability. Use STR, DEX, CON, INT, WIS, or CHA.");
+            return;
+        }
+        final int dc;
+        try { dc=Integer.parseInt(commands.get(3)); }
+        catch(final NumberFormatException e) { mob.tell("The saving throw DC must be a number."); return; }
+        if((dc<1)||(dc>50)) { mob.tell("The DC must be between 1 and 50."); return; }
+        boolean adv=false;
+        boolean dis=false;
+        boolean useIndomitable=false;
+        Integer damage=null;
+        int arg=4;
+        while(arg<commands.size())
+        {
+            final String option=commands.get(arg).toUpperCase();
+            if(option.equals("ADV")||option.equals("ADVANTAGE"))
+            {
+                if(adv||dis) { mob.tell("Choose ADV or DIS only once."); return; }
+                adv=true; arg++;
+            }
+            else if(option.equals("DIS")||option.equals("DISADVANTAGE"))
+            {
+                if(adv||dis) { mob.tell("Choose ADV or DIS only once."); return; }
+                dis=true; arg++;
+            }
+            else if(option.equals("INDOMITABLE"))
+            {
+                if(useIndomitable) { mob.tell("INDOMITABLE may only be specified once."); return; }
+                useIndomitable=true; arg++;
+            }
+            else if(option.equals("DAMAGE"))
+            {
+                if((damage!=null)||(arg+1>=commands.size())||(arg+2!=commands.size()))
+                { mob.tell("DAMAGE must be followed by one amount and must be the final option."); return; }
+                try { damage=Integer.valueOf(commands.get(arg+1)); }
+                catch(final NumberFormatException e) { mob.tell("Damage must be a whole number."); return; }
+                if((damage.intValue()<0)||(damage.intValue()>100000))
+                { mob.tell("Damage must be between 0 and 100000."); return; }
+                arg+=2;
+            }
+            else { mob.tell("Unknown save option: "+commands.get(arg)+". Use ADV, DIS, INDOMITABLE, or DAMAGE <amount>."); return; }
+        }
+        final int scoreCode=save.abilityCode;
+        final int score=mob.charStats().getStat(scoreCode);
+        final boolean slipperyMind=Crownfall5eRogueFeatures.hasSlipperyMind(record.characterClass.name(),record.level,save);
+        final boolean diamondSoul=Crownfall5eMonkFeatures.hasDiamondSoul(record.characterClass.name(),record.level);
+        final boolean proficient=Crownfall5eCombat.classSavingThrowProficient(record.characterClass.name(),save)||slipperyMind||diamondSoul;
+        final int bonus=Crownfall5eCombat.savingThrowBonus(score,record.level,proficient);
+        final int aura=Crownfall5eAuraOfProtection.bonusFor(mob);
+        final int natural=Crownfall5eCombat.rollD20(adv,dis);
+        final int total=natural+bonus+aura;
+        boolean succeeded=total>=dc;
+        mob.tell("5e "+save.name()+" save: d20 "+natural+(bonus>=0?" + ":" - ")+Math.abs(bonus)
+            +(diamondSoul?" (Diamond Soul)":"")
+            +(aura>0?" + "+aura+" Aura of Protection":"")+" = "+total+" vs DC "+dc+" — "+(succeeded?"SUCCESS":"FAILURE")+".");
+        if(useIndomitable&&!succeeded)
+        {
+            if(!Crownfall5eIndomitable.eligible(record.characterClass.name(),record.level))
+                mob.tell("Indomitable requires Fighter level 9.");
+            else if(!Crownfall5eIndomitable.spendUse(mob))
+                mob.tell("No Indomitable uses remain until a long rest.");
+            else
+            {
+                final int reroll=Crownfall5eCombat.rollD20(adv,dis);
+                final int rerollTotal=reroll+bonus+aura;
+                succeeded=rerollTotal>=dc;
+                mob.tell("Indomitable spent: reroll d20 "+reroll+(bonus>=0?" + ":" - ")+Math.abs(bonus)
+                    +(aura>0?" + "+aura+" Aura of Protection":"")+" = "+rerollTotal+" vs DC "+dc+" — "+(succeeded?"SUCCESS":"FAILURE")+".");
+            }
+        }
+        else if(useIndomitable&&succeeded)
+            mob.tell("Indomitable was not used because the first save succeeded; no use was spent.");
+        if(aura>0) mob.tell("A nearby allied Paladin's Aura of Protection adds +"+aura+" to this save.");
+        if(slipperyMind) mob.tell("Slippery Mind grants you Wisdom saving-throw proficiency.");
+        else if(proficient) mob.tell("Your "+record.characterClass.name()+" saving-throw proficiency applies.");
+        if(damage!=null)
+        {
+            final boolean dexteritySave=(save==Crownfall5eCombat.SavingThrow.DEXTERITY);
+            final boolean evasion=dexteritySave&&Crownfall5eMonkDefense.hasEvasion(mob);
+            final int resolved=Crownfall5eMonkDefense.evasionDamage(damage.intValue(),succeeded,evasion);
+            if(evasion)
+                mob.tell("Evasion resolves the "+damage+" damage to "+resolved+" damage ("+(succeeded?"successful Dexterity save: no damage":"failed Dexterity save: half damage")+"). This reports the adjusted amount; it does not automatically apply damage to your character.");
+            else
+                mob.tell("Save-based effect damage: "+resolved+" (no 5e Evasion applies). This reports the amount; it does not automatically apply damage to your character.");
+        }
+    }
+
+}

@@ -1,0 +1,7 @@
+Stage 40 — Paladin Improved Divine Smite
+- Added automatic 1d8 radiant damage to successful melee weapon hits for Paladins level 11+.
+- Critical hits double the bonus to 2d8.
+- Integrated into the existing MUDFight successful weapon-hit damage pipeline.
+- Added a dedicated unit test and updated Windows/Linux test scripts.
+- Targeted compilation succeeded; all 25 cumulative test programs passed.
+- Full clean Ant build and live-server testing remain outstanding.

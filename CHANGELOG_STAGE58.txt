@@ -1,0 +1,23 @@
+STAGE 58 — PALADIN CLEANSING TOUCH
+
+Added:
+- Crownfall5eCleansingTouch: eligibility, Charisma-based uses, effect category
+  filtering, grouped-target restriction, native unInvoke integration, and status.
+- `5E CLEANSE STATUS`, `5E CLEANSE <ability ID>`, and
+  `5E CLEANSE <grouped ally> <ability ID>` command handling.
+- Persistent long-rest resource pool for Paladins level 14+.
+- 18 focused assertions and inclusion in both Windows and Linux cumulative
+  build/test scripts.
+
+Behavior:
+- Paladins level 14+ receive a number of uses equal to their Charisma modifier,
+  minimum one, recovering on a long rest.
+- Ends one active spell, prayer, or chant effect on self or same-room grouped
+  ally. It rejects non-spell abilities and does not spend a use when no valid
+  effect is found or the native effect cannot be ended.
+
+Limitations:
+- Same-room group membership approximates willing creature/touch range.
+- Effect selection is explicit by CoffeeMud ability ID; no automatic harmful
+  effect classification is attempted.
+- No live server/multiplayer or clean Ant build has been performed.

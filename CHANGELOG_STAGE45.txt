@@ -1,0 +1,9 @@
+Stage 45
+- Added player command: 5E SAVE <ability> <DC> [ADV|DIS].
+- Added class-based 5e saving throw proficiency bonus helper.
+- Added deterministic d20-total-vs-DC resolver for testable save outcomes.
+- Preserved 5e rule that natural 1/20 are not automatic save failure/success.
+- Added 11-assertion saving throw regression test.
+- Updated Windows and Linux build/test scripts to run 28 cumulative test programs.
+- No change to CoffeeMud's legacy save/resistance pipeline; Aura of Protection,
+  Evasion, and Indomitable remain unintegrated pending a proper effect save hook.

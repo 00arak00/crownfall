@@ -1,0 +1,7 @@
+Stage 21
+- Added Crownfall5eSpellCatalog and catalog unit tests.
+- Added `5E SPELL LIST`.
+- Added at-will casting for mapped Light cantrip.
+- Added minimum slot level and class-access checks for mapped spells.
+- Corrected 5E CAST argument validation for no-target spells.
+- Updated Windows/Linux targeted build scripts to include the new helper and test.

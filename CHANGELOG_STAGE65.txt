@@ -1,0 +1,1 @@
+Stage 65: added Crownfall5eBeastSpells rules adapter and executable Java regression test. Integration pending.

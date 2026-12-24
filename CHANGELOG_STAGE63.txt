@@ -1,0 +1,1 @@
+Stage 63: added Crownfall5eFoeSlayer rules adapter and executable Java regression test. Integration pending.

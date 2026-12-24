@@ -1,0 +1,16 @@
+STAGE 54 — ROGUE STROKE OF LUCK
+
+Added:
+- Rogue level-20 eligibility and once-per-short-or-long-rest use tracking.
+- `5E STROKE ATTACK|OFF|STATUS` command.
+- Live attack-roll conversion: an armed missed attack becomes a hit; successful
+  attacks preserve the armed state; natural 1 can be converted but not crit.
+- `STROKE` option on `5E CHECK` to turn a failed ability check into a natural 20.
+- Short- and long-rest reset integration.
+- Twelve new rule-level regression assertions.
+
+Validation:
+- Changed Java sources compiled against the CoffeeMud base classes.
+- New Stroke of Luck test passed (12 assertions).
+- Full cumulative test script pending in this package build.
+- Full clean Ant build and live server combat testing remain outstanding.

@@ -1,0 +1,1 @@
+Stage 64: added Crownfall5eFeralSenses rules adapter and executable Java regression test. Integration pending.

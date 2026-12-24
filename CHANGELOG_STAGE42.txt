@@ -1,0 +1,2 @@
+Stage 42: Added Fighter Extra Attack progression rules helper and tests. Not yet wired to live combat; see README_STAGE42.txt.
+Verification: targeted compilation succeeded; all 26 cumulative test programs passed; shell syntax check passed.

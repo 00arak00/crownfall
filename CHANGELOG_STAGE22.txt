@@ -1,0 +1,5 @@
+STAGE 22
+- Expanded Crownfall5eSpellCatalog with nine verified native CoffeeMud spell IDs.
+- Added tests for class eligibility, spell-level gates, and catalog count.
+- No change to the player command parser; 5E SPELL LIST and 5E CAST use the expanded catalog automatically.
+- Targeted compilation succeeded; 12 cumulative test suites passed.

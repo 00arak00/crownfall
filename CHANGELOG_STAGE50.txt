@@ -1,0 +1,11 @@
+STAGE 50 — MONK DIAMOND SOUL
+
+Added 2014 Monk Diamond Soul at Monk level 14: all saving throws are proficient.
+Integrated into the `5E SAVE` command without stacking proficiency twice. Added
+output annotation and six eligibility regression assertions. Updated Windows/Linux
+test runners.
+
+Validation: modified Monk feature class, command class, and new test compiled
+successfully against the CoffeeMud base classes. All 33 cumulative test programs
+passed. ZIP integrity and shell syntax checked. Full clean Ant and live-server tests
+not performed.

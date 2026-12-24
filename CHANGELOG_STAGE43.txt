@@ -1,0 +1,20 @@
+CROWNfall 5E — STAGE 43: MARTIAL-CLASS EXTRA ATTACK PROGRESSION
+
+NEW IN STAGE 43
+- Expanded the Extra Attack rules lookup from Fighter-only to the five 2014 core classes that receive the feature:
+  - Barbarian: 2 attacks at level 5+
+  - Monk: 2 attacks at level 5+
+  - Paladin: 2 attacks at level 5+
+  - Ranger: 2 attacks at level 5+
+  - Fighter: 2 attacks at level 5, 3 at level 11, 4 at level 20
+- The original attacksPerAction(int) Fighter API remains and delegates to the class-aware overload.
+- Added tests for each class boundary, non-qualifying classes, and unknown class input.
+
+IMPORTANT LIMITATION
+This remains a rules/progression lookup, not live Extra Attack execution. CoffeeMud's combat callbacks do not currently expose a safe per-player Attack-action boundary. It is intentionally not wired to postAttack; doing so could incorrectly affect autonomous NPC attacks and recursive attack callbacks. Action Surge remains its existing separate immediate-attack adapter.
+
+VERIFICATION
+- Targeted Java 8 source/target compilation succeeded against the available CoffeeMud compiled classes.
+- Fighter feature test passed all 24 assertions.
+- The cumulative package contains 26 test programs. Full suite execution and full clean Ant build are not claimed for this stage.
+- Live server combat and multiplayer testing remain outstanding.

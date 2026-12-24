@@ -1,0 +1,152 @@
+package com.planet_ink.coffee_mud.Libraries;
+
+import java.util.Vector;
+import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
+import com.planet_ink.coffee_mud.Commands.interfaces.Command;
+import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
+import com.planet_ink.coffee_mud.core.CMClass;
+import com.planet_ink.coffee_mud.core.CMLib;
+
+/** Rogue features for the 2014 5e adapter. Tick-based reaction timing is an explicit CoffeeMud approximation. */
+public final class Crownfall5eRogueFeatures
+{
+    private static final String UNCANNY_USED="CROWNfall5E_UNCANNY_DODGE_USED:";
+
+    private Crownfall5eRogueFeatures() {}
+
+    public static boolean isRogueAtLeast(final MOB mob, final int minimumLevel)
+    {
+        if(mob==null) return false;
+        final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
+        return (r.characterClass==Crownfall5eCombat.CoreClass.ROGUE)&&(r.level>=minimumLevel);
+    }
+
+    /** Slippery Mind grants Wisdom saving-throw proficiency at Rogue 15. */
+    public static boolean hasSlipperyMind(final String classID, final int level,
+                                          final Crownfall5eCombat.SavingThrow save)
+    {
+        return (classID!=null) && classID.equalsIgnoreCase("ROGUE") && (level>=15)
+            && (save==Crownfall5eCombat.SavingThrow.WISDOM);
+    }
+
+    public static boolean hasReliableTalent(final String classID, final int level)
+    {
+        return isRogueAtLeastLevel(classID,level,11);
+    }
+
+    /** Elusive: attacks cannot gain advantage against a non-incapacitated Rogue 18+. */
+    public static boolean hasElusive(final String classID, final int level)
+    {
+        return isRogueAtLeastLevel(classID,level,18);
+    }
+
+    /** Pure rules predicate; callers determine incapacitation from the native status system. */
+    public static boolean suppressesAttackAdvantage(final String classID, final int level,
+                                                    final boolean incapacitated)
+    {
+        return hasElusive(classID,level) && !incapacitated;
+    }
+
+    /** Apply Elusive to an already-established source of attack advantage. */
+    public static boolean attackAdvantageAllowed(final boolean sourceAdvantage,
+                                                 final String classID, final int level,
+                                                 final boolean incapacitated)
+    {
+        return sourceAdvantage && !suppressesAttackAdvantage(classID,level,incapacitated);
+    }
+
+    /** Resolve the defender's Elusive state using CoffeeMud's alive/awake/mobile status. */
+    public static boolean suppressesAttackAdvantage(final MOB defender)
+    {
+        if(!isRogueAtLeast(defender,18)) return false;
+        if((defender.amDead()) || defender.amDestroyed()) return false;
+        return CMLib.flags().isAliveAwakeMobile(defender,true);
+    }
+
+    /** Reliable Talent applies only to a check in which the Rogue is proficient. */
+    public static int reliableTalentDie(final int natural, final boolean proficient,
+                                        final String classID, final int level)
+    {
+        if((natural<1)||(natural>20)) throw new IllegalArgumentException("d20 must be 1..20");
+        return (proficient && isRogueAtLeastLevel(classID,level,11)) ? Math.max(10,natural) : natural;
+    }
+
+    /** Apply Reliable Talent to each die before advantage/disadvantage selects one. */
+    public static int resolveReliableTalentRoll(final int first, final int second,
+                                                 final boolean advantage, final boolean disadvantage,
+                                                 final boolean proficient, final String classID,
+                                                 final int level)
+    {
+        final int a=reliableTalentDie(first,proficient,classID,level);
+        if((advantage==disadvantage)||(second<1)) return a;
+        final int b=reliableTalentDie(second,proficient,classID,level);
+        return advantage?Math.max(a,b):Math.min(a,b);
+    }
+
+    private static boolean isRogueAtLeastLevel(final String classID, final int level, final int minimum)
+    {
+        return (classID!=null) && classID.equalsIgnoreCase("ROGUE") && (level>=minimum);
+    }
+
+    /** 5e Uncanny Dodge halves one visible attack's damage per CoffeeMud MOB tick. */
+    public static boolean uncannyDodgeEligible(final boolean rogueLevelFive,
+                                                final boolean attackerVisible,
+                                                final boolean alreadyUsedThisTick,
+                                                final int damage)
+    {
+        return rogueLevelFive && attackerVisible && (!alreadyUsedThisTick) && (damage>0);
+    }
+
+    public static int halveDamage(final int damage)
+    {
+        return Math.max(0,damage)/2;
+    }
+
+    /** Returns damage after Uncanny Dodge, or the original damage if not eligible. */
+    public static int applyUncannyDodge(final MOB defender, final MOB attacker, final int damage)
+    {
+        if((defender==null)||(attacker==null)||(damage<=0)||(defender==attacker)) return damage;
+        if(!isRogueAtLeast(defender,5)) return damage;
+        if(!CMLib.flags().canBeSeenBy(attacker,defender)) return damage;
+        final String tick=String.valueOf(defender.lastTickedDateTime());
+        final Tattoo used=defender.findTattooStartsWith(UNCANNY_USED);
+        if((used!=null)&&(used.getTattooName().substring(UNCANNY_USED.length()).equals(tick)))
+            return damage;
+        Tattoo old=defender.findTattooStartsWith(UNCANNY_USED);
+        while(old!=null)
+        {
+            defender.delTattoo(old.getTattooName());
+            old=defender.findTattooStartsWith(UNCANNY_USED);
+        }
+        defender.addTattoo(UNCANNY_USED+tick);
+        return halveDamage(damage);
+    }
+
+    /**
+     * Cunning Action: execute CoffeeMud's native RUN command as the Dash adapter.
+     * CoffeeMud's command scheduler has no D&D bonus-action pool, so this uses
+     * the native movement/action costs and is not a literal 5e double-speed Dash.
+     */
+    public static String cunningDash(final MOB mob, final String direction, final int metaFlags)
+    {
+        if(!isRogueAtLeast(mob,2))
+            return "Cunning Action requires a Rogue of level 2 or higher.";
+        if((direction==null)||(direction.trim().length()==0))
+            return "Usage: 5E CUNNING DASH <direction>.";
+        final Command run=CMClass.getCommand("Run");
+        if(run==null)
+            return "CoffeeMud's native RUN command is unavailable.";
+        final Vector<String> commands=new Vector<String>();
+        commands.add("RUN");
+        commands.add(direction.trim());
+        try
+        {
+            run.execute(mob,commands,metaFlags);
+            return "You use Cunning Action to move quickly. This adapter delegates movement to CoffeeMud RUN; D&D bonus-action timing and doubled movement are not yet modeled.";
+        }
+        catch(final java.io.IOException e)
+        {
+            return "Cunning Dash could not complete: "+e.getMessage();
+        }
+    }
+}

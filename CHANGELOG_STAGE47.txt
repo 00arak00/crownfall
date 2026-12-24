@@ -1,0 +1,15 @@
+CROWNFALL 5E - STAGE 47
+Monk/Rogue Evasion save-and-damage resolution
+
+- Extended `5E SAVE` with an optional `DAMAGE <amount>` argument.
+- When the save ability is Dexterity, characters with 2014 Monk/Rogue Evasion
+  (class level 7+) resolve successful saves as zero damage and failed saves as
+  half damage, rounded down.
+- Characters without Evasion retain the ordinary save result and listed damage.
+- The command explicitly reports adjusted damage; it does NOT automatically
+  subtract hit points or intercept native CoffeeMud spell damage. The native
+  area-effect save pipeline still needs a trustworthy save-success hook.
+- Added Evasion resolution regression coverage and updated Windows/Linux test scripts.
+
+Verification: targeted Java compilation and cumulative test suite are run for this
+package. Live server and multiplayer testing remain separate outstanding checks.

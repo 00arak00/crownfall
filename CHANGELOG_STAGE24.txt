@@ -1,0 +1,6 @@
+Stage 24
+- Added three mapped cantrips: Prestidigitation, Shocking Grasp, and Produce Flame.
+- Added class eligibility and cantrip-level regression checks.
+- Spell catalog now contains 21 entries.
+- Targeted compile passed; all 12 cumulative test mains passed.
+- Native CoffeeMud spell mechanics remain approximations; no live-server test performed.

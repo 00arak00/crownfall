@@ -1,0 +1,5 @@
+Stage 30
+- Added persistent once-per-current-level known-spell replacement for Bard, Sorcerer, Ranger, and Warlock.
+- Added validation for class access, spell level, and leveled-spell-only replacement.
+- Added `5E REPLACE <old ability ID> <new ability ID>` command.
+- Extended known-spell tests and updated documentation/build scripts.

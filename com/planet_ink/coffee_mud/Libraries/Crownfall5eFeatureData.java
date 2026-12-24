@@ -1,0 +1,116 @@
+package com.planet_ink.coffee_mud.Libraries;
+
+import java.util.ArrayList;
+import java.util.List;
+import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
+import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
+
+/** Persistent class-feature resource ledger stored in MOB tattoos. */
+public final class Crownfall5eFeatureData
+{
+    private static final String PREFIX="CROWNfall5E_RES:";
+    private Crownfall5eFeatureData() {}
+
+    public static final class Entry
+    {
+        public final String name;
+        public final int current;
+        public final int maximum;
+        public final Crownfall5eFeatures.RestType refresh;
+        Entry(String n,int c,int m,Crownfall5eFeatures.RestType r)
+        { name=n; current=c; maximum=m; refresh=r; }
+    }
+
+    /** Load current resources, initializing newly unlocked pools at full. */
+    public static List<Entry> load(final MOB mob, final String className, final int level, final int charisma)
+    {
+        final List<Crownfall5eFeatures.ResourceProfile> profiles=Crownfall5eFeatures.resources(className,level,charisma);
+        final List<Entry> result=new ArrayList<Entry>();
+        for(final Crownfall5eFeatures.ResourceProfile p:profiles)
+        {
+            final Entry saved=find(mob,p.name);
+            final int current=(saved==null)?p.maximum:Math.min(p.maximum,Math.max(0,saved.current));
+            result.add(new Entry(p.name,current,p.maximum,p.refresh));
+        }
+        return result;
+    }
+
+    public static boolean spend(final MOB mob, final String className, final int level, final int charisma,
+                                final String resource, final int amount)
+    {
+        if(amount<=0) throw new IllegalArgumentException("Spend amount must be positive.");
+        // Archdruid spends no Wild Shape uses; preserve the existing tattoo ledger.
+        if(Crownfall5eArchdruid.bypassesResourceSpend(className,level,resource,amount))
+            return true;
+        final List<Entry> entries=load(mob,className,level,charisma);
+        boolean found=false; final List<Entry> changed=new ArrayList<Entry>();
+        for(final Entry e:entries)
+        {
+            if(e.name.equalsIgnoreCase(resource))
+            {
+                found=true;
+                if(e.current<amount) return false;
+                changed.add(new Entry(e.name,e.current-amount,e.maximum,e.refresh));
+            }
+            else changed.add(e);
+        }
+        if(!found) throw new IllegalArgumentException("That resource is not available to this class at your level.");
+        save(mob,changed);
+        return true;
+    }
+
+    /** Restore up to amount points to a named resource without exceeding its current maximum. */
+    public static int restore(final MOB mob, final String className, final int level, final int charisma,
+                              final String resource, final int amount)
+    {
+        if(amount<=0) return 0;
+        final List<Entry> entries=load(mob,className,level,charisma);
+        final List<Entry> changed=new ArrayList<Entry>();
+        int restored=0;
+        boolean found=false;
+        for(final Entry e:entries)
+        {
+            if(e.name.equalsIgnoreCase(resource))
+            {
+                found=true;
+                restored=Math.min(amount,Math.max(0,e.maximum-e.current));
+                changed.add(new Entry(e.name,e.current+restored,e.maximum,e.refresh));
+            }
+            else changed.add(e);
+        }
+        if(!found) throw new IllegalArgumentException("That resource is not available to this class at your level.");
+        if(restored>0) save(mob,changed);
+        return restored;
+    }
+
+    public static void rest(final MOB mob, final String className, final int level, final int charisma,
+                            final Crownfall5eFeatures.RestType type)
+    {
+        final List<Entry> entries=load(mob,className,level,charisma);
+        final List<Entry> changed=new ArrayList<Entry>();
+        for(final Entry e:entries)
+            changed.add(new Entry(e.name,(type==Crownfall5eFeatures.RestType.LONG||e.refresh==Crownfall5eFeatures.RestType.SHORT)?e.maximum:e.current,e.maximum,e.refresh));
+        save(mob,changed);
+    }
+
+    public static void save(final MOB mob, final List<Entry> entries)
+    {
+        for(final Entry e:entries)
+        {
+            final String key=PREFIX+e.name.replace(' ','_')+":";
+            Tattoo old=mob.findTattooStartsWith(key);
+            while(old!=null) { mob.delTattoo(old.getTattooName()); old=mob.findTattooStartsWith(key); }
+            mob.addTattoo(key+e.current+":"+e.maximum+":"+e.refresh.name());
+        }
+    }
+
+    private static Entry find(final MOB mob, final String resource)
+    {
+        final Tattoo t=mob.findTattooStartsWith(PREFIX+resource.replace(' ','_')+":");
+        if(t==null) return null;
+        final String[] p=t.getTattooName().substring(PREFIX.length()).split(":");
+        if(p.length!=4) return null;
+        try { return new Entry(resource,Integer.parseInt(p[1]),Integer.parseInt(p[2]),Crownfall5eFeatures.RestType.valueOf(p[3])); }
+        catch(final Exception e) { return null; }
+    }
+}

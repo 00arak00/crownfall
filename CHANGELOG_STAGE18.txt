@@ -1,0 +1,5 @@
+Stage 18
+- Added target-aware Paladin Lay on Hands implementation.
+- Added command syntax for self and same-room target healing.
+- Preserved existing self-heal syntax.
+- Added focused validation tests for point-for-point healing constraints.

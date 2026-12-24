@@ -1,0 +1,26 @@
+# Stage 85 — 2024 Weapon Mastery: Sap and Vex live attack hooks
+
+Based on the cumulative Stage 84 source package. This is source-level integration, not a complete server distribution.
+
+## Implemented
+- `5E WEAPONMASTERY` reports selections and whether a long-rest swap is available. `5E WEAPONMASTERY LEARN Mace` fills an unused selection, up to the 2024 class limit. `5E WEAPONMASTERY SWAP Mace Rapier` replaces one selection after a completed long rest. Quote multi-word types or omit spaces. Choices are stored as a namespaced MOB tattoo, with a separate nonstacking long-rest swap token. Learning and swaps are blocked in combat. Initial choices can be filled later outside combat; a swap may be deferred until after the long rest. Rest currently uses the pre-existing SysOp test command.
+- Single-class selection counts: Fighter 3/4/5/6 at levels 1/4/10/16; Barbarian 2/3/4 at levels 1/4/10; Paladin, Ranger and Rogue 2. Barbarian choices limited to melee weapon types; Rogue choices limited to simple weapons and light/finesse martial weapons. No feat or multiclass mastery grants yet. The type is resolved from exact normalized item IDs and the existing greatsword aliases, not item display names or generic weapon IDs.
+- Sap applies disadvantage to the next attack roll of a creature struck by a mastered Sap weapon. Vex requires a delivered hit that actually lowered target HP and grants advantage on the user's next roll against that target. Both are one-use, nonstacking boolean roll modifiers; Vex tracks targets independently. They combine with existing roll modifiers, including cancellation and the existing Elusive guard. Transient state uses weak keys and synchronized operations.
+- The native weapon-attack message path passes its actual attack tool to the 5e resolver rather than assuming the wielded weapon. Hit effects are attached only after a damage message is delivered, not to synthetic forced-success calls to postWeaponAttackResult. The existing public method signature and return behavior are retained.
+- Fixed two inherited obvious source issues in the 5E command (missing WizardCapstones import and nonexistent Archdruid record.classID reference); corrected outdated diagnostic text for Rage and Second Wind.
+
+## Scope / assumptions
+Only Sap and Vex are attached to the live attack path. Cleave, Graze, Nick, Push, Slow and Topple still need movement, action and/or damage hooks. Tactical Master selection substitution is not wired. Eligible weapon types with unrecognized native item IDs will not trigger mastery. A generic item requires explicit type tagging in a future stage. Mastery effects automatically apply on eligible hits; no opt-out is provided yet. Vex uses actual HP loss as a conservative damage proxy, so damage wholly absorbed by temporary HP may not qualify in this implementation. Sap is applied only if the damage message is delivered, even if its value is zero. Native spell attack rolls and other attacks outside the Crownfall resolver do not necessarily consume the tokens.
+
+Uses Stage 84's six-second shared windows: Sap expires at the next window boundary, Vex at the second boundary. This approximates the 2024 turn-relative deadlines and is not true initiative scheduling. Transient effects do not persist across a restart. Existing legacy gameplay logic remains for unmigrated features. The full server compile and live test are outstanding; no CoffeeMud jars or complete server sources are supplied in the baseline.
+
+Rules references: https://www.dndbeyond.com/sources/dnd/br-2024/character-classes and https://www.dndbeyond.com/sources/dnd/br-2024/equipment (Weapon Mastery class features, Sap, Vex).
+
+## Verification performed
+Compiled the pure Stage 76/78/85 mastery modules and their three test programs with javac --release 8. All 77 checks passed (20 + 16 + 41). New tests cover class restrictions and limits, alias handling, duplicate choices, nonstacking effects, independent targets, zero-damage Vex, expiration, one-use consumption and simultaneous advantage/disadvantage. These are not live MOB tests. Cumulative manifests include all 119 Java files and 63 test programs. Source-only ZIP; compile using the supplied build scripts inside a complete already-built CoffeeMud 5.11.0.1 test installation, with backup first.
+
+## Live smoke tests to perform
+1. Create a Crownfall Fighter and learn Mace and Rapier; verify status survives logout and restart. Verify fourth selection is refused at level 1, duplicate selection refused, and Wizard cannot learn a mastery.
+2. Attack with an exact mapped Mace; confirm a successful delivered hit applies Sap to the target's next Crownfall attack, not every attack. Repeat with an unlearned Mace (no new Sap). Confirm no effect from a miss or blocked damage message.
+3. Attack with a mastered Rapier, deal HP damage, and check the next attack against the same MOB has advantage; attacking a different MOB must not consume it. Confirm a zero-damage hit does not create Vex. Confirm tokens expire, and advantage/disadvantage cancel if both apply.
+4. As SysOp run `5E REST LONG` out of combat, swap a chosen mastery, verify second swap is refused until another completed long rest. Confirm other class resource behavior from Stage 84.

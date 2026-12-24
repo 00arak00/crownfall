@@ -1,0 +1,114 @@
+package com.planet_ink.coffee_mud.Libraries;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
+import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
+
+/**
+ * 2014 PHB subclass selection registry for all twelve Crownfall core classes.
+ * Selection and milestone display are implemented here; subclass feature effects
+ * are deliberately not implied unless a separate combat adapter implements them.
+ */
+public final class Crownfall5eSubclasses
+{
+    private static final String PREFIX="CROWNfall5E_SUBCLASS:";
+    private static final Map<String,List<String>> OPTIONS;
+    private static final Map<String,Integer> CHOICE_LEVEL;
+    private static final Map<String,int[]> MILESTONES;
+    static
+    {
+        final Map<String,List<String>> o=new LinkedHashMap<String,List<String>>();
+        o.put("BARBARIAN",list("BERSERKER","TOTEM_WARRIOR"));
+        o.put("BARD",list("LORE","VALOR"));
+        o.put("CLERIC",list("KNOWLEDGE","LIFE","LIGHT","NATURE","TEMPEST","TRICKERY","WAR"));
+        o.put("DRUID",list("LAND","MOON"));
+        o.put("FIGHTER",list("CHAMPION","BATTLE_MASTER","ELDRITCH_KNIGHT"));
+        o.put("MONK",list("OPEN_HAND","SHADOW","FOUR_ELEMENTS"));
+        o.put("PALADIN",list("DEVOTION","ANCIENTS","VENGEANCE"));
+        o.put("RANGER",list("HUNTER","BEAST_MASTER"));
+        o.put("ROGUE",list("THIEF","ASSASSIN","ARCANE_TRICKSTER"));
+        o.put("SORCERER",list("DRACONIC_BLOODLINE","WILD_MAGIC"));
+        o.put("WARLOCK",list("ARCHFEY","FIEND","GREAT_OLD_ONE"));
+        o.put("WIZARD",list("ABJURATION","CONJURATION","DIVINATION","ENCHANTMENT","EVOCATION","ILLUSION","NECROMANCY","TRANSMUTATION"));
+        OPTIONS=Collections.unmodifiableMap(o);
+        final Map<String,Integer> c=new LinkedHashMap<String,Integer>();
+        c.put("BARBARIAN",3); c.put("BARD",3); c.put("CLERIC",1); c.put("DRUID",2);
+        c.put("FIGHTER",3); c.put("MONK",3); c.put("PALADIN",3); c.put("RANGER",3);
+        c.put("ROGUE",3); c.put("SORCERER",1); c.put("WARLOCK",1); c.put("WIZARD",2);
+        CHOICE_LEVEL=Collections.unmodifiableMap(c);
+        final Map<String,int[]> m=new LinkedHashMap<String,int[]>();
+        m.put("BARBARIAN",new int[]{3,6,10,14}); m.put("BARD",new int[]{3,6,14});
+        m.put("CLERIC",new int[]{1,2,6,8,17}); m.put("DRUID",new int[]{2,6,10,14});
+        m.put("FIGHTER",new int[]{3,7,10,15,18}); m.put("MONK",new int[]{3,6,11,17});
+        m.put("PALADIN",new int[]{3,7,15,20}); m.put("RANGER",new int[]{3,7,11,15});
+        m.put("ROGUE",new int[]{3,9,13,17}); m.put("SORCERER",new int[]{1,6,14,18});
+        m.put("WARLOCK",new int[]{1,6,10,14}); m.put("WIZARD",new int[]{2,6,10,14});
+        MILESTONES=Collections.unmodifiableMap(m);
+    }
+    private Crownfall5eSubclasses() {}
+    private static List<String> list(final String... values) { return Collections.unmodifiableList(Arrays.asList(values)); }
+    public static String normalize(final String s)
+    { return s==null?"":s.trim().replace(" ","").replace("-","").replace("_","").toUpperCase(Locale.ROOT); }
+    private static String canonical(final String s)
+    {
+        final String n=normalize(s);
+        for(final Map.Entry<String,List<String>> e:OPTIONS.entrySet())
+            for(final String v:e.getValue()) if(normalize(v).equals(n)) return v;
+        return "";
+    }
+    public static int choiceLevel(final String className)
+    { final Integer v=CHOICE_LEVEL.get(normalize(className)); return v==null?99:v.intValue(); }
+    public static List<String> options(final String className)
+    { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
+    public static boolean supports(final String className, final String subclass)
+    { return options(className).contains(canonical(subclass)) && canonical(subclass).length()>0; }
+    public static String selected(final MOB mob)
+    {
+        if(mob==null) return "";
+        final Tattoo t=mob.findTattooStartsWith(PREFIX);
+        if(t==null) return "";
+        return t.getTattooName().substring(PREFIX.length());
+    }
+    public static boolean canChoose(final MOB mob, final String className, final int level, final String subclass)
+    { return mob!=null && level>=choiceLevel(className) && supports(className,subclass) && selected(mob).length()==0; }
+    public static boolean choose(final MOB mob, final String className, final int level, final String subclass)
+    {
+        if(!canChoose(mob,className,level,subclass)) return false;
+        mob.addTattoo(PREFIX+canonical(subclass));
+        return true;
+    }
+    public static int criticalThreshold(final String className, final int level, final String subclass)
+    {
+        if(normalize(className).equals("FIGHTER") && canonical(subclass).equals("CHAMPION") && level>=15) return 18;
+        if(normalize(className).equals("FIGHTER") && canonical(subclass).equals("CHAMPION") && level>=3) return 19;
+        return 20;
+    }
+    public static String milestones(final String className, final int level)
+    {
+        final int[] levels=MILESTONES.get(normalize(className));
+        if(levels==null) return "No subclass milestones are defined.";
+        final StringBuilder b=new StringBuilder();
+        for(final int l:levels) if(l<=level) { if(b.length()>0)b.append(", "); b.append(l); }
+        return b.length()==0?"None yet (subclass choice level "+choiceLevel(className)+")":"Subclass feature levels reached: "+b;
+    }
+    public static String summary(final String className, final int level, final String subclass)
+    {
+        final String c=normalize(className);
+        final List<String> choices=options(c);
+        if(choices.isEmpty()) return "Unknown 5e class.";
+        if(subclass==null || subclass.length()==0)
+            return c+" subclass choice is available at level "+choiceLevel(c)+". Options: "+join(choices)+". "+milestones(c,level)+". Selection records the archetype; most subclass abilities are not yet mechanically implemented.";
+        if(!supports(c,subclass)) return "The recorded subclass does not belong to "+c+".";
+        final String chosen=canonical(subclass);
+        if(c.equals("FIGHTER") && chosen.equals("CHAMPION"))
+            return "Fighter / Champion (level "+level+"): Improved Critical "+(level>=15?"18-20":(level>=3?"19-20":"20"))+". Remarkable Athlete, Additional Fighting Style, and Survivor are not fully integrated.";
+        return c+" / "+chosen+" (level "+level+"). "+milestones(c,level)+". Archetype selection is persistent; its listed feature effects are not yet all mechanically implemented.";
+    }
+    private static String join(final List<String> values)
+    { final StringBuilder b=new StringBuilder(); for(final String v:values){if(b.length()>0)b.append(", ");b.append(v);} return b.toString(); }
+}

@@ -1,0 +1,6 @@
+Stage 61 — Wizard Spell Mastery and Signature Spells
+- Added Wizard level-18 Spell Mastery and level-20 Signature Spells.
+- Added persistent MOB tattoo selection and Signature Spell rest-use tracking.
+- Integrated free casts and always-prepared exceptions into 5E CAST.
+- Added 5E MASTERY, 5E SIGNATURE, and 5E WIZARD FEATURES commands.
+- Added 13 assertions; cumulative test count is now 43.

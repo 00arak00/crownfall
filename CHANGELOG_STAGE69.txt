@@ -1,0 +1,1 @@
+Stage 69: Corrected inverted miss/hit branch in live 5e attack resolver. Added pure recovery threshold helper and 10 assertions. Ranger Foe Slayer runtime integration remains pending.

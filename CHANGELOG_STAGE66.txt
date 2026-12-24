@@ -1,0 +1,1 @@
+Stage 66: added Crownfall5ePaladinAuras rules adapter and executable Java regression test. Integration pending.

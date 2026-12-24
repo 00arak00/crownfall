@@ -1,0 +1,6 @@
+Stage 27
+- Added Bard, Sorcerer, and Ranger known-spell tracking.
+- Added leveled-spell and cantrip capacity progressions.
+- Added 5E KNOWN and generalized 5E LEARN command handling.
+- Enforced known-spell records at the 5E CAST gate.
+- Fifteen cumulative automated test mains passed under targeted compilation.

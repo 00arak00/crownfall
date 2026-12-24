@@ -1,0 +1,8 @@
+STAGE 52 — MONK EMPTY BODY
+- Added Monk level 18+ eligibility for Empty Body.
+- Added `5E EMPTYBODY`; requires and spends 4 Ki only after native Spell_Invisibility invokes successfully.
+- Added a narrow combat adapter that halves the next incoming weapon-damage event, rounding down.
+- Long-rest cleanup clears the Empty Body marker and removes its associated native invisibility effect.
+- Added 11 focused assertions and updated Windows/Linux test scripts.
+- Limitations: CoffeeMud native invisibility duration is used; resistance is one weapon-damage event only. Spell, environmental, and other non-weapon damage are not intercepted. Exact 5e 1-minute duration and broad non-force resistance are not implemented.
+- All 35 cumulative test programs passed; changed Java sources compiled against base CoffeeMud classes.

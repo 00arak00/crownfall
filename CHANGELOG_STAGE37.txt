@@ -1,0 +1,8 @@
+Stage 37 — Barbarian Reckless Attack
+- Added level-2+ Barbarian Reckless Attack readiness/cancellation commands.
+- Added advantage on next qualifying Strength-based melee attack.
+- Added one-incoming-attack exposure window granting advantage to attackers.
+- Integrated advantage/disadvantage cancellation into 5e hit resolution.
+- Added deterministic d20 advantage helper tests.
+- Compiled changed sources; all 23 cumulative test programs passed.
+- Documented turn-duration approximation and outstanding live-build validation.

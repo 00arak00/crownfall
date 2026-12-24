@@ -1,0 +1,5 @@
+Stage 32
+- Added persistent Fighter/Paladin/Ranger Fighting Style selection.
+- Integrated Archery attack bonus, Defense AC bonus, and Dueling damage bonus.
+- Added Champion Fighter Additional Fighting Style at level 10.
+- Added cumulative Fighting Style tests and updated build/test scripts.

@@ -1,0 +1,11 @@
+Stage 33 — All Twelve Core Classes
+- Replaced the Fighter-only subclass selector with the 2014 PHB subclass catalog
+  for Barbarian, Bard, Cleric, Druid, Fighter, Monk, Paladin, Ranger, Rogue,
+  Sorcerer, Warlock, and Wizard.
+- Added correct subclass choice levels for the twelve classes.
+- Added persistent one-time subclass selection and class-specific option lists.
+- Added subclass feature milestone reporting by class and level.
+- Retained Fighter Champion critical range integration.
+- Added automated coverage for all twelve classes and levels 1–20.
+- Clarified in player output and documentation that most subclass effects remain
+  unimplemented; catalog/selection is not equivalent to mechanical feature support.

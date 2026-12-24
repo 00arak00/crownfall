@@ -1,0 +1,15 @@
+Crownfall 5e — Stage 48: Fighter Indomitable
+
+Implemented:
+- Fighter Indomitable is now available through the player-facing saving throw resolver.
+- 2014 progression: 1 use at Fighter 9, 2 uses at Fighter 13, 3 uses at Fighter 17.
+- Uses are stored in the existing persistent feature-resource ledger and refresh on a long rest.
+- Syntax: 5E SAVE <ability> <DC> [ADV|DIS] [INDOMITABLE] [DAMAGE <amount>].
+- The player explicitly opts in with INDOMITABLE. It is spent only if the initial save fails; successful initial saves do not consume a use.
+- The reroll uses the same advantage/disadvantage state, save proficiency, ability modifier, and Paladin Aura bonus as the original save.
+- Added a standalone regression test for class/level eligibility, use progression, and reroll outcomes.
+
+Limitations:
+- This remains integrated into Crownfall's player-facing 5E SAVE command, not CoffeeMud's complete native spell/effect saving-throw pipeline.
+- The player must include INDOMITABLE when rolling; there is no automatic prompt after a failed native save.
+- Full clean Ant build and live multiplayer testing have not been performed.

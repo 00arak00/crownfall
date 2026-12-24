@@ -1,0 +1,25 @@
+STAGE 56 — BARD SUPERIOR INSPIRATION
+
+Added:
+- Bard level-20 Superior Inspiration: restore one Bardic Inspiration use if
+  the Bard has none at encounter start.
+- Uses the existing persistent Bardic Inspiration resource ledger and respects
+  the current maximum.
+- Encounter-start integration checks both attacker and defender at the first
+  top-level weapon attack, so a Bard attacked first is covered.
+- Per-encounter marker prevents a later mid-fight recovery if the Bard began
+  with remaining uses and then spent them.
+- Marker cleanup integrated into combat tick and group peace handling.
+- `5E SUPERIOR` status command.
+- Eleven focused regression assertions.
+
+Validation:
+- All 39 cumulative test programs passed.
+- New Superior Inspiration test passed (11 assertions).
+- Full cumulative Linux test script compiled changed sources/tests against a
+  separate full CoffeeMud source/class tree and completed successfully.
+- Linux shell syntax check passed.
+- Full clean Ant build and live server/multiplayer testing remain outstanding.
+
+Superseded by Stage 57 for the current cumulative package. Stage 57 adds Cleric
+Divine Intervention; see CHANGELOG_STAGE57.txt.

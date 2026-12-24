@@ -1,0 +1,13 @@
+Stage 35 — Fighter Action Surge
+
+- Added Crownfall5eFighterFeatures with level-based Action Surge use progression.
+- Added 5E ACTIONSURGE player command.
+- Command validates Fighter class, level 2+, active combat target, and remaining
+  resource before sending an extra native CoffeeMud weapon attack.
+- Uses the shared persistent resource ledger; short-rest recovery is inherited.
+- Added eight focused progression/eligibility tests.
+- Updated build/test script and current README.
+
+Known limitation: the adapter supplies an additional weapon attack only. It is
+not a general-purpose additional action and does not reproduce the full 5e action
+scheduler. Indomitable remains unintegrated with the saving-throw pipeline.

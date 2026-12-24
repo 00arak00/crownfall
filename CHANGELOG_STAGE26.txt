@@ -1,0 +1,6 @@
+Stage 26
+- Wizard spellbook tattoo persistence.
+- Wizard learn/list commands and bounded spellbook capacity.
+- Wizard spell preparation integrated with the existing prepared-spell and cast gates.
+- Added Wizard spellbook regression tests.
+- Fourteen cumulative test mains pass under targeted Java 8-compatible compilation.

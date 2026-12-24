@@ -1,0 +1,6 @@
+# Stage 89 — Fighter Tactical Master (2024)
+Reordered the planned batch to implement Tactical Master first, since it reuses existing hit/miss hooks without inventing a multi-target Attack-action scheduler. At Fighter level 9, a mastered weapon may substitute Push, Sap or Slow. Source: https://www.dndbeyond.com/posts/1746-2024-fighter-vs-2014-fighter-whats-new
+
+Commands: 5E WEAPONMASTERY TACTICAL PUSH (or SAP, SLOW, OFF). Existing selections are not changed. The preference is session-only and applies to subsequent mastered attacks until changed; this is an automatic-combat adaptation, not a per-attack prompt. Unmastered weapons and ineligible classes/levels cannot substitute. Current mastery lookup feeds existing hit and miss hooks; preference is not snapshotted at attack start, so concurrent preference changes can affect resolution. Existing Push/Slow range and speed limitations remain.
+
+Verification: isolated Java rule compilation, 264 new checks and 20 existing mastery checks passed. Full CoffeeMud compilation and live command/combat checks are outstanding. Test Fighter levels 8 and 9, mastered and unmastered weapons, switching preferences, misses with native Graze replaced, and OFF restoring the original property. Cleave, Nick, Tactical Mind/Shift and Brutal Strike remain pending. This source-only overlay is not a standalone server.

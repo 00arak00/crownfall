@@ -1,0 +1,24 @@
+CROWNfall 5E — STAGE 44: LIVE EXTRA ATTACK ADAPTER
+
+NEW IN STAGE 44
+- Connected Extra Attack to MUDFight.postAttack for player characters with saved Crownfall 5e class data.
+- A top-level postAttack request is treated as one Attack action. The adapter emits the additional weapon attack requests immediately.
+- Fighter progression: one extra attack at levels 5–10, two at 11–19, and three at 20.
+- Barbarian, Monk, Paladin, and Ranger: one extra attack at level 5+.
+- An identity-based per-thread active-action guard prevents the additional postAttack calls from recursively triggering more Extra Attacks.
+- Additional attacks stop if either combatant dies, leaves the room, or the attacker can no longer physically attack the target.
+- Action Surge uses the same postAttack entry point; its extra action therefore receives the complete Extra Attack sequence.
+- NPCs and characters without saved Crownfall 5e class data are not modified.
+
+IMPORTANT LIMITATIONS
+- CoffeeMud does not expose a distinct 5e Attack-action object. Treating a top-level postAttack call as one Attack action is an integration approximation.
+- Extra attacks use the same target and weapon for the action; there is no retarget choice between swings.
+- No 5e turn scheduler, movement economy, bonus-action economy, two-weapon fighting bonus attack, or off-hand handling is added here.
+- Full live server, PvP, and multiplayer combat testing remain outstanding.
+
+VERIFICATION
+- Changed Java sources compiled with Java 8 source/target compatibility against the available CoffeeMud compiled classes.
+- New Extra Attack scheduler rules test: 11 assertions.
+- Cumulative automated test suite: all 27 test programs passed.
+- Linux test script syntax check passed; ZIP integrity check passed.
+- Full clean Ant build is not claimed.

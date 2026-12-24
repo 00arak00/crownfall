@@ -1,0 +1,18 @@
+Crownfall 5e — Stage 41
+Barbarian Brutal Critical
+
+Implementation
+- Barbarians gain Brutal Critical at level 9: one additional weapon damage die on a critical hit.
+- The feature adds a second additional weapon damage die at Barbarian level 13 and a third at level 17.
+- The die size follows the explicitly mapped weapon profile (for example, d8 for a longsword and d6 for a shortsword).
+- The bonus is integrated into MUDFight.postWeaponAttackResult and applies only on a critical hit.
+- The extra dice are added after the doubled base weapon dice. They are not themselves doubled again.
+- Unknown/unmapped CoffeeMud weapon IDs are deliberately not assigned a guessed die size.
+
+Verification
+- New standalone test covers all progression breakpoints and die-roll validation (11 assertions).
+- Changed Java sources compiled against the available CoffeeMud compiled classes.
+- Full cumulative test suite is run separately for this package build; full clean Ant build and live server combat remain untested.
+
+Rules boundary
+- This is the 2014 5e Barbarian Brutal Critical feature. It does not add a die to spell or Divine Smite damage, only the mapped weapon's damage die.

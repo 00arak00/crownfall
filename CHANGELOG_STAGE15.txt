@@ -1,0 +1,10 @@
+Stage 15 changes
+
+- Added Crownfall5eRogueFeatures.
+- Integrated Uncanny Dodge into MUDFight.postWeaponDamage for weapon attacks.
+- Added once-per-MOB-tick reaction-use marker using a namespaced persistent tattoo.
+- Added Rogue level 2+ command: 5E CUNNING DASH <direction>, delegating to the
+  existing CoffeeMud RUN command.
+- Added 5E UNCANNY status command and help text.
+- Added automated tests for Uncanny Dodge eligibility and floor rounding.
+- Preserved all Stage 1-14 sources and tests in the cumulative package.
