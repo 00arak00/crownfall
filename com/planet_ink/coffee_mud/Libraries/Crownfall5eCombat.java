@@ -346,7 +346,9 @@ public final class Crownfall5eCombat
 
     public static int weaponAttackModifier(final MOB attacker, final Item tool)
     {
-        return abilityModifier(attacker.charStats().getStat(attackAbilityCode(tool)));
+        final int code=tool instanceof Weapon && Crownfall5eMonkFocus2024.martialLevel(attacker,(Weapon)tool)>0
+            ?Crownfall5eMonkFocus2024.strikeAbility(attacker):attackAbilityCode(tool);
+        return abilityModifier(attacker.charStats().getStat(code));
     }
 
     public static int weaponDamage(final MOB attacker, final Weapon weapon, final boolean critical)
@@ -359,10 +361,13 @@ public final class Crownfall5eCombat
         if((attacker == null) || (weapon == null)) return 0;
         final WeaponProfile profile=weaponProfileForID(weapon.ID());
         if(profile == null) return -1;
-        final int modifier=weaponAttackModifier(attacker,weapon);
+        final int martial=Crownfall5eMonkFocus2024.martialLevel(attacker,weapon);
+        final int modifier=martial>0?abilityModifier(attacker.charStats().getStat(Crownfall5eMonkFocus2024.strikeAbility(attacker)))
+            :abilityModifier(attacker.charStats().getStat(attackAbilityCode(weapon)));
+        final int dieSize=martial>0?Math.max(profile.dieSize,Crownfall5eMonkRules2024.die(martial)):profile.dieSize;
         final int count=profile.diceCount*(critical?2:1);
         int total=cleave?Crownfall5eCleave2024.damageModifier(modifier):modifier;
-        for(int i=0;i<count;i++) total += CMLib.dice().roll(1,profile.dieSize,0);
+        for(int i=0;i<count;i++) total += CMLib.dice().roll(1,dieSize,0);
         return Math.max(cleave?0:1,total);
     }
 
@@ -476,9 +481,40 @@ public final class Crownfall5eCombat
     /** Use the actual attack tool rather than assuming it is the wielded item. */
     public static boolean rollToHit(final MOB attacker, final MOB defender, final Item attackTool)
     {
-        LAST_ATTACK_CRITICAL.set(Boolean.FALSE);
-        if((attacker == null) || (defender == null))
-            return false;
+        final AttackResult result=resolveAttack(attacker,defender,attackTool,false);
+        LAST_ATTACK_CRITICAL.set(Boolean.valueOf(result.critical));
+        return result.hit;
+    }
+
+    /** No thread-local strike state: nested combat messages get independent results. */
+    static final class AttackResult {
+        boolean hit, critical, monkStrike;
+        Crownfall5eBrutalStrike2024.Choice strike;
+        long window;
+
+        int brutalDamage() {
+            return hit && strike!=null ? CMLib.dice().roll(strike.dice(critical),10,0) : 0;
+        }
+    }
+
+    static AttackResult resolveAttack(final MOB attacker, final MOB defender, final Item attackTool,
+                                      final boolean primaryWeaponRoll)
+    {
+        return resolveAttack(attacker,defender,attackTool,primaryWeaponRoll,false);
+    }
+
+    static AttackResult resolveAttack(final MOB attacker, final MOB defender, final Item attackTool,
+                                      final boolean primaryWeaponRoll, final boolean monkStrike)
+    {
+        final AttackResult result=new AttackResult();
+        result.monkStrike=monkStrike;
+        if(attacker!=null && defender!=null) result.hit=hitTest(attacker,defender,attackTool,primaryWeaponRoll,result);
+        return result;
+    }
+
+    private static boolean hitTest(final MOB attacker, final MOB defender, final Item attackTool,
+                                   final boolean primaryWeaponRoll, final AttackResult result)
+    {
 
         final Crownfall5eCharacterData.Record character=Crownfall5eCharacterData.load(attacker);
         final String className=(character.characterClass==null)?"":character.characterClass.name();
@@ -487,31 +523,34 @@ public final class Crownfall5eCombat
             : Math.max(1, Math.min(20, character.level));
         final int proficiency = proficiencyBonus(level);
         final Item wielded = attackTool;
-        final int abilityCode = attackAbilityCode(wielded);
+        final boolean monkWeapon=character.characterClass==CoreClass.MONK && wielded instanceof Weapon
+            && Crownfall5eMonkFocus2024.monkWeapon((Weapon)wielded) && Crownfall5eMonkFocus2024.martialArts(attacker);
+        final int abilityCode = result.monkStrike || monkWeapon
+            ?Crownfall5eMonkFocus2024.strikeAbility(attacker):attackAbilityCode(wielded);
 
         final int abilityScore = attacker.charStats().getStat(abilityCode);
         final int attackBonus = proficiency + abilityModifier(abilityScore)
             + Crownfall5eFightingStyles.archeryAttackBonus(attacker,(wielded instanceof Weapon)?(Weapon)wielded:null);
         final int targetAC = armorClass(defender);
-        final boolean patientDefense=Crownfall5eMonkFeatures.consumePatientDefense(defender);
-        final boolean recklessAdvantage=Crownfall5eRecklessAttack.consumeForMeleeAttack(
-            attacker,(abilityCode==CharStats.STAT_STRENGTH)
-                &&((wielded==null)||((wielded instanceof Weapon)
-                    &&(((Weapon)wielded).weaponClassification()!=Weapon.CLASS_RANGED)
-                    &&(((Weapon)wielded).weaponClassification()!=Weapon.CLASS_THROWN))));
-        final boolean recklessExposure=Crownfall5eRecklessAttack.consumeExposure(defender);
-        // Elusive suppresses all attack-roll advantage against an active Rogue 18+.
-        // It does not erase disadvantage from Patient Defense or Reckless exposure.
+        result.window=Crownfall5eActiveFeatures.round();
+        final boolean patientDefense=Crownfall5eMonkFocus2024.dodging(defender,result.window)
+            && CMLib.flags().canBeSeenBy(attacker,defender);
+        final boolean recklessExposure=Crownfall5eRecklessAttack.exposed(defender,result.window);
         final boolean elusive=Crownfall5eRogueFeatures.suppressesAttackAdvantage(defender);
         final Crownfall5eMasteryEffects2024.Roll mastery=Crownfall5eMobMastery2024.consume(attacker,defender);
         final int proneRange=Crownfall5eMobTopple2024.range(attacker,defender);
         final boolean proneTarget=Crownfall5eMobTopple2024.prone(defender);
-        final boolean advantage=(recklessAdvantage||mastery.advantage||Crownfall5eTopple2024.attackAdvantage(proneTarget,proneRange)) && !elusive;
-        final boolean disadvantage=patientDefense||recklessExposure||mastery.disadvantage||Crownfall5eTopple2024.attackDisadvantage(Crownfall5eMobTopple2024.prone(attacker),proneTarget,proneRange);
-        final int firstRoll=CMLib.dice().roll(1, 20, 0);
-        final int secondRoll=(advantage||disadvantage)?CMLib.dice().roll(1,20,0):firstRoll;
-        final int naturalRoll=(advantage==disadvantage)?firstRoll
-            :(advantage?Math.max(firstRoll,secondRoll):Math.min(firstRoll,secondRoll));
+        final boolean disadvantage=patientDefense||mastery.disadvantage||Crownfall5eTopple2024.attackDisadvantage(
+            Crownfall5eMobTopple2024.prone(attacker),proneTarget,proneRange);
+        final boolean strength=abilityCode==CharStats.STAT_STRENGTH;
+        final Crownfall5eBrutalStrike2024.Roll reckless=character.characterClass==CoreClass.BARBARIAN
+            ? Crownfall5eRecklessAttack.attack(attacker,level,strength,primaryWeaponRoll && wielded instanceof Weapon,
+                                               disadvantage,result.window) : null;
+        result.strike=reckless==null?null:reckless.strike;
+        final boolean advantage=result.strike==null && !elusive && (recklessExposure || (reckless!=null && reckless.advantage)
+            || mastery.advantage || Crownfall5eTopple2024.attackAdvantage(proneTarget,proneRange));
+        final int sundering=Crownfall5eRecklessAttack.sundering(attacker,defender,result.window);
+        final int naturalRoll=rollD20(advantage,disadvantage);
 
         if(naturalRoll == 1)
             return Crownfall5eStrokeOfLuck.consumeAttackMiss(attacker);
@@ -519,10 +558,10 @@ public final class Crownfall5eCombat
             className,level,Crownfall5eSubclasses.selected(attacker));
         if(naturalRoll >= criticalThreshold)
         {
-            LAST_ATTACK_CRITICAL.set(Boolean.TRUE);
+            result.critical=true;
             return true;
         }
-        final int baseTotal=naturalRoll+attackBonus;
+        final int baseTotal=naturalRoll+attackBonus+sundering;
         // A successful attack must not consume miss-only resources. Previously,
         // an unassisted miss returned true and incorrectly hit the defender.
         if(!Crownfall5eAttackResolution.needsMissRecovery(baseTotal,targetAC))

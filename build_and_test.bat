@@ -10,5 +10,5 @@ for /f "usebackq delims=" %%T in ("CROWNFALL_TESTS.txt") do (
  java -cp "%CP%" %%T
  if errorlevel 1 exit /b 1
 )
-echo Stage 92 cumulative Java tests completed successfully.
+echo Stage 94 cumulative Java tests completed successfully.
 endlocal

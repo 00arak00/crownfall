@@ -18,6 +18,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eFeatureData;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eFeatureData.Entry;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eActiveFeatures;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkFeatures;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkFocus2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkDefense;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eRogueFeatures;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eStrokeOfLuck;
@@ -80,7 +81,7 @@ public class Crownfall5e extends StdCommand
             final int maximum=Crownfall5eResources2024.maximum(cls,resource,r.level);
             final int remaining=Crownfall5eResourceLedger2024.current(mob,cls,resource,r.level);
             mob.tell("2024 "+cls+" (level "+r.level+"): "+resource+" "+remaining+"/"+maximum
-                +". Rage and Second Wind use this ledger; other abilities may still use legacy resources.");
+                +". Rage, Second Wind and Monk Focus use this ledger.");
         }
         catch(final RuntimeException e)
         {
@@ -131,7 +132,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E ARCANUM [LEARN <6-9> <ability ID>|CAST <6-9> [target]|LIST]  Warlock Mystic Arcanum\n"
                 + "  5E CAST <slot> <ability ID> [target]  Cast a learned CoffeeMud spell/prayer/chant\n"
                 + "  5E SPELL STATS        Show your 5e spell save DC and spell attack bonus\n"
-                + "  5E SAVE <STR|DEX|CON|INT|WIS|CHA> <DC> [ADV|DIS] [INDOMITABLE] [DAMAGE <amount>] Roll a save; resolve rerolls/Evasion\n"
+                + "  5E SAVE <STR|DEX|CON|INT|WIS|CHA> <DC> [ADV|DIS] [INDOMITABLE|SURVIVOR] [DAMAGE <amount>] Roll a save; resolve rerolls/Evasion\n"
                 + "  5E CHECK <STR|DEX|CON|INT|WIS|CHA> <DC> [PROF] [EXPERTISE] [ADV|DIS] [STROKE|TACTICAL] Roll a 5e ability check; Reliable Talent at Rogue 11\n"
                 + "  5E SPELL LIST         Show currently mapped 5e spells for your class\n"
                 + "  5E SPELLBOOK           Show your Wizard spellbook\n"
@@ -147,6 +148,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E SECONDWIND [SHIFT signed-steps] Fighter self-heal (1d10 + level)\n"
                 + "  5E ACTIONSURGE       Fighter level 2+: spend a use for one immediate extra weapon attack\n"
                 + "  5E MANEUVER PRECISION|OFF  Battle Master: ready/cancel Precision Attack\n"
+                + "  5E BRUTAL <blow> [second]  Barbarian 9+: FORCEFUL[:0-3], HAMSTRING; 13+: STAGGERING, SUNDERING; 17+: two blows, or OFF\n"
                 + "  5E RECKLESS [OFF]       Barbarian level 2+: Reckless Attack\n"
                 + "  5E SMITE <slot level|OFF> Paladin level 2+: ready Divine Smite for next melee hit\n"
                 + "  5E LAYONHANDS <HP>    Heal yourself; or <target> <HP> to heal an adjacent creature\n"
@@ -163,10 +165,10 @@ public class Crownfall5e extends StdCommand
                 + "  5E WIZARD FEATURES    Show Wizard capstone selections\n"
                 + "  5E DIVINE             Cleric level 10+: attempt Divine Intervention (level 20 automatic)\n"
                 + "  5E CLEANSE [target] <ability ID> Paladin level 14+: end one spell effect (CHA uses/long rest)\n"
-                + "  5E KI FLURRY         Monk: spend 1 Ki; empower next melee hit (adapter approximation)\n"
-                + "  5E KI PATIENT        Monk: spend 1 Ki; Dodge against next incoming attack\n  5E KI STEP <direction> Monk: spend 1 Ki; native RUN movement adapter\n"
-                + "  5E STILLNESS         Monk level 7+: end recognized charm/fear effects\n"
-                + "  5E EMPTYBODY         Monk level 18+: spend 4 Ki for native invisibility and one-hit weapon resistance adapter\n"
+                + "  5E FOCUS [STRIKE|FLURRY]  Monk: show points or attack your adjacent opponent (KI is an alias)\n"
+                + "  5E FOCUS PATIENT <dir> | PATIENT DODGE [dir]  Withdraw or spend 1 point for Dodge\n"
+                + "  5E FOCUS STEP <dir> [DISENGAGE]  Dash; spend 1 point to withdraw from combat\n"
+                + "  5E FOCUS UNCANNY [OFF]  Ready Uncanny Metabolism for the next encounter\n"
                 + "  5E DEFLECT [OFF]     Monk level 3+: ready/cancel Deflect Missiles\n"
                 + "  5E EVASION           Show Rogue/Monk Evasion eligibility\n"
                 + "  5E REST SHORT|LONG    Restore resources (SysOp test command only)\n"
@@ -380,6 +382,11 @@ public class Crownfall5e extends StdCommand
             mob.tell(result);
             return false;
         }
+        if(sub.equals("BRUTAL"))
+        {
+            mob.tell(Crownfall5eRecklessAttack.brutal(mob,commands.subList(2,commands.size())));
+            return false;
+        }
         if(sub.equals("RECKLESS"))
         {
             final String result=(commands.size()>2 && commands.get(2).equalsIgnoreCase("OFF"))
@@ -537,20 +544,10 @@ public class Crownfall5e extends StdCommand
                 mob.tell("Uncanny Dodge is active: when an attacker you can see hits you, the next weapon attack damage event in the current CoffeeMud MOB tick is halved (round down). This tick boundary approximates the 5e reaction/round boundary.");
             return false;
         }
-        if(sub.equals("EMPTYBODY"))
+        if(sub.equals("EMPTYBODY") || sub.equals("STILLNESS"))
         {
-            mob.tell(Crownfall5eMonkFeatures.activateEmptyBody(mob));
-            return false;
-        }
-        if(sub.equals("STILLNESS"))
-        {
-            final int removed=Crownfall5eMonkFeatures.useStillnessOfMind(mob);
-            if(removed<0)
-                mob.tell("Stillness of Mind requires Monk level 7 or higher.");
-            else if(removed==0)
-                mob.tell("Stillness of Mind finds no recognized charm or fear effect to end. Confusion and other mind-affecting effects are unaffected.");
-            else
-                mob.tell("Stillness of Mind ends "+removed+" recognized charm/fear effect(s).");
+            mob.tell("The 2014 Monk command is retired. Its 2024 replacement is "+
+                (sub.equals("EMPTYBODY")?"Superior Defense":"Self-Restoration")+", not yet available.");
             return false;
         }
         if(sub.equals("DEFLECT"))
@@ -576,20 +573,9 @@ public class Crownfall5e extends StdCommand
                 mob.tell("Evasion is a Monk or Rogue feature.");
             return false;
         }
-        if(sub.equals("KI"))
+        if(sub.equals("FOCUS") || sub.equals("KI"))
         {
-            if(commands.size()<3)
-            {
-                mob.tell("Usage: 5E KI FLURRY, 5E KI PATIENT, or 5E KI STEP <direction>");
-                return false;
-            }
-            final String action=commands.get(2).toUpperCase();
-            final String result;
-            if(action.equals("FLURRY")) result=Crownfall5eMonkFeatures.activateFlurry(mob);
-            else if(action.equals("PATIENT") || action.equals("DEFENSE")) result=Crownfall5eMonkFeatures.activatePatientDefense(mob);
-            else if(action.equals("STEP")) result=Crownfall5eMonkFeatures.stepOfTheWind(mob,commands.size()>3?commands.get(3):"",metaFlags);
-            else result="Unknown Monk Ki action. Available: FLURRY, PATIENT, STEP.";
-            mob.tell(result);
+            mob.tell(Crownfall5eMonkFocus2024.command(mob,commands.subList(2,commands.size()),sub.equals("KI"),metaFlags));
             return false;
         }
         if(sub.equals("LAYONHANDS"))
@@ -833,13 +819,23 @@ public class Crownfall5e extends StdCommand
         mob.tell("^H--- UNLOCKED 5E CLASS FEATURES ---^N");
         for(final Crownfall5eFeatures.Feature f:Crownfall5eFeatures.features(r.characterClass.name(),r.level))
             mob.tell(f.toString());
-        mob.tell("Implemented active actions: Barbarian Rage, Fighter Second Wind, Paladin Lay on Hands, Monk Flurry of Blows and Patient Defense. Other class/subclass features remain incomplete.");
+        if(r.characterClass==Crownfall5eCombat.CoreClass.MONK)
+        {
+            mob.tell("Use 5E FOCUS for available actions. The feature list shows progression, not implementation status.");
+            return;
+        }
+        mob.tell("Implemented active actions: Barbarian Rage, Reckless Attack and Brutal Strike, Fighter Second Wind, Paladin Lay on Hands, Monk Flurry of Blows and Patient Defense. Other class/subclass features remain incomplete.");
     }
 
     private void showResources(final MOB mob)
     {
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
+        if(r.characterClass==Crownfall5eCombat.CoreClass.MONK)
+        {
+            mob.tell(Crownfall5eMonkFocus2024.status(mob,r.level));
+            return;
+        }
         final List<Entry> entries=Crownfall5eFeatureData.load(mob,r.characterClass.name(),r.level,charisma(mob));
         if(entries.size()==0)
         {
@@ -858,6 +854,11 @@ public class Crownfall5e extends StdCommand
         if(commands.size()<3)
         {
             mob.tell("Usage: 5E SPEND <resource name> [amount]");
+            return;
+        }
+        if(r.characterClass==Crownfall5eCombat.CoreClass.MONK)
+        {
+            mob.tell("Use 5E FOCUS to spend Focus Points on Monk abilities.");
             return;
         }
         int amount=1;
@@ -898,7 +899,10 @@ public class Crownfall5e extends StdCommand
         if(commands.get(2).equalsIgnoreCase("SHORT")) type=Crownfall5eFeatures.RestType.SHORT;
         else if(commands.get(2).equalsIgnoreCase("LONG")) type=Crownfall5eFeatures.RestType.LONG;
         else { mob.tell("Choose SHORT or LONG."); return; }
-        Crownfall5eFeatureData.rest(mob,r.characterClass.name(),r.level,charisma(mob),type);
+        if(r.characterClass==Crownfall5eCombat.CoreClass.MONK)
+            Crownfall5eMonkFocus2024.rest(mob,type==Crownfall5eFeatures.RestType.LONG);
+        else
+            Crownfall5eFeatureData.rest(mob,r.characterClass.name(),r.level,charisma(mob),type);
         // Stage 83: restore the 2024 ledger used by live Rage and Second Wind.
         // The legacy rest call above remains for other, not-yet-migrated abilities.
         if(r.characterClass==Crownfall5eCombat.CoreClass.BARBARIAN)
@@ -1482,7 +1486,7 @@ public class Crownfall5e extends StdCommand
     {
         if(commands.size()<4)
         {
-            mob.tell("Usage: 5E SAVE <STR|DEX|CON|INT|WIS|CHA> <DC> [ADV|DIS] [INDOMITABLE] [DAMAGE <amount>]");
+            mob.tell("Usage: 5E SAVE <STR|DEX|CON|INT|WIS|CHA> <DC> [ADV|DIS] [INDOMITABLE|SURVIVOR] [DAMAGE <amount>]");
             return;
         }
         final Record record=Crownfall5eCharacterData.load(mob);
@@ -1510,7 +1514,7 @@ public class Crownfall5e extends StdCommand
         if((dc<1)||(dc>50)) { mob.tell("The DC must be between 1 and 50."); return; }
         boolean adv=false;
         boolean dis=false;
-        boolean useIndomitable=false;
+        boolean useIndomitable=false, survivor=false;
         Integer damage=null;
         int arg=4;
         while(arg<commands.size())
@@ -1526,9 +1530,15 @@ public class Crownfall5e extends StdCommand
                 if(adv||dis) { mob.tell("Choose ADV or DIS only once."); return; }
                 dis=true; arg++;
             }
+            else if(option.equals("SURVIVOR"))
+            {
+                if(survivor || useIndomitable || record.characterClass!=Crownfall5eCombat.CoreClass.MONK || record.level<14)
+                { mob.tell("SURVIVOR requires Monk level 14 and cannot be combined with INDOMITABLE."); return; }
+                survivor=true; arg++;
+            }
             else if(option.equals("INDOMITABLE"))
             {
-                if(useIndomitable) { mob.tell("INDOMITABLE may only be specified once."); return; }
+                if(useIndomitable || survivor) { mob.tell("Choose only one saving throw reroll."); return; }
                 useIndomitable=true; arg++;
             }
             else if(option.equals("DAMAGE"))
@@ -1541,21 +1551,41 @@ public class Crownfall5e extends StdCommand
                 { mob.tell("Damage must be between 0 and 100000."); return; }
                 arg+=2;
             }
-            else { mob.tell("Unknown save option: "+commands.get(arg)+". Use ADV, DIS, INDOMITABLE, or DAMAGE <amount>."); return; }
+            else { mob.tell("Unknown save option: "+commands.get(arg)+". Use ADV, DIS, INDOMITABLE, SURVIVOR, or DAMAGE <amount>."); return; }
         }
         final int scoreCode=save.abilityCode;
         final int score=mob.charStats().getStat(scoreCode);
         final boolean slipperyMind=Crownfall5eRogueFeatures.hasSlipperyMind(record.characterClass.name(),record.level,save);
-        final boolean diamondSoul=Crownfall5eMonkFeatures.hasDiamondSoul(record.characterClass.name(),record.level);
-        final boolean proficient=Crownfall5eCombat.classSavingThrowProficient(record.characterClass.name(),save)||slipperyMind||diamondSoul;
+        final boolean disciplined=Crownfall5eMonkFeatures.hasDiamondSoul(record.characterClass.name(),record.level);
+        final boolean proficient=Crownfall5eCombat.classSavingThrowProficient(record.characterClass.name(),save)||slipperyMind||disciplined;
         final int bonus=Crownfall5eCombat.savingThrowBonus(score,record.level,proficient);
         final int aura=Crownfall5eAuraOfProtection.bonusFor(mob);
+        if(Crownfall5eRecklessAttack.staggeredSave(mob))
+        {
+            dis=true;
+            mob.tell("Staggering Blow applies disadvantage to this save.");
+        }
+        if(save==Crownfall5eCombat.SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(mob))
+            adv=true;
         final int natural=Crownfall5eCombat.rollD20(adv,dis);
         final int total=natural+bonus+aura;
         boolean succeeded=total>=dc;
         mob.tell("5e "+save.name()+" save: d20 "+natural+(bonus>=0?" + ":" - ")+Math.abs(bonus)
-            +(diamondSoul?" (Diamond Soul)":"")
+            +(disciplined?" (Disciplined Survivor)":"")
             +(aura>0?" + "+aura+" Aura of Protection":"")+" = "+total+" vs DC "+dc+" — "+(succeeded?"SUCCESS":"FAILURE")+".");
+        if(survivor && !succeeded)
+        {
+            if(!Crownfall5eResourceLedger2024.spend(mob,"Monk","Focus Points",record.level,1))
+                mob.tell("No Focus Points remain for Disciplined Survivor.");
+            else
+            {
+                final int reroll=Crownfall5eCombat.rollD20(adv,dis);
+                final int rerollTotal=reroll+bonus+aura;
+                succeeded=rerollTotal>=dc;
+                mob.tell("Disciplined Survivor spent 1 Focus: d20 "+reroll+", total "+rerollTotal
+                    +" vs DC "+dc+" — "+(succeeded?"SUCCESS":"FAILURE")+".");
+            }
+        }
         if(useIndomitable&&!succeeded)
         {
             if(!Crownfall5eIndomitable.eligible(record.characterClass.name(),record.level))

@@ -8,7 +8,6 @@ import com.planet_ink.coffee_mud.core.interfaces.Environmental;
 import com.planet_ink.coffee_mud.core.interfaces.Tickable;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eActiveFeatures;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eTopple2024;
-import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovementMastery2024;
 /** Separate Crownfall condition; native sitting is not used because combat auto-stands targets. */
 public class Crownfall5eProneEffect2024 extends StdAbility {
  private final Crownfall5eTopple2024.Budget budget=new Crownfall5eTopple2024.Budget();
@@ -20,8 +19,7 @@ public class Crownfall5eProneEffect2024 extends StdAbility {
  public boolean prone(){return budget.prone();}
  public void fall(){budget.fall(Crownfall5eActiveFeatures.round());}
  private int speed(MOB mob){
-  Ability slow=mob.fetchEffect("Crownfall5eSlowEffect2024");
-  return Crownfall5eMovementMastery2024.BASE_SPEED_FEET-((slow instanceof Crownfall5eSlowEffect2024&&((Crownfall5eSlowEffect2024)slow).active())?10:0);
+  return Crownfall5eSlowEffect2024.speed(mob);
  }
  public String stand(MOB mob){
   if(!prone())return "You are not prone.";

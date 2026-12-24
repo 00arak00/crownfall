@@ -29,7 +29,7 @@ public final class Crownfall5eActiveFeatures
         return (System.nanoTime()-ROUND_ORIGIN)/Crownfall5eActionTiming2024.ROUND_NANOS;
     }
     /** Called while holding the MOB monitor. The state is not persisted across restart. */
-    private static Crownfall5eActionTiming2024.State timing(final MOB mob) {
+    static Crownfall5eActionTiming2024.State timing(final MOB mob) {
         Crownfall5eActionTiming2024.State s=TIMING.get(mob);
         if(s==null) { s=new Crownfall5eActionTiming2024.State(); TIMING.put(mob,s); }
         return s;

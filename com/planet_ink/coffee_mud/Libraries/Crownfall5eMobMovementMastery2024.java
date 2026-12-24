@@ -35,8 +35,7 @@ public final class Crownfall5eMobMovementMastery2024 {
   if(m==null)return -1;
   MOB target=m.getVictim(); Room room=m.location();
   if(!isolatedPair(m,target,room)||Crownfall5eMobTopple2024.prone(m))return -1;
-  Ability slow=m.fetchEffect("Crownfall5eSlowEffect2024");
-  int speed=(slow instanceof Crownfall5eSlowEffect2024 && ((Crownfall5eSlowEffect2024)slow).active())?20:30;
+  int speed=Crownfall5eSlowEffect2024.speed(m);
   int old=m.rangeToTarget();
   int next=Crownfall5eFighterTactics2024.shiftRange(level,old,room.maxRange(),steps,speed,true);
   return next==old?-1:next;
@@ -63,22 +62,53 @@ public final class Crownfall5eMobMovementMastery2024 {
   source.recoverPhyStats();target.recoverPhyStats();
   room.send(source,msg);
  }
- private static void slow(MOB source,MOB target,Room room){
+ /** Use the same native movement budget, but keep the two penalties independent. */
+ static void hamstring(MOB source,MOB target,long window){
+  if(window==Crownfall5eActiveFeatures.round())reduceSpeed(source,target,source.location(),window);
+ }
+ private static void reduceSpeed(MOB source,MOB target,Room room,long hamstringWindow){
   synchronized(target){
    if(!present(source,target,room))return;
    Ability existing=target.fetchEffect("Crownfall5eSlowEffect2024");
-   if(existing instanceof Crownfall5eSlowEffect2024){((Crownfall5eSlowEffect2024)existing).refresh();return;}
-   if(existing!=null)return;
-   Crownfall5eSlowEffect2024 effect=new Crownfall5eSlowEffect2024();
-   effect.refresh();effect.setSavable(false);
-   effect.startTickDown(source,target,100); // Real expiration is controlled by the shared combat clock.
-   if(target.fetchEffect(effect.ID())!=null)target.tell("A weapon mastery Slow effect limits your combat movement.");
+   if(existing!=null && !(existing instanceof Crownfall5eSlowEffect2024))return;
+   Crownfall5eSlowEffect2024 effect=existing==null?new Crownfall5eSlowEffect2024():(Crownfall5eSlowEffect2024)existing;
+   if(hamstringWindow>=0)effect.hamstring(hamstringWindow);else effect.refresh();
+   if(existing==null){
+    effect.setSavable(false);
+    effect.startTickDown(source,target,100);
+   }
+   if(target.fetchEffect(effect.ID())!=null)
+    target.tell(hamstringWindow>=0?"Hamstring Blow reduces your speed by 15 feet.":"Weapon mastery Slow limits your movement.");
   }
+ }
+ /** Forced displacement and optional pursuit are separate, vetoable room events. */
+ static void forceful(MOB source,MOB target,int steps){
+  Room room=source.location();
+  if(!isolatedPair(source,target,room))return;
+  int old=source.rangeToTarget();
+  int pushed=Crownfall5eBrutalStrike2024.push(old,room.maxRange());
+  if(pushed==old)return;
+  CMMsg push=CMClass.getMsg(source,target,null,CMMsg.MSG_OK_VISUAL,"<S-NAME> drive(s) <T-NAMESELF> back with Forceful Blow!");
+  if(!room.okMessage(source,push)||!isolatedPair(source,target,room)||source.rangeToTarget()!=old||room.maxRange()<pushed)return;
+  reposition(source,target,pushed);
+  room.send(source,push);
+  if(steps<=0||!isolatedPair(source,target,room)||source.rangeToTarget()!=pushed||Crownfall5eMobTopple2024.prone(source))return;
+  int next=Crownfall5eBrutalStrike2024.follow(pushed,steps,Crownfall5eSlowEffect2024.speed(source));
+  if(next==pushed)return;
+  CMMsg follow=CMClass.getMsg(source,target,null,CMMsg.MSG_OK_VISUAL,"<S-NAME> follow(s) <T-NAMESELF> after the blow.");
+  if(!room.okMessage(source,follow)||!isolatedPair(source,target,room)||source.rangeToTarget()!=pushed
+    ||Crownfall5eMobTopple2024.prone(source)||next!=Crownfall5eBrutalStrike2024.follow(pushed,steps,Crownfall5eSlowEffect2024.speed(source)))return;
+  reposition(source,target,next);
+  room.send(source,follow);
+ }
+ private static void reposition(MOB source,MOB target,int range){
+  source.setRangeToTarget(range);target.setRangeToTarget(range);
+  source.recoverPhyStats();target.recoverPhyStats();
  }
  public static void onHit(MOB source,MOB target,Weapon weapon,Crownfall5eWeaponMastery2024.Mastery mastery,boolean damaged){
   if(source==null||target==null||weapon==null)return;
   Room room=source.location();if(!present(source,target,room))return;
   if(mastery==Crownfall5eWeaponMastery2024.Mastery.PUSH)push(source,target,weapon,room);
-  if(mastery==Crownfall5eWeaponMastery2024.Mastery.SLOW&&Crownfall5eMovementMastery2024.slowApplies(true,damaged))slow(source,target,room);
+  if(mastery==Crownfall5eWeaponMastery2024.Mastery.SLOW&&Crownfall5eMovementMastery2024.slowApplies(true,damaged))reduceSpeed(source,target,room,-1);
  }
 }

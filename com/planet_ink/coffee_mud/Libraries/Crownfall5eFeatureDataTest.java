@@ -21,6 +21,11 @@ public class Crownfall5eFeatureDataTest
                 final String n=method.getName();
                 if(n.equals("addTattoo")) { tattoos.put((String)args[0],(String)args[0]); return Boolean.TRUE; }
                 if(n.equals("delTattoo")) { tattoos.remove((String)args[0]); return Boolean.TRUE; }
+                if(n.equals("tattoos")) {
+                    java.util.List<Tattoo> values=new java.util.ArrayList<>();
+                    for(String value:tattoos.keySet()) values.add(tattoo(value));
+                    return java.util.Collections.enumeration(values);
+                }
                 if(n.equals("findTattooStartsWith"))
                 {
                     final String prefix=(String)args[0];
@@ -46,10 +51,10 @@ public class Crownfall5eFeatureDataTest
         Crownfall5eFeatureData.rest(mob,"FIGHTER",9,10,Crownfall5eFeatures.RestType.LONG);
         check(Crownfall5eFeatureData.load(mob,"FIGHTER",9,10).get(2).current==1,"long rest restores Indomitable");
         check(Crownfall5eFeatureData.restore(mob,"FIGHTER",9,10,"Second Wind",1)==0,"restore does not exceed maximum");
-        Crownfall5eFeatureData.spend(mob,"MONK",20,10,"Ki",20);
-        check(Crownfall5eFeatureData.restore(mob,"MONK",20,10,"Ki",4)==4,"partial resource restoration returns actual amount");
+        Crownfall5eFeatureData.spend(mob,"MONK",20,10,"Focus Points",20);
+        check(Crownfall5eFeatureData.restore(mob,"MONK",20,10,"Focus Points",4)==4,"partial resource restoration returns actual amount");
         check(Crownfall5eFeatureData.load(mob,"MONK",20,10).get(0).current==4,"partial restoration persists");
-        check(Crownfall5eFeatureData.restore(mob,"MONK",20,10,"Ki",99)==16,"restoration is capped at resource maximum");
+        check(Crownfall5eFeatureData.restore(mob,"MONK",20,10,"Focus Points",99)==16,"restoration is capped at resource maximum");
         check(Crownfall5eFeatureData.load(mob,"MONK",20,10).get(0).current==20,"capped restoration persists");
         System.out.println("PASS: resource tattoos persist spends and apply short/long-rest recovery rules.");
     }

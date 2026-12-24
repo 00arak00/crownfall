@@ -10,7 +10,9 @@ com.planet_ink.coffee_mud.Libraries.Crownfall5eBardFeaturesTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eBardicInspirationTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eBattleMasterTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eBeastSpellsTest
+com.planet_ink.coffee_mud.Libraries.Crownfall5eBrutalCombat2024Test
 com.planet_ink.coffee_mud.Libraries.Crownfall5eBrutalCriticalTest
+com.planet_ink.coffee_mud.Libraries.Crownfall5eBrutalStrike2024Test
 com.planet_ink.coffee_mud.Libraries.Crownfall5eCharacterDataTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eCleansingTouchTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eCleave2024Test
@@ -39,6 +41,8 @@ com.planet_ink.coffee_mud.Libraries.Crownfall5eMasteryIntegration2024Test
 com.planet_ink.coffee_mud.Libraries.Crownfall5eMasteryTurn2024Test
 com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkDefenseTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkFeaturesTest
+com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkFocus2024Test
+com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkRules2024Test
 com.planet_ink.coffee_mud.Libraries.Crownfall5eMovementMastery2024Test
 com.planet_ink.coffee_mud.Libraries.Crownfall5eMysticArcanumTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eNick2024Test

@@ -8,7 +8,7 @@ import java.util.Locale;
 
 /**
  * Crownfall 5e class-feature progression and resource rules.
- * Rules target the 2014 fifth-edition core classes, levels 1-20.
+ * Legacy feature display with incremental 2024 updates; see Crownfall5eProgression2024 for the full progression.
  * This class is deliberately engine-neutral so it can be tested without a live MUD.
  */
 public final class Crownfall5eFeatures
@@ -103,7 +103,9 @@ public final class Crownfall5eFeatures
         if(c.equals("BARBARIAN")) add(all,
             f(1,"Rage","2 uses; +2 rage damage"),f(1,"Unarmored Defense"),f(2,"Reckless Attack"),f(2,"Danger Sense"),
             f(3,"Primal Path","subclass feature"),f(5,"Extra Attack"),f(5,"Fast Movement"),f(7,"Feral Instinct"),
-            f(9,"Brutal Critical","1 extra weapon damage die"),f(11,"Relentless Rage"),f(15,"Persistent Rage"),
+            f(9,"Brutal Strike","5E BRUTAL: 1d10, Forceful or Hamstring"),f(11,"Relentless Rage"),
+            f(13,"Improved Brutal Strike","Staggering and Sundering"),f(15,"Persistent Rage"),
+            f(17,"Improved Brutal Strike","2d10 and up to two different blows"),
             f(18,"Indomitable Might"),f(20,"Primal Champion"));
         else if(c.equals("BARD")) add(all,
             f(1,"Spellcasting"),f(1,"Bardic Inspiration","d6; uses equal to CHA modifier, minimum 1"),
@@ -122,12 +124,10 @@ public final class Crownfall5eFeatures
             f(1,"Fighting Style"),f(1,"Second Wind","1 use"),f(2,"Action Surge","1 use"),f(3,"Martial Archetype","subclass feature"),
             f(5,"Extra Attack"),f(9,"Indomitable","1 use"),f(11,"Extra Attack","2 attacks"),f(13,"Indomitable","2 uses"),
             f(17,"Action Surge Improvement","2 uses"),f(17,"Indomitable","3 uses"),f(20,"Extra Attack","3 attacks"));
-        else if(c.equals("MONK")) add(all,
-            f(1,"Unarmored Defense"),f(1,"Martial Arts","d4"),f(2,"Ki","2 points"),f(2,"Unarmored Movement"),
-            f(3,"Monastic Tradition","subclass feature"),f(3,"Deflect Missiles"),f(4,"Slow Fall"),f(5,"Extra Attack"),
-            f(5,"Stunning Strike"),f(6,"Ki-Empowered Strikes"),f(7,"Evasion"),f(7,"Stillness of Mind"),
-            f(10,"Purity of Body"),f(13,"Tongue of Sun and Moon"),f(14,"Diamond Soul"),f(18,"Timeless Body"),
-            f(18,"Empty Body"),f(20,"Perfect Self"));
+        else if(c.equals("MONK")) {
+            for(Crownfall5eProgression2024.Entry e:Crownfall5eProgression2024.throughLevel(c,lv))
+                all.add(f(e.level,e.feature,e.level==1 && e.feature.equals("Martial Arts")?martialArtsDie(lv):""));
+        }
         else if(c.equals("PALADIN")) add(all,
             f(1,"Divine Sense","5 uses per long rest"),f(1,"Lay on Hands","5 HP pool per level"),f(2,"Fighting Style"),
             f(2,"Spellcasting"),f(2,"Divine Smite"),f(3,"Sacred Oath","subclass feature"),f(5,"Extra Attack"),
@@ -169,7 +169,7 @@ public final class Crownfall5eFeatures
     public static int rageUses(final int barbarianLevel)
     { return barbarianLevel>=17?6:(barbarianLevel>=12?5:(barbarianLevel>=6?4:(barbarianLevel>=3?3:(barbarianLevel>=1?2:0)))); }
     public static String martialArtsDie(final int monkLevel)
-    { return monkLevel>=17?"1d10":(monkLevel>=11?"1d8":(monkLevel>=5?"1d6":"1d4")); }
+    { return "1d"+Crownfall5eMonkRules2024.die(monkLevel); }
     public static String bardicDie(final int bardLevel)
     { return bardLevel>=15?"1d12":(bardLevel>=10?"1d10":(bardLevel>=5?"1d8":"1d6")); }
     public static int bardicUses(final int charismaScore) { return Math.max(1,(charismaScore-10)/2); }
@@ -186,7 +186,7 @@ public final class Crownfall5eFeatures
         else if(c.equals("FIGHTER"))
         { r.add(new ResourceProfile("Second Wind",1,RestType.SHORT)); r.add(new ResourceProfile("Action Surge",lv>=17?2:1,RestType.SHORT));
           if(lv>=9) r.add(new ResourceProfile("Indomitable",lv>=17?3:(lv>=13?2:1),RestType.LONG)); }
-        else if(c.equals("MONK")) r.add(new ResourceProfile("Ki",lv,RestType.SHORT));
+        else if(c.equals("MONK") && lv>=2) r.add(new ResourceProfile("Focus Points",lv,RestType.SHORT));
         else if(c.equals("PALADIN")) { r.add(new ResourceProfile("Divine Sense",Math.max(1,1+(charismaScore-10)/2),RestType.LONG)); r.add(new ResourceProfile("Lay on Hands",5*lv,RestType.LONG)); if(lv>=14) r.add(new ResourceProfile("Cleansing Touch",Math.max(1,(charismaScore-10)/2),RestType.LONG)); }
         else if(c.equals("SORCERER")) r.add(new ResourceProfile("Sorcery Points",lv,RestType.LONG));
         else if(c.equals("WARLOCK")) r.add(new ResourceProfile("Pact Magic Slots",lv>=2?(lv>=11?3:2):1,RestType.SHORT));

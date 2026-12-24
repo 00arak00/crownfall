@@ -8,4 +8,4 @@ javac -source 8 -target 8 -encoding UTF-8 -cp "$CP" -sourcepath "" -d . @CROWNFA
 while IFS= read -r testclass; do
   java -cp "$CP" "$testclass"
 done < CROWNFALL_TESTS.txt
-printf '%s\n' 'Stage 92 cumulative Java tests completed successfully.'
+printf '%s\n' 'Stage 94 cumulative Java tests completed successfully.'

@@ -1,63 +1,89 @@
 package com.planet_ink.coffee_mud.Libraries;
 
-import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.WeakHashMap;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eBrutalStrike2024.*;
 
-/** Stage 37 Barbarian Reckless Attack, using explicit one-attack windows. */
-public final class Crownfall5eRecklessAttack
-{
-    private static final String READY="CROWNfall5E_RECKLESS_READY";
-    private static final String EXPOSED="CROWNfall5E_RECKLESS_EXPOSED";
+/** Transient 2024 Barbarian choices. No persistent readiness or exposure tattoos. */
+public final class Crownfall5eRecklessAttack {
+    private static final Map<MOB,Turn> turns=new WeakHashMap<>();
+    private static final Effects<MOB> effects=new Effects<>();
     private Crownfall5eRecklessAttack() {}
 
-    public static boolean eligible(final MOB mob)
-    {
-        if(mob==null) return false;
+    private static synchronized Turn turn(MOB mob) {
+        return turns.computeIfAbsent(mob,k->new Turn());
+    }
+    private static int level(MOB mob) {
+        if(mob==null) return 0;
         final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
-        return (r.characterClass==Crownfall5eCombat.CoreClass.BARBARIAN)&&(r.level>=2);
+        return r.characterClass==Crownfall5eCombat.CoreClass.BARBARIAN?r.level:0;
     }
-
-    public static String ready(final MOB mob)
-    {
-        if(!eligible(mob)) return "Reckless Attack requires a Barbarian of level 2 or higher.";
-        if(mob.findTattoo(READY)!=null) return "Reckless Attack is already readied.";
-        mob.addTattoo(READY);
-        return "Reckless Attack readied for your next Strength-based melee attack. That attack has advantage; until your next incoming attack, attacks against you have advantage.";
+    public static boolean eligible(MOB mob) { return level(mob)>=2; }
+    public static String ready(MOB mob) {
+        if(!eligible(mob)) return "Reckless Attack requires Barbarian level 2.";
+        if(!turn(mob).arm(Crownfall5eActiveFeatures.round(),null))
+            return "Wait until the next combat window to choose Reckless Attack.";
+        return "Reckless Attack readied. Strength attacks gain advantage and enemies gain advantage against you for that combat window.";
     }
-
-    public static String cancel(final MOB mob)
-    {
+    public static String cancel(MOB mob) {
         if(mob==null) return "No character.";
-        final Tattoo ready=mob.findTattoo(READY);
-        if(ready!=null) mob.delTattoo(ready.getTattooName());
-        return "Reckless Attack readiness cancelled.";
+        turn(mob).cancel();
+        return "Pending Reckless Attack and Brutal Strike cleared. Existing exposure lasts until the next window.";
     }
-
-    public static boolean isReadied(final MOB mob)
-    {
-        return (mob!=null)&&(mob.findTattoo(READY)!=null);
+    public static String brutal(MOB mob, List<String> args) {
+        final int lv=level(mob);
+        if(lv<9) return "Brutal Strike requires Barbarian level 9.";
+        if(args.size()==1 && args.get(0).equalsIgnoreCase("OFF")) return cancel(mob);
+        final String usage="5E BRUTAL FORCEFUL[:0-3] or HAMSTRING; STAGGERING and SUNDERING at 13, two different blows at 17. 5E BRUTAL OFF cancels readiness.";
+        if(args.size()<1 || args.size()>2) return usage;
+        final Choice selected;
+        try {
+            final Blow[] options=new Blow[2];
+            int steps=0;
+            for(int i=0;i<args.size();i++) {
+                String[] parts=args.get(i).toUpperCase(Locale.ROOT).split(":",-1);
+                options[i]=Blow.valueOf(parts[0]);
+                if(parts.length>1) {
+                    if(parts.length!=2 || options[i]!=Blow.FORCEFUL || !parts[1].matches("[0-3]")) return usage;
+                    steps=Integer.parseInt(parts[1]);
+                }
+            }
+            selected=new Choice(lv,options[0],options[1],steps);
+        } catch(IllegalArgumentException ex) { return usage; }
+        if(!turn(mob).arm(Crownfall5eActiveFeatures.round(),selected))
+            return "The first attack has passed or Brutal Strike was already used. Wait for the next combat window.";
+        return "Reckless Attack and Brutal Strike readied: "+selected.first
+            +(selected.second==null?"":" + "+selected.second)
+            +(selected.followSteps==0?"":"; follow up to "+selected.followSteps*5+" feet")
+            +". Your next eligible Strength attack gives up advantage.";
     }
-
-    /** Consume the readiness only when the actual attack is Strength-based melee. */
-    public static boolean consumeForMeleeAttack(final MOB mob, final boolean strengthMelee)
-    {
-        if(!strengthMelee||!isReadied(mob)) return false;
-        mob.delTattoo(READY);
-        final Tattoo old=mob.findTattoo(EXPOSED);
-        if(old==null) mob.addTattoo(EXPOSED);
-        return true;
+    static Roll attack(MOB source, int level, boolean strength, boolean eligible, boolean disadvantage, long now) {
+        return turn(source).attack(now,level,strength,eligible,disadvantage);
     }
-
-    /** The first subsequent attack against the exposed Barbarian receives advantage. */
-    public static boolean consumeExposure(final MOB defender)
-    {
-        if((defender==null)||(defender.findTattoo(EXPOSED)==null)) return false;
-        defender.delTattoo(EXPOSED);
-        return true;
+    static synchronized boolean exposed(MOB defender,long now) {
+        Turn state=turns.get(defender);
+        return state!=null && state.exposed(now);
     }
-
-    public static int advantage(final int first, final int second)
-    {
+    static int sundering(MOB attacker,MOB defender,long now) {
+        return effects.attackBonus(attacker,defender,now);
+    }
+    public static boolean staggeredSave(MOB defender) { return effects.nextSave(defender); }
+    public static boolean blocksOpportunity(MOB defender) {
+        return effects.blocksOpportunity(defender,Crownfall5eActiveFeatures.round());
+    }
+    static void delivered(MOB source, MOB target, Choice choice, long now) {
+        if(choice==null || source.amDead() || target.amDead() || source.amDestroyed() || target.amDestroyed()
+               || source.location()==null || source.location()!=target.location()) return;
+        effects.hit(source,target,choice,now);
+        if(choice.has(Blow.HAMSTRING)) Crownfall5eMobMovementMastery2024.hamstring(source,target,now);
+        if(choice.has(Blow.FORCEFUL)) Crownfall5eMobMovementMastery2024.forceful(source,target,choice.followSteps);
+        if(choice.has(Blow.STAGGERING)) target.tell("Staggering Blow: your next saving throw has disadvantage.");
+        if(choice.has(Blow.SUNDERING)) target.tell("Sundering Blow: the next attack against you by another creature gains +5 this window.");
+    }
+    public static int advantage(int first,int second) {
         return Math.max(Math.max(1,Math.min(20,first)),Math.max(1,Math.min(20,second)));
     }
 }

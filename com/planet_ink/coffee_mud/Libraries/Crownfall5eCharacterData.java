@@ -14,10 +14,10 @@ import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
  */
 public final class Crownfall5eCharacterData
 {
-    private static final String CLASS_PREFIX = "CROWNfall5E_CLASS:";
-    private static final String XP_PREFIX = "CROWNfall5E_XP:";
-    private static final String HP_LEVEL_PREFIX = "CROWNfall5E_HP_LEVEL:";
-    private static final String PENDING_ASI_PREFIX = "CROWNfall5E_PENDING_ASI:";
+    private static final String CLASS_PREFIX = "CROWNFALL5E_CLASS:";
+    private static final String XP_PREFIX = "CROWNFALL5E_XP:";
+    private static final String HP_LEVEL_PREFIX = "CROWNFALL5E_HP_LEVEL:";
+    private static final String PENDING_ASI_PREFIX = "CROWNFALL5E_PENDING_ASI:";
 
     public static final class Record
     {
@@ -116,7 +116,7 @@ public final class Crownfall5eCharacterData
 
     // CoffeeMud 5.11.0.1 prefix lookup can compare the tattoo ID instead of the name.
     // Inspect the stored names, accepting both old mixed-case and normalized tags.
-    private static Tattoo findByName(final MOB mob, final String prefix)
+    static Tattoo findByName(final MOB mob, final String prefix)
     {
         for(final java.util.Enumeration<Tattoo> tags = mob.tattoos(); tags.hasMoreElements();)
         {
@@ -133,7 +133,7 @@ public final class Crownfall5eCharacterData
         if(tattoo == null)
             return null;
         final String name = tattoo.getTattooName();
-        if(name == null)
+        if((name == null) || (!name.regionMatches(true,0,prefix,0,prefix.length())))
             return null;
         return name.substring(prefix.length());
     }

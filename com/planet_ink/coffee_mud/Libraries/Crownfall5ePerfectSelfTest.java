@@ -16,7 +16,7 @@ public class Crownfall5ePerfectSelfTest
         check(Crownfall5eMonkFeatures.perfectSelfRecoveryAmount(0)==4,"zero Ki restores four");
         check(Crownfall5eMonkFeatures.perfectSelfRecoveryAmount(1)==0,"nonzero Ki does not recover");
         check(Crownfall5eMonkFeatures.perfectSelfRecoveryAmount(20)==0,"full Ki does not recover");
-        check(Crownfall5eFeatures.resources("MONK",20,10).get(0).maximum==20,"level-20 Ki maximum is twenty");
+        check(Crownfall5eFeatures.resources("MONK",20,10).get(0).maximum==20,"level-20 Focus maximum is twenty");
         System.out.println("Crownfall5ePerfectSelfTest: "+tests+" assertions passed.");
     }
 }

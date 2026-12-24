@@ -2,19 +2,13 @@ package com.planet_ink.coffee_mud.Libraries;
 
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
-import com.planet_ink.coffee_mud.Items.interfaces.Weapon;
-import com.planet_ink.coffee_mud.Commands.interfaces.Command;
-import com.planet_ink.coffee_mud.core.CMClass;
-import com.planet_ink.coffee_mud.core.CMLib;
-import java.util.Vector;
 
-/** Monk Ki actions for the 2014 5e rules adapter. Temporary combat effects use tattoos. */
+/** Compatibility helpers and cleanup for legacy Monk effects; live Focus actions use Crownfall5eMonkFocus2024. */
 public final class Crownfall5eMonkFeatures
 {
     private static final String FLURRY="CROWNfall5E_MONK_FLURRY_PENDING";
     private static final String PATIENT="CROWNfall5E_MONK_PATIENT_DEFENSE";
     private static final String EMPTY_BODY="CROWNfall5E_MONK_EMPTY_BODY";
-    private static final String PERFECT_SELF_ENCOUNTER="CROWNfall5E_MONK_PERFECT_SELF_ENCOUNTER";
     private Crownfall5eMonkFeatures() {}
 
     /** Diamond Soul: a 2014 Monk gains proficiency in every saving throw at level 14. */
@@ -27,12 +21,12 @@ public final class Crownfall5eMonkFeatures
 
     public static String martialArtsDie(final int level)
     {
-        return level>=17?"1d10":(level>=11?"1d8":(level>=5?"1d6":"1d4"));
+        return "1d"+martialArtsDieSize(level);
     }
 
     public static int martialArtsDieSize(final int level)
     {
-        return level>=17?10:(level>=11?8:(level>=5?6:4));
+        return Crownfall5eMonkRules2024.die(level);
     }
 
     public static boolean isMonk(final MOB mob)
@@ -40,18 +34,6 @@ public final class Crownfall5eMonkFeatures
         if(mob==null) return false;
         final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
         return r.characterClass==Crownfall5eCombat.CoreClass.MONK && r.level>=2;
-    }
-
-    private static boolean spendKi(final MOB mob)
-    {
-        return spendKi(mob,1);
-    }
-
-    private static boolean spendKi(final MOB mob, final int amount)
-    {
-        final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
-        return Crownfall5eFeatureData.spend(mob,"MONK",r.level,
-            mob.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CHARISMA),"Ki",amount);
     }
 
     /** Perfect Self is the 2014 Monk level-20 capstone. */
@@ -62,84 +44,17 @@ public final class Crownfall5eMonkFeatures
         return id.equals("monk") && level>=20;
     }
 
-    /**
-     * CoffeeMud has no distinct initiative-roll callback. The first top-level weapon
-     * attack of an encounter is used as the encounter-start boundary. Both combatants
-     * are checked so a level-20 Monk receives the feature even when attacked first.
-     * Returns the number of Ki points restored (0 when ineligible, already checked,
-     * or not at zero Ki).
-     */
+    /** Historic 2014 calculation retained for compatibility tests only. */
     public static int perfectSelfRecoveryAmount(final int currentKi)
     {
         return currentKi==0?4:0;
     }
 
-    public static int onCombatStarted(final MOB mob)
-    {
-        if((mob==null)||(mob.playerStats()==null)) return 0;
-        final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
-        if(!hasPerfectSelf(r.characterClass==null?null:r.characterClass.name(),r.level)) return 0;
-        if(mob.findTattoo(PERFECT_SELF_ENCOUNTER)!=null) return 0;
-        mob.addTattoo(PERFECT_SELF_ENCOUNTER);
-        final int cha=mob.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CHARISMA);
-        for(final Crownfall5eFeatureData.Entry e:Crownfall5eFeatureData.load(mob,"MONK",r.level,cha))
-        {
-            if(e.name.equalsIgnoreCase("Ki"))
-            {
-                final int recovery=perfectSelfRecoveryAmount(e.current);
-                if(recovery==0) return 0;
-                return Crownfall5eFeatureData.restore(mob,"MONK",r.level,cha,"Ki",recovery);
-            }
-        }
-        return 0;
-    }
-
-    /** Clear the encounter marker after CoffeeMud reports that combat has ended. */
-    public static void clearPerfectSelfEncounterIfOutOfCombat(final MOB mob)
-    {
-        if((mob==null)||mob.isInCombat()) return;
-        final Tattoo marker=mob.findTattoo(PERFECT_SELF_ENCOUNTER);
-        if(marker!=null) mob.delTattoo(marker.getTattooName());
-    }
-
-    /** Empty Body unlocks at Monk 18. */
     public static boolean hasEmptyBody(final String classID, final int level)
     {
         if(classID==null) return false;
         final String id=classID.replace(" ","").replace("_","").replace("-","").toLowerCase(java.util.Locale.ROOT);
         return id.equals("monk") && level>=18;
-    }
-
-    /**
-     * Empty Body spends four Ki and invokes CoffeeMud's native invisibility ability.
-     * CoffeeMud controls the native effect duration and targeting semantics; the
-     * 5e ten-minute duration is therefore not guaranteed by this adapter.
-     */
-    public static String activateEmptyBody(final MOB mob)
-    {
-        if(mob==null) return "Empty Body requires a Monk of level 18 or higher.";
-        final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
-        if(!hasEmptyBody(r.characterClass==null?null:r.characterClass.name(),r.level))
-            return "Empty Body requires a Monk of level 18 or higher.";
-        if(mob.findTattoo(EMPTY_BODY)!=null) return "Empty Body is already active.";
-        final int cha=mob.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CHARISMA);
-        boolean enough=false;
-        for(final Crownfall5eFeatureData.Entry e:Crownfall5eFeatureData.load(mob,"MONK",r.level,cha))
-            if(e.name.equalsIgnoreCase("Ki") && e.current>=4) enough=true;
-        if(!enough) return "You need 4 Ki to use Empty Body.";
-        final com.planet_ink.coffee_mud.Abilities.interfaces.Ability invis=CMClass.getAbility("Spell_Invisibility");
-        if(invis==null) return "CoffeeMud Spell_Invisibility is unavailable; no Ki was spent.";
-        final com.planet_ink.coffee_mud.Abilities.interfaces.Ability effect=(com.planet_ink.coffee_mud.Abilities.interfaces.Ability)invis.copyOf();
-        final Vector<String> args=new Vector<String>();
-        if(!effect.invoke(mob,args,mob,false,0)) return "Native invisibility failed; no Ki was spent.";
-        if(!spendKi(mob,4))
-        {
-            final com.planet_ink.coffee_mud.Abilities.interfaces.Ability applied=mob.fetchEffect("Spell_Invisibility");
-            if(applied!=null) applied.unInvoke();
-            return "Ki could not be deducted; the native invisibility effect was cancelled.";
-        }
-        mob.addTattoo(EMPTY_BODY);
-        return "You spend 4 Ki and enter Empty Body. Native CoffeeMud invisibility is active. The 5e ten-minute duration and resistance to all non-force damage are not yet fully integrated.";
     }
 
     /** Pure 5e resistance arithmetic, rounding down. */
@@ -166,83 +81,6 @@ public final class Crownfall5eMonkFeatures
     public static boolean isStepOfWindEligible(final boolean monk, final int level)
     {
         return monk && (level>=2);
-    }
-
-    public static String stepOfTheWind(final MOB mob, final String direction, final int metaFlags)
-    {
-        if(mob==null) return "Step of the Wind requires a Monk of level 2 or higher.";
-        final Crownfall5eCharacterData.Record monkRecord=Crownfall5eCharacterData.load(mob);
-        if(!isStepOfWindEligible(monkRecord.characterClass==Crownfall5eCombat.CoreClass.MONK,monkRecord.level)) return "Step of the Wind requires a Monk of level 2 or higher.";
-        if((direction==null)||(direction.trim().length()==0)) return "Usage: 5E KI STEP <direction>.";
-        if((mob.findTattoo(FLURRY)!=null)||(mob.findTattoo(PATIENT)!=null))
-            return "You already have a Monk bonus-action effect pending.";
-        final Command run=CMClass.getCommand("Run");
-        if(run==null) return "CoffeeMud's native RUN command is unavailable.";
-        if(!spendKi(mob)) return "You have no Ki remaining.";
-        final Vector<String> commands=new Vector<String>();
-        commands.add("RUN");
-        commands.add(direction.trim());
-        try
-        {
-            run.execute(mob,commands,metaFlags);
-            return "You spend 1 Ki on Step of the Wind and move using CoffeeMud RUN. This adapter does not double movement speed or suppress opportunity attacks.";
-        }
-        catch(final java.io.IOException e)
-        {
-            return "Step of the Wind movement could not complete: "+e.getMessage();
-        }
-    }
-
-    public static String activateFlurry(final MOB mob)
-    {
-        if(!isMonk(mob)) return "Flurry of Blows requires a Monk of level 2 or higher.";
-        if((mob.findTattoo(FLURRY)!=null)||(mob.findTattoo(PATIENT)!=null)) return "You already have a Monk bonus-action effect pending.";
-        if(!spendKi(mob)) return "You have no Ki remaining.";
-        mob.addTattoo(FLURRY);
-        return "You spend 1 Ki. Your next successful melee hit gains one Martial Arts die as a bonus-strike approximation. This adapter does not yet create a separate unarmed attack.";
-    }
-
-    public static String activatePatientDefense(final MOB mob)
-    {
-        if(!isMonk(mob)) return "Patient Defense requires a Monk of level 2 or higher.";
-        if((mob.findTattoo(PATIENT)!=null)||(mob.findTattoo(FLURRY)!=null)) return "You already have a Monk bonus-action effect pending.";
-        if(!spendKi(mob)) return "You have no Ki remaining.";
-        mob.addTattoo(PATIENT);
-        return "You spend 1 Ki and take the Dodge action. The next incoming attack uses disadvantage; this is a one-attack approximation of the D&D turn duration.";
-    }
-
-    /** Adds one Martial Arts die to the next successful melee hit after Flurry is activated. */
-    public static int consumeFlurryBonus(final MOB attacker, final Weapon weapon, final boolean critical)
-    {
-        if((attacker==null)||(weapon==null)||(weapon.weaponClassification()==Weapon.CLASS_RANGED)
-        ||(weapon.weaponClassification()==Weapon.CLASS_THROWN)) return 0;
-        final Tattoo pending=attacker.findTattoo(FLURRY);
-        if(pending==null) return 0;
-        attacker.delTattoo(pending.getTattooName());
-        final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(attacker);
-        if(r.characterClass!=Crownfall5eCombat.CoreClass.MONK) return 0;
-        final int dice=critical?2:1;
-        return CMLib.dice().roll(dice,martialArtsDieSize(r.level),0);
-    }
-
-    /** Consume the Dodge approximation on the next incoming attack. */
-    public static boolean consumePatientDefense(final MOB defender)
-    {
-        if(defender==null) return false;
-        final Tattoo t=defender.findTattoo(PATIENT);
-        if(t==null) return false;
-        defender.delTattoo(t.getTattooName());
-        return true;
-    }
-
-    public static boolean hasPatientDefense(final MOB defender)
-    {
-        return (defender!=null)&&(defender.findTattoo(PATIENT)!=null);
-    }
-
-    public static boolean hasFlurryPending(final MOB attacker)
-    {
-        return (attacker!=null)&&(attacker.findTattoo(FLURRY)!=null);
     }
 
     /** Stillness of Mind unlocks at Monk 7 and can end charm/fear effects. */

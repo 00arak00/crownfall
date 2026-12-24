@@ -25,7 +25,7 @@ public final class Crownfall5eResourceLedger2024 {
     public static int current(MOB mob,String className,String resource,int level) {
         if(mob==null) throw new IllegalArgumentException("MOB required");
         int max=Crownfall5eResources2024.maximum(className,resource,level);
-        Tattoo t=mob.findTattooStartsWith(key(className,resource));
+        Tattoo t=Crownfall5eCharacterData.findByName(mob,key(className,resource));
         if(t==null) return max;
         String value=t.getTattooName().substring(key(className,resource).length());
         try { return clamp(Integer.parseInt(value),max); }
@@ -33,8 +33,12 @@ public final class Crownfall5eResourceLedger2024 {
     }
     private static void write(MOB mob,String className,String resource,int value) {
         String prefix=key(className,resource);
-        Tattoo old=mob.findTattooStartsWith(prefix);
-        while(old!=null) { mob.delTattoo(old.getTattooName()); old=mob.findTattooStartsWith(prefix); }
+        Tattoo old=Crownfall5eCharacterData.findByName(mob,prefix);
+        while(old!=null) {
+            if(!mob.delTattoo(old.getTattooName()))
+                throw new IllegalStateException("Unable to replace existing 2024 resource: "+resource);
+            old=Crownfall5eCharacterData.findByName(mob,prefix);
+        }
         mob.addTattoo(prefix+value);
     }
     public static boolean spend(MOB mob,String className,String resource,int level,int amount) {
@@ -45,6 +49,17 @@ public final class Crownfall5eResourceLedger2024 {
             if(next<0) return false;
             write(mob,className,resource,next);
             return true;
+        }
+    }
+
+    /** Bounded partial recovery for features such as Perfect Focus. */
+    static int restore(MOB mob,String className,String resource,int level,int amount) {
+        if(mob==null || amount<0) throw new IllegalArgumentException("Invalid recovery");
+        synchronized(mob) {
+            int now=current(mob,className,resource,level);
+            int gained=Math.min(amount,Crownfall5eResources2024.maximum(className,resource,level)-now);
+            if(gained>0) write(mob,className,resource,now+gained);
+            return gained;
         }
     }
 

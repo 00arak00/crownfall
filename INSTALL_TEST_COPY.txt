@@ -1,4 +1,4 @@
-CROWNFALL 5E - STAGE 91 SAFE TEST INSTALL
+CROWNFALL 5E - STAGE 94 SAFE TEST INSTALL
 
 1. Back up your CoffeeMud files and database. Use a separate, already built CoffeeMud 5.11.0.1 test copy; stop its server before patching.
 2. Extract the ZIP. Copy the contents of the extracted CoffeeMud directory into the test server's CoffeeMud root, merging the com directory.
@@ -7,4 +7,8 @@ CROWNFALL 5E - STAGE 91 SAFE TEST INSTALL
 5. Start the test server and verify login, combat, 5E SHEET, 5E 2024 RESOURCES, and the smoke checks in README_STAGE84.md, README_STAGE85.md, README_STAGE86.md, README_STAGE87.md and README_STAGE88.md.
 6. Do not deploy to production before full build and live verification. This patch has Java source only; stale binary classes have been removed from the archive. Compile the code before starting the server.
 
-7. Run the additional Stage 89–91 smoke tests in their README files.
+7. Run the additional Stage 89–94 smoke tests in their README files.
+
+8. Confirm saved class and XP before changing character data. Follow README_STAGE93.md for the new combat tests.
+
+9. Check Monk resource balances and smoke tests in README_STAGE94.md.

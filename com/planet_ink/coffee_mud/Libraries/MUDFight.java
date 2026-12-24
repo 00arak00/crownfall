@@ -535,7 +535,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			if(mob2.isInCombat()
 			&&(myGroup.contains(mob2.getVictim())))
 				mob2.makePeace(true);
-			Crownfall5eMonkFeatures.clearPerfectSelfEncounterIfOutOfCombat(mob2);
+			Crownfall5eMonkFocus2024.leftCombat(mob2);
 			Crownfall5eBardFeatures.clearEncounterIfOutOfCombat(mob2);
 		}
 	}
@@ -648,6 +648,37 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		}
 	}
 
+    // Identify each specific bonus strike, not all attacks on the sending thread.
+    private static final ThreadLocal<CMMsg> MONK_STRIKE=new ThreadLocal<>();
+
+    String monkStrikes(MOB source,MOB target,int level,boolean flurry) {
+        if(MONK_STRIKE.get()!=null) return "A Monk strike is already resolving.";
+        int count=Crownfall5eMonkRules2024.strikes(level,flurry);
+        if(count==0) return "That strike is not available at this level.";
+        Room room=source.location();
+        int sent=0;
+        for(int n=0;n<count;n++) {
+            if(source.location()!=room || !Crownfall5eMonkFocus2024.canStrike(source,target)) break;
+            Weapon fist=CMClass.getWeapon("Natural");
+            if(fist==null) break;
+            fist.setName("an unarmed strike");
+            fist.setWeaponDamageType(Weapon.TYPE_BASHING);
+            CMMsg swing=CMClass.getMsg(source,target,fist,CMMsg.MSG_WEAPONATTACK,null);
+            if(!room.okMessage(source,swing) || swing.source()!=source || swing.target()!=target
+                || swing.tool()!=fist || swing.targetMinor()!=CMMsg.TYP_WEAPONATTACK
+                || source.location()!=room || !Crownfall5eMonkFocus2024.canStrike(source,target)) break;
+            if(n==0) {
+                String error=Crownfall5eMonkFocus2024.pay(source,level,flurry,false);
+                if(error!=null) return error;
+            }
+            MONK_STRIKE.set(swing);
+            try {room.send(source,swing);sent++;} finally {MONK_STRIKE.remove();}
+        }
+        if(sent==0) return "The unarmed strike was blocked. No Focus or bonus action spent.";
+        return (flurry?"Flurry of Blows":"Unarmed Strike")+": "+sent+" of "+count+" attacks attempted. "
+            +Crownfall5eMonkFocus2024.status(source,level);
+    }
+
 	@Override
 	public boolean postAttack(final MOB attacker, final MOB target, Item weapon)
 	{
@@ -681,8 +712,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			 */
 			if(rootAttackAction)
 			{
-				Crownfall5eMonkFeatures.onCombatStarted(attacker);
-				Crownfall5eMonkFeatures.onCombatStarted(target);
+				Crownfall5eMonkFocus2024.combatStart(attacker);
+				Crownfall5eMonkFocus2024.combatStart(target);
 				Crownfall5eBardFeatures.onCombatStarted(attacker);
 				Crownfall5eBardFeatures.onCombatStarted(target);
 			}
@@ -1270,7 +1301,6 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		if((weapon!=null)&&(target!=null))
 		{
 			damageInt=Crownfall5eActiveFeatures.resistRageDamage(target,damageType,damageInt);
-			damageInt=Crownfall5eMonkFeatures.applyEmptyBodyWeaponResistance(target,damageInt);
 		}
 		final int grazeLimit=damageInt; // Preserve any resistance reduction before room processing.
 		if(graze && damageInt<=0) return null;
@@ -1336,11 +1366,13 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	@Override
 	public CMMsg postWeaponAttackResult(final MOB sourceM, final MOB targetM, final Item item, final int bonusDmg, final boolean success)
 	{
-        return postWeaponAttackResult(sourceM,targetM,item,bonusDmg,success,false,0);
+        return postWeaponAttackResult(sourceM,targetM,item,bonusDmg,success,null,0);
     }
 
-    private CMMsg postWeaponAttackResult(final MOB sourceM, final MOB targetM, final Item item, final int bonusDmg, final boolean success, final boolean rolledAttack, final int attackModifier)
+    private CMMsg postWeaponAttackResult(final MOB sourceM, final MOB targetM, final Item item, final int bonusDmg, final boolean success, final Crownfall5eCombat.AttackResult attack, final int attackModifier)
     {
+        final boolean rolledAttack=attack!=null;
+        final boolean monkStrike=rolledAttack && attack.monkStrike;
 		if(sourceM==null || targetM==null)
 			return null;
 		if(!sourceM.mayIFight(targetM))
@@ -1351,24 +1383,24 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		if(item instanceof Weapon)
 		{
 			weapon=(Weapon)item;
-			damageInt=adjustedDamage(sourceM,weapon,targetM,0,true,false);
+			damageInt=monkStrike?0:adjustedDamage(sourceM,weapon,targetM,0,true,false);
 			if(success)
 			{
-				criticalHit=Crownfall5eCombat.consumeCriticalHit();
-				final int fiveEDamage=Crownfall5eCombat.weaponDamage(sourceM,weapon,criticalHit,isCleaveAttack(sourceM,targetM)||isNickAttack(sourceM,targetM));
+				criticalHit=rolledAttack?attack.critical:Crownfall5eCombat.consumeCriticalHit();
+				final int fiveEDamage=monkStrike?Crownfall5eMonkFocus2024.strikeDamage(sourceM,criticalHit)
+                    :Crownfall5eCombat.weaponDamage(sourceM,weapon,criticalHit,isCleaveAttack(sourceM,targetM)||isNickAttack(sourceM,targetM));
 				if(fiveEDamage >= 0)
 					damageInt=fiveEDamage;
 			}
-			else
+			else if(!rolledAttack)
 				Crownfall5eCombat.consumeCriticalHit();
-			if(success && (weapon!=null))
+			if(success && (weapon!=null) && !monkStrike)
 			{
 				damageInt += Crownfall5eActiveFeatures.rageDamageBonus(sourceM,weapon);
 				damageInt += Crownfall5eActiveFeatures.sneakAttackDamageBonus(sourceM,targetM,weapon,criticalHit);
-				damageInt += Crownfall5eMonkFeatures.consumeFlurryBonus(sourceM,weapon,criticalHit);
 				damageInt += Crownfall5eDivineSmite.consumeOnHit(sourceM,targetM,weapon.weaponClassification()!=Weapon.CLASS_RANGED,criticalHit);
 				damageInt += Crownfall5eImprovedDivineSmite.damage(sourceM,weapon.weaponClassification()!=Weapon.CLASS_RANGED,criticalHit);
-				damageInt += Crownfall5eBrutalCritical.damage(sourceM,weapon,criticalHit);
+				if(rolledAttack) damageInt+=attack.brutalDamage();
 			}
 			if(damageInt > 0)
 				damageInt += bonusDmg;
@@ -1384,17 +1416,19 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				targetM.playerStats().bumpLevelCombatStat(PlayerCombatStat.HITS_TAKEN, targetM.basePhyStats().level(), 1);
 			final int beforeHP=targetM.curState().getHitPoints();
             final CMMsg delivered=postWeaponDamage(sourceM,targetM,item,damageInt);
-            if(rolledAttack && delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE && weapon!=null)
+            if(rolledAttack && !monkStrike && delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE && weapon!=null)
             {
                 Crownfall5eMobMastery2024.onDeliveredHit(sourceM,targetM,weapon,
                     delivered.value()>0 && targetM.curState().getHitPoints()<beforeHP,attackModifier);
+                if(attack.strike!=null)
+                    Crownfall5eRecklessAttack.delivered(sourceM,targetM,attack.strike,attack.window);
                 tryCleave(sourceM,targetM,weapon);
             }
 		}
 		else
 		{
-			final int grazeDamage=Crownfall5eGraze2024.damage(rolledAttack,false,
-				rolledAttack?Crownfall5eMobMastery2024.selected(sourceM,weapon):null,attackModifier);
+			final int grazeDamage=Crownfall5eGraze2024.damage(rolledAttack && !monkStrike,false,
+				rolledAttack && !monkStrike?Crownfall5eMobMastery2024.selected(sourceM,weapon):null,attackModifier);
 			final String missString="^F^<FIGHT^>"+((weapon!=null)?
 								weapon.missString():
 								standardMissString(Weapon.TYPE_BASHING,Weapon.CLASS_BLUNT,item.name(),false))+"^</FIGHT^>^?";
@@ -2754,7 +2788,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		final MOB target=(MOB)msg.target();
 		if(target.amDead()) // already dead, don't take more damage.
 			return;
-		final int dmg=msg.value();
+		final int dmg=Crownfall5eMonkFocus2024.absorb(target,msg.value());
 		if(Log.combatChannelOn())
 		{
 			final Item DI=target.fetchWieldedItem();
@@ -2816,6 +2850,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	public void handleDeath(final CMMsg msg)
 	{
 		final MOB deadmob=msg.source();
+        Crownfall5eMonkFocus2024.death(deadmob);
 		if(!deadmob.amDead())
 		{
 			if((!deadmob.isMonster())&&(deadmob.soulMate()==null))
@@ -3132,11 +3167,17 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 					weapon=(Item)msg.tool();
 				if(weapon!=null)
 				{
+                    Crownfall5eMonkFocus2024.combatStart(attacker);
+                    Crownfall5eMonkFocus2024.combatStart(target);
 					Crownfall5eActiveFeatures.onRageAttackRoll(attacker,target);
 					final int attackModifier=Crownfall5eCombat.weaponAttackModifier(attacker,weapon);
-					final boolean isHit=Crownfall5eCombat.rollToHit(attacker,target,weapon);
-					postWeaponAttackResult(attacker,target,weapon,0, isHit,true,attackModifier);
-                    tryNick(attacker,target,weapon);
+					final boolean monkStrike=MONK_STRIKE.get()==msg;
+                    if(monkStrike && (attacker!=msg.source() || !Crownfall5eMonkFocus2024.canStrike(attacker,target))) return;
+                    final Crownfall5eCombat.AttackResult attack=Crownfall5eCombat.resolveAttack(attacker,target,weapon,
+                        !monkStrike && !isNickAttack(attacker,target) && !isCleaveAttack(attacker,target),monkStrike);
+                    final boolean isHit=attack.hit;
+					postWeaponAttackResult(attacker,target,weapon,0,isHit,attack,attackModifier);
+                    if(!monkStrike) tryNick(attacker,target,weapon);
 					if(isHit)
 						msg.setValue(1);
 				}
@@ -3521,7 +3562,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	public void tickCombat(final MOB fighter)
 	{
 		Crownfall5eActiveFeatures.isRaging(fighter); // Expire/check Rage on native combat ticks.
-		Crownfall5eMonkFeatures.clearPerfectSelfEncounterIfOutOfCombat(fighter);
+		Crownfall5eMonkFocus2024.leftCombat(fighter);
 		Crownfall5eBardFeatures.clearEncounterIfOutOfCombat(fighter);
 		Item weapon=fighter.fetchWieldedItem();
 

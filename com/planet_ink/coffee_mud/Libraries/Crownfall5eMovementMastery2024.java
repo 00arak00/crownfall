@@ -31,17 +31,22 @@ public final class Crownfall5eMovementMastery2024 {
   return Math.max(0,Math.max(0,baseFeet)-(slowed?SLOW_FEET:0))/FEET_PER_STEP;
  }
  public static final class SlowBudget {
-  private long expires=-1, movementWindow=-1;
+  private long expires=-1, hamstring=-1, movementWindow=-1;
   private int spent;
   public synchronized void refresh(long round){
    if(round<0)return;
    expires=Math.max(expires,round==Long.MAX_VALUE?round:round+1);
   }
-  public synchronized boolean active(long round){return round>=0&&round<expires;}
+  public synchronized void hamstring(long round){if(round>=0)hamstring=Math.max(hamstring,round);}
+  public synchronized int penalty(long round){
+   if(round<0)return 0;
+   return (round<expires?SLOW_FEET:0)+(round==hamstring?15:0);
+  }
+  public synchronized boolean active(long round){return penalty(round)>0;}
   private void reset(long round){if(movementWindow!=round){movementWindow=round;spent=0;}}
   public synchronized boolean allows(long round,int baseFeet){
    if(!active(round))return true;
-   reset(round);return spent<movementSteps(baseFeet,true);
+   reset(round);return spent<Math.max(0,baseFeet-penalty(round))/FEET_PER_STEP;
   }
   public synchronized void record(long round){
    if(active(round)){reset(round);if(spent<Integer.MAX_VALUE)spent++;}

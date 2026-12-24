@@ -28,6 +28,10 @@ public final class Crownfall5eFeatureData
         final List<Entry> result=new ArrayList<Entry>();
         for(final Crownfall5eFeatures.ResourceProfile p:profiles)
         {
+            if("Focus Points".equals(p.name) && "Monk".equalsIgnoreCase(className)) {
+                result.add(new Entry(p.name,Crownfall5eResourceLedger2024.current(mob,"Monk",p.name,level),p.maximum,p.refresh));
+                continue;
+            }
             final Entry saved=find(mob,p.name);
             final int current=(saved==null)?p.maximum:Math.min(p.maximum,Math.max(0,saved.current));
             result.add(new Entry(p.name,current,p.maximum,p.refresh));
@@ -39,6 +43,8 @@ public final class Crownfall5eFeatureData
                                 final String resource, final int amount)
     {
         if(amount<=0) throw new IllegalArgumentException("Spend amount must be positive.");
+        if("Monk".equalsIgnoreCase(className) && "Focus Points".equalsIgnoreCase(resource))
+            return Crownfall5eResourceLedger2024.spend(mob,"Monk","Focus Points",level,amount);
         // Archdruid spends no Wild Shape uses; preserve the existing tattoo ledger.
         if(Crownfall5eArchdruid.bypassesResourceSpend(className,level,resource,amount))
             return true;
@@ -64,6 +70,8 @@ public final class Crownfall5eFeatureData
                               final String resource, final int amount)
     {
         if(amount<=0) return 0;
+        if("Monk".equalsIgnoreCase(className) && "Focus Points".equalsIgnoreCase(resource))
+            return Crownfall5eResourceLedger2024.restore(mob,"Monk","Focus Points",level,amount);
         final List<Entry> entries=load(mob,className,level,charisma);
         final List<Entry> changed=new ArrayList<Entry>();
         int restored=0;
@@ -86,6 +94,11 @@ public final class Crownfall5eFeatureData
     public static void rest(final MOB mob, final String className, final int level, final int charisma,
                             final Crownfall5eFeatures.RestType type)
     {
+        if("Monk".equalsIgnoreCase(className)) {
+            Crownfall5eResourceLedger2024.rest(mob,"Monk","Focus Points",level,type==Crownfall5eFeatures.RestType.LONG
+                ?Crownfall5eResources2024.Rest.LONG:Crownfall5eResources2024.Rest.SHORT);
+            return;
+        }
         final List<Entry> entries=load(mob,className,level,charisma);
         final List<Entry> changed=new ArrayList<Entry>();
         for(final Entry e:entries)
@@ -97,6 +110,7 @@ public final class Crownfall5eFeatureData
     {
         for(final Entry e:entries)
         {
+            if("Focus Points".equalsIgnoreCase(e.name)) continue;
             final String key=PREFIX+e.name.replace(' ','_')+":";
             Tattoo old=mob.findTattooStartsWith(key);
             while(old!=null) { mob.delTattoo(old.getTattooName()); old=mob.findTattooStartsWith(key); }

@@ -14,14 +14,14 @@ public class Crownfall5eFeaturesTest
         check(Crownfall5eFeatures.rageUses(1)==2,"Barbarian rage uses level 1");
         check(Crownfall5eFeatures.rageUses(17)==6,"Barbarian rage uses level 17");
         check(Crownfall5eFeatures.rageDamage(16)==4,"Barbarian rage damage level 16");
-        check("1d10".equals(Crownfall5eFeatures.martialArtsDie(17)),"Monk martial arts die level 17");
+        check("1d12".equals(Crownfall5eFeatures.martialArtsDie(17)),"Monk martial arts die level 17");
         check("1d12".equals(Crownfall5eFeatures.bardicDie(15)),"Bard inspiration die level 15");
         check(Crownfall5eFeatures.bardicUses(16)==3,"Bardic Inspiration uses equal Charisma modifier");
         final List<Crownfall5eFeatures.ResourceProfile> p=Crownfall5eFeatures.resources("MONK",5,10);
         final Crownfall5eFeatures.ResourceLedger ledger=new Crownfall5eFeatures.ResourceLedger(p);
-        check(ledger.spend("Ki",3)==3 && ledger.remaining(0)==2,"Ki spending");
+        check(ledger.spend("Focus Points",3)==3 && ledger.remaining(0)==2,"Focus Points spending");
         ledger.rest(Crownfall5eFeatures.RestType.SHORT);
-        check(ledger.remaining(0)==5,"Ki restores on short rest");
+        check(ledger.remaining(0)==5,"Focus Points restores on short rest");
         final List<Crownfall5eFeatures.ResourceProfile> b=Crownfall5eFeatures.resources("BARBARIAN",3,10);
         final Crownfall5eFeatures.ResourceLedger rage=new Crownfall5eFeatures.ResourceLedger(b);
         rage.spend("Rage",1); rage.rest(Crownfall5eFeatures.RestType.SHORT);

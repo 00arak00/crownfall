@@ -23,8 +23,11 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eBattleMaster.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eBattleMasterTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eBeastSpells.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eBeastSpellsTest.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eBrutalCombat2024Test.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eBrutalCritical.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eBrutalCriticalTest.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eBrutalStrike2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eBrutalStrike2024Test.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eCharacterData.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eCharacterDataTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eCleansingTouch.java
@@ -82,6 +85,10 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eMonkDefense.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eMonkDefenseTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eMonkFeatures.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eMonkFeaturesTest.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eMonkFocus2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eMonkFocus2024Test.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eMonkRules2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eMonkRules2024Test.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eMovementMastery2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eMovementMastery2024Test.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eMysticArcanum.java

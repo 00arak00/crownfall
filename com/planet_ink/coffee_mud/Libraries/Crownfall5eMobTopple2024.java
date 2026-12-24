@@ -7,7 +7,6 @@ import com.planet_ink.coffee_mud.Items.interfaces.Weapon;
 import com.planet_ink.coffee_mud.Locales.interfaces.Room;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.core.CMClass;
-import com.planet_ink.coffee_mud.core.CMLib;
 /** Adapter for real delivered Topple hits. No extra hit or damage is generated. */
 public final class Crownfall5eMobTopple2024 {
  private static final String ID="Crownfall5eProneEffect2024";
@@ -35,7 +34,7 @@ public final class Crownfall5eMobTopple2024 {
   int con=target.charStats().getStat(CharStats.STAT_CONSTITUTION);
   boolean prof=defender.characterClass!=null&&Crownfall5eCombat.classSavingThrowProficient(defender.characterClass.name(),Crownfall5eCombat.SavingThrow.CONSTITUTION);
   int bonus=Crownfall5eCombat.savingThrowBonus(con,defender.level,prof);
-  int roll=CMLib.dice().roll(1,20,0);
+  int roll=Crownfall5eCombat.rollD20(false,Crownfall5eRecklessAttack.staggeredSave(target));
   if(!Crownfall5eTopple2024.failsSave(roll,bonus,dc)){target.tell("You resist Topple (Constitution save "+(roll+bonus)+" vs DC "+dc+").");return;}
   CMMsg msg=CMClass.getMsg(source,target,weapon,CMMsg.MSG_OK_VISUAL,"<S-NAME> knock(s) <T-NAMESELF> prone with weapon mastery!");
   if(!room.okMessage(source,msg))return;
