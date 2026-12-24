@@ -1,6 +1,7 @@
 package com.planet_ink.coffee_mud.Libraries;
 
 import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots.CastResult;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.core.CMLib;
 
@@ -46,16 +47,26 @@ public final class Crownfall5eDivineSmite
         final java.util.List<Crownfall5eSpellSlots.Slot> slots=Crownfall5eSpellSlots.load(mob,"PALADIN",r.level);
         if(slotLevel<1 || slotLevel>slots.size() || slots.get(slotLevel-1).current<1)
             return "You do not have a spell slot of that level available.";
-        cancel(mob);
-        mob.addTattoo(READY+slotLevel);
+        synchronized(mob)
+        {
+            cancel(mob);
+            mob.addTattoo(READY+slotLevel);
+        }
         return "Divine Smite readied at spell slot level "+slotLevel+". The slot is spent only when your next melee weapon hit lands.";
     }
 
     public static String cancel(final MOB mob)
     {
         if(mob==null) return "No character.";
-        Tattoo t=mob.findTattooStartsWith(READY);
-        while(t!=null) { mob.delTattoo(t.getTattooName()); t=mob.findTattooStartsWith(READY); }
+        synchronized(mob)
+        {
+            Tattoo t=Crownfall5eCharacterData.findByName(mob,READY);
+            while(t!=null)
+            {
+                if(!mob.delTattoo(t.getTattooName())) return "Unable to clear Divine Smite readiness.";
+                t=Crownfall5eCharacterData.findByName(mob,READY);
+            }
+        }
         return "Divine Smite readiness cancelled.";
     }
 
@@ -63,14 +74,21 @@ public final class Crownfall5eDivineSmite
     public static int consumeOnHit(final MOB mob, final MOB target, final boolean meleeWeapon, final boolean critical)
     {
         if(!meleeWeapon || !eligible(mob)) return 0;
-        final Tattoo t=mob.findTattooStartsWith(READY);
-        if(t==null) return 0;
-        int slotLevel;
-        try { slotLevel=Integer.parseInt(t.getTattooName().substring(READY.length())); }
-        catch(final Exception e) { cancel(mob); return 0; }
-        final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
-        if(!Crownfall5eSpellSlots.spend(mob,"PALADIN",r.level,slotLevel)) { cancel(mob); return 0; }
-        cancel(mob);
+        final int slotLevel;
+        final CastResult result;
+        synchronized(mob)
+        {
+            final Tattoo t=Crownfall5eCharacterData.findByName(mob,READY);
+            if(t==null) return 0;
+            try { slotLevel=Integer.parseInt(t.getTattooName().substring(READY.length())); }
+            catch(final NumberFormatException e) { cancel(mob); return 0; }
+            final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
+            result=Crownfall5eSpellSlots.castWithSlot(mob,"PALADIN",r.level,slotLevel,()->true);
+            if(result!=CastResult.TURN_LIMIT) cancel(mob);
+        }
+        if(result==CastResult.TURN_LIMIT)
+            mob.tell("Divine Smite remains readied. Only one spell can expend a slot per turn.");
+        if(result!=CastResult.CAST) return 0;
         final boolean bonusTarget=(target!=null)
             &&(CMLib.flags().isUndead(target)||isFiend(target));
         final int baseDice=diceCount(slotLevel,bonusTarget);

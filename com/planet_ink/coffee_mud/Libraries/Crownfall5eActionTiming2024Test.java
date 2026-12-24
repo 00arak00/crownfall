@@ -36,6 +36,15 @@ public final class Crownfall5eActionTiming2024Test {
         check(s.spendBonus(300),"Second Wind style bonus spend");
         check(!s.spendBonus(300),"duplicate blocked");
         check(s.spendBonus(301),"next round bonus resets");
+        check(s.beginSlotCast(301),"bonus action does not consume slotted casting");
+        check(s.slotCastPending() && !s.beginSlotCast(302),"only one slotted cast can be in flight");
+        s.finishSlotCast(301,false);
+        check(s.beginSlotCast(301),"failed invocation leaves the turn available");
+        s.finishSlotCast(301,true);
+        check(!s.slotCastPending() && !s.beginSlotCast(301),"a successful cast blocks the same turn");
+        check(s.beginSlotCast(302),"the next turn allows another slotted cast");
+        s.finishSlotCast(302,true);
+        check(s.bonusAvailable(302),"slotted casting does not consume the bonus action");
         System.out.println("Stage 84 timing: "+checks+" checks passed");
     }
 }

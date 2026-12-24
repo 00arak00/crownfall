@@ -1,6 +1,6 @@
 package com.planet_ink.coffee_mud.Libraries;
 
-/** One bonus action per approximate six-second MUD round; transient Rage timing.
+/** Bonus-action, slotted casting, and Rage timing for approximate six-second MUD rounds.
  * Pure state: callers supply monotonically increasing, nonnegative round numbers.
  * All mutations of a character's state must be serialized by its caller.
  */
@@ -9,12 +9,23 @@ public final class Crownfall5eActionTiming2024 {
     public static final long ROUND_NANOS=6000000000L;
     public static final int MAX_RAGE_ROUNDS=100;
     public static final class State {
-        private long bonusRound=-1, start=-1, expiry=-1;
+        private long bonusRound=-1, slotCastRound=-1, start=-1, expiry=-1;
+        private boolean slotCastPending;
         private boolean persistent;
         public boolean bonusAvailable(long round) { return round>=0 && round>bonusRound; }
         public boolean spendBonus(long round) {
             if(!bonusAvailable(round)) return false;
             bonusRound=round; return true;
+        }
+        boolean beginSlotCast(long round) {
+            if(round<0 || round<=slotCastRound || slotCastPending) return false;
+            slotCastPending=true;
+            return true;
+        }
+        boolean slotCastPending() { return slotCastPending; }
+        void finishSlotCast(long round, boolean invoked) {
+            if(invoked) slotCastRound=round;
+            slotCastPending=false;
         }
         public boolean raging(long round) { return start>=0 && round>=start && round<expiry; }
         public boolean startRage(long round, int level) {

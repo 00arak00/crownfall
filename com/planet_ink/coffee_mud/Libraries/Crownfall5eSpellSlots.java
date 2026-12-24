@@ -2,6 +2,7 @@ package com.planet_ink.coffee_mud.Libraries;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 
@@ -10,6 +11,7 @@ public final class Crownfall5eSpellSlots
 {
     private static final String PREFIX="CROWNfall5E_SLOT:";
     private static final String PACT_PREFIX="CROWNfall5E_PACT_SLOT:";
+    public enum CastResult { CAST, TURN_LIMIT, NO_SLOT, INVOKE_FAILED, SPEND_FAILED }
     public static final class Slot
     {
         public final int level,maximum,current;
@@ -44,6 +46,7 @@ public final class Crownfall5eSpellSlots
         if(mob==null) return false;
         synchronized(mob)
         {
+            if(Crownfall5eActiveFeatures.timing(mob).slotCastPending()) return false;
             final int current=currentPactSlots(mob,className,level);
             if(current<1) return false;
             return saveBalance(mob,PACT_PREFIX,current-1);
@@ -79,6 +82,7 @@ public final class Crownfall5eSpellSlots
         if(mob==null) return false;
         synchronized(mob)
         {
+            if(Crownfall5eActiveFeatures.timing(mob).slotCastPending()) return false;
             final List<Slot> slots=load(mob,className,level);
             if(slotLevel<1 || slotLevel>slots.size()) return false;
             final Slot slot=slots.get(slotLevel-1);
@@ -86,6 +90,50 @@ public final class Crownfall5eSpellSlots
                 return false;
             return saveBalance(mob,PREFIX+slotLevel+":",slot.current-1);
         }
+    }
+
+    /** Reserves this turn's slotted cast before native invocation, which can call into other MOBs. */
+    public static CastResult castWithSlot(final MOB mob, final String className, final int level,
+                                          final int slotLevel, final BooleanSupplier invoke)
+    {
+        final boolean pact="WARLOCK".equalsIgnoreCase(className);
+        final Crownfall5eActionTiming2024.State timing;
+        final long round;
+        synchronized(mob)
+        {
+            if(pact)
+            {
+                if(slotLevel!=warlockPactSlotLevel(level) || currentPactSlots(mob,className,level)<1)
+                    return CastResult.NO_SLOT;
+            }
+            else
+            {
+                final List<Slot> slots=load(mob,className,level);
+                if(slotLevel<1 || slotLevel>slots.size() || slots.get(slotLevel-1).current<1)
+                    return CastResult.NO_SLOT;
+            }
+            timing=Crownfall5eActiveFeatures.timing(mob);
+            round=Crownfall5eActiveFeatures.round();
+            if(!timing.beginSlotCast(round)) return CastResult.TURN_LIMIT;
+        }
+
+        boolean invoked=false;
+        boolean spent=false;
+        try
+        {
+            invoked=invoke.getAsBoolean();
+        }
+        finally
+        {
+            synchronized(mob)
+            {
+                timing.finishSlotCast(round,invoked);
+                if(invoked)
+                    spent=pact ? spendPactSlot(mob,className,level) : spend(mob,className,level,slotLevel);
+            }
+        }
+        if(!invoked) return CastResult.INVOKE_FAILED;
+        return spent ? CastResult.CAST : CastResult.SPEND_FAILED;
     }
 
     public static void restoreLongRest(final MOB mob)

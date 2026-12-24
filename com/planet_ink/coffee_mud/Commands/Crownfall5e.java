@@ -29,6 +29,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eCleansingTouch;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSorcerousRestoration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eArchdruid;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots.CastResult;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eCharacterData.Record;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
@@ -131,7 +132,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E SLOT <level|PACT>   Spend one spell slot manually\n"
                 + "  5E PACT                Show Warlock Pact Magic slots\n"
                 + "  5E ARCANUM [LEARN <6-9> <ability ID>|CAST <6-9> [target]|LIST]  Warlock Mystic Arcanum\n"
-                + "  5E CAST <slot> <ability ID> [target]  Cast a learned CoffeeMud spell/prayer/chant\n"
+                + "  5E CAST <slot> <ability ID> [target]  Cast a mapped spell. One slotted cast per turn window.\n"
                 + "  5E SPELL STATS        Show your 5e spell save DC and spell attack bonus\n"
                 + "  5E SAVE <STR|DEX|CON|INT|WIS|CHA> <DC> [ADV|DIS] [INDOMITABLE|SURVIVOR] [DAMAGE <amount>] Roll a save; resolve rerolls/Evasion\n"
                 + "  5E CHECK <STR|DEX|CON|INT|WIS|CHA> <DC> [PROF] [EXPERTISE] [ADV|DIS] [STROKE|TACTICAL] Roll a 5e ability check; Reliable Talent at Rogue 11\n"
@@ -1208,22 +1209,13 @@ public class Crownfall5e extends StdCommand
         { mob.tell("Cantrips are cast at will: use 5E CAST 0 "+spell.id+"."); return; }
         final boolean wizardFreeCast=Crownfall5eWizardCapstones.isFreeCast(mob,spell.id,spell.level,
             r.characterClass.name(),r.level) && slotLevel==spell.level;
-        if(spell.level>0 && !wizardFreeCast)
+        final boolean usesSlot=spell.level>0 && !wizardFreeCast;
+        final boolean pact=r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK;
+        if(usesSlot && pact)
         {
-            if(r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK)
-            {
-                final int pactLevel=Crownfall5eSpellSlots.warlockPactSlotLevel(r.level);
-                if(slotLevel!=pactLevel)
-                { mob.tell("Your Warlock Pact Magic slots are all level "+pactLevel+". Cast this spell using 5E CAST "+pactLevel+" "+spell.id+"."); return; }
-                if(Crownfall5eSpellSlots.currentPactSlots(mob,"WARLOCK",r.level)<1)
-                { mob.tell("You have no Pact Magic slots remaining. Recover them with a short or long rest."); return; }
-            }
-            else
-            {
-                final List<Crownfall5eSpellSlots.Slot> slots=Crownfall5eSpellSlots.load(mob,r.characterClass.name(),r.level);
-                if(slotLevel<1 || slotLevel>slots.size() || slots.get(slotLevel-1).current<1)
-                { mob.tell("You do not have an available level "+slotLevel+" spell slot."); return; }
-            }
+            final int pactLevel=Crownfall5eSpellSlots.warlockPactSlotLevel(r.level);
+            if(slotLevel!=pactLevel)
+            { mob.tell("Your Warlock Pact Magic slots are all level "+pactLevel+". Cast this spell using 5E CAST "+pactLevel+" "+spell.id+"."); return; }
         }
         Ability selected=null;
         for(final Enumeration<Ability> e=mob.allAbilities();e.hasMoreElements();)
@@ -1236,18 +1228,28 @@ public class Crownfall5e extends StdCommand
         { mob.tell("You must know the mapped CoffeeMud ability "+requested+" before casting it."); return; }
         final List<String> spellArgs=new ArrayList<String>();
         for(int i=4;i<commands.size();i++) spellArgs.add(commands.get(i));
-        if(!selected.invoke(mob,spellArgs,null,false,0))
+        final Ability castingAbility=selected;
+        final CastResult result=usesSlot
+            ? Crownfall5eSpellSlots.castWithSlot(mob,r.characterClass.name(),r.level,slotLevel,
+                ()->castingAbility.invoke(mob,spellArgs,null,false,0))
+            : (castingAbility.invoke(mob,spellArgs,null,false,0) ? CastResult.CAST : CastResult.INVOKE_FAILED);
+        if(result==CastResult.TURN_LIMIT)
+        { mob.tell("You can expend only one spell slot to cast a spell per turn. Wait for the next six-second window."); return; }
+        if(result==CastResult.NO_SLOT)
+        {
+            if(pact) mob.tell("You have no Pact Magic slots remaining. Recover them with a short or long rest.");
+            else mob.tell("You do not have an available level "+slotLevel+" spell slot.");
+            return;
+        }
+        if(result==CastResult.INVOKE_FAILED)
         { mob.tell("The ability did not successfully invoke; no 5e spell slot was spent."); return; }
         if(wizardFreeCast && Crownfall5eWizardCapstones.isSignatureSpell(mob,spell.id))
             Crownfall5eWizardCapstones.consumeSignature(mob,spell.id);
-        if(spell.level>0 && !wizardFreeCast)
+        if(usesSlot)
         {
-            final boolean spent=(r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK)
-                ? Crownfall5eSpellSlots.spendPactSlot(mob,"WARLOCK",r.level)
-                : Crownfall5eSpellSlots.spend(mob,r.characterClass.name(),r.level,slotLevel);
-            if(!spent)
+            if(result==CastResult.SPEND_FAILED)
                 mob.tell("WARNING: the spell invoked, but its 5e slot could not be recorded. Contact an administrator.");
-            else if(r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK)
+            else if(pact)
                 mob.tell("Warlock Pact Magic slot expended. Remaining: "+Crownfall5eSpellSlots.currentPactSlots(mob,"WARLOCK",r.level)+"/"+Crownfall5eSpellSlots.warlockPactSlotCount(r.level)+".");
             else mob.tell("5e level "+slotLevel+" spell slot expended.");
         }

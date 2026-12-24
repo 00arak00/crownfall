@@ -11,6 +11,7 @@ import java.util.Set;
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
 import com.planet_ink.coffee_mud.Commands.Crownfall5e;
 import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
+import com.planet_ink.coffee_mud.Libraries.interfaces.DiceLibrary;
 import com.planet_ink.coffee_mud.Libraries.interfaces.LanguageLibrary;
 import com.planet_ink.coffee_mud.core.CMLib;
 import com.planet_ink.coffee_mud.core.CMProps;
@@ -56,6 +57,8 @@ public class Crownfall5eSpellSlotsTest
   CMLib.initialize();
   CMLib.registerLibrary((LanguageLibrary)Proxy.newProxyInstance(LanguageLibrary.class.getClassLoader(),
       new Class<?>[]{LanguageLibrary.class},(self,method,args)->args[0]));
+  CMLib.registerLibrary((DiceLibrary)Proxy.newProxyInstance(DiceLibrary.class.getClassLoader(),
+      new Class<?>[]{DiceLibrary.class},(self,method,args)->(Integer)args[0]*4));
   final Crownfall5e command=new Crownfall5e();
   final FakeMob ranger=new FakeMob();
   Crownfall5eCharacterData.save(ranger.mob,Crownfall5eCombat.CoreClass.RANGER,0);
@@ -68,6 +71,8 @@ public class Crownfall5eSpellSlotsTest
   ranger.invokeSuccess=true;
   command.execute(ranger.mob,cast,0);
   require(ranger.invocations==2 && ranger.slots("RANGER",1)==1,"successful level-1 Ranger cast spends once");
+  command.execute(ranger.mob,cast,0);
+  require(ranger.invocations==2 && ranger.slots("RANGER",1)==1,"second slotted cast is blocked before invocation");
   command.execute(ranger.mob,Arrays.asList("5E","SLOT","1"),0);
   command.execute(ranger.mob,cast,0);
   require(ranger.invocations==2 && ranger.slots("RANGER",1)==0,"manual expenditure shares the cast balance");
@@ -75,6 +80,8 @@ public class Crownfall5eSpellSlotsTest
   require(ranger.slots("RANGER",1)==0,"short rest preserves standard slot depletion");
   Crownfall5eSpellSlots.restoreLongRest(ranger.mob);
   require(ranger.slots("RANGER",1)==2,"long rest restores standard slots");
+  command.execute(ranger.mob,cast,0);
+  require(ranger.invocations==2 && ranger.slots("RANGER",1)==2,"rest recovery does not reset the turn gate");
 
   final FakeMob paladin=new FakeMob();
   Crownfall5eCharacterData.save(paladin.mob,Crownfall5eCombat.CoreClass.PALADIN,0);
@@ -95,8 +102,79 @@ public class Crownfall5eSpellSlotsTest
   command.execute(warlock.mob,Arrays.asList("5E","CAST","3","Spell_DetectMagic"),0);
   require(warlock.invocations==1 && Crownfall5eSpellSlots.currentPactSlots(warlock.mob,"WARLOCK",5)==1,
       "Warlock cast consumes one Pact slot");
+  command.execute(warlock.mob,Arrays.asList("5E","CAST","3","Spell_DetectMagic"),0);
+  require(warlock.invocations==1 && Crownfall5eSpellSlots.currentPactSlots(warlock.mob,"WARLOCK",5)==1,
+      "Pact Magic cannot use a second slot in the same turn");
   Crownfall5eSpellSlots.restoreShortRest(warlock.mob,"WARLOCK",5);
   require(Crownfall5eSpellSlots.currentPactSlots(warlock.mob,"WARLOCK",5)==2,"short rest refills Pact slots");
+
+  verifySlotlessCasting(command);
+  verifySmiteSharesTurn(command);
+  verifyPendingCast();
+ }
+
+ private static void verifySlotlessCasting(Crownfall5e command) throws Exception
+ {
+  final FakeMob wizard=new FakeMob();
+  Crownfall5eCharacterData.save(wizard.mob,Crownfall5eCombat.CoreClass.WIZARD,Crownfall5eCombat.xpForLevel(20));
+  for(final String id:Arrays.asList("Spell_MagicMissile","Spell_Fireball","Spell_Fly"))
+   require(Crownfall5eWizardSpellbook.learn(wizard.mob,20,id),"learn "+id);
+  require(Crownfall5ePreparedSpells.prepare(wizard.mob,"WIZARD",20,"Spell_MagicMissile"),"prepare slotted spell");
+  require(Crownfall5eWizardCapstones.setSignatures(wizard.mob,20,"Spell_Fireball","Spell_Fly"),"select free signature spells");
+  for(final String id:Arrays.asList("Spell_MagicMissile","Spell_Light","Spell_Fly")) wizard.spell(id,Ability.ACODE_SPELL);
+  wizard.invokeSuccess=true;
+
+  command.execute(wizard.mob,Arrays.asList("5E","CAST","1","Spell_MagicMissile"),0);
+  command.execute(wizard.mob,Arrays.asList("5E","CAST","0","Spell_Light"),0);
+  command.execute(wizard.mob,Arrays.asList("5E","CAST","3","Spell_Fly"),0);
+  require(wizard.invocations==3 && wizard.slots("WIZARD",20)==3
+      && Crownfall5eSpellSlots.load(wizard.mob,"WIZARD",20).get(2).current==3,
+      "cantrip and free signature spell can follow a slotted cast");
+  command.execute(wizard.mob,Arrays.asList("5E","CAST","2","Spell_MagicMissile"),0);
+  require(wizard.invocations==3 && Crownfall5eSpellSlots.load(wizard.mob,"WIZARD",20).get(1).current==3,
+      "a different slot level still shares the same turn gate");
+ }
+
+ private static void verifySmiteSharesTurn(Crownfall5e command) throws Exception
+ {
+  final List<String> bless=Arrays.asList("5E","CAST","1","Prayer_Bless");
+  for(final boolean smiteFirst:new boolean[]{false,true})
+  {
+   final FakeMob paladin=new FakeMob();
+   Crownfall5eCharacterData.save(paladin.mob,Crownfall5eCombat.CoreClass.PALADIN,Crownfall5eCombat.xpForLevel(2));
+   require(Crownfall5ePreparedSpells.prepare(paladin.mob,"PALADIN",2,"Prayer_Bless"),"prepare Paladin spell");
+   paladin.spell("Prayer_Bless",Ability.ACODE_PRAYER);
+   paladin.invokeSuccess=true;
+   Crownfall5eDivineSmite.ready(paladin.mob,1);
+   if(smiteFirst)
+   {
+    require(Crownfall5eDivineSmite.consumeOnHit(paladin.mob,null,true,false)==8,"readied Smite resolves on a hit");
+    command.execute(paladin.mob,bless,0);
+    require(paladin.invocations==0,"Smite blocks a later slotted spell");
+   }
+   else
+   {
+    command.execute(paladin.mob,bless,0);
+    require(paladin.invocations==1 && Crownfall5eDivineSmite.consumeOnHit(paladin.mob,null,true,false)==0,
+        "slotted spell blocks a later Smite");
+   }
+   require(paladin.slots("PALADIN",2)==1,"Smite and spell share exactly one slot expenditure");
+  }
+ }
+
+ private static void verifyPendingCast()
+ {
+  final FakeMob cleric=new FakeMob();
+  require(Crownfall5eSpellSlots.castWithSlot(cleric.mob,"CLERIC",1,1,()->{
+   require(!Thread.holdsLock(cleric.mob),"native invocation runs outside the MOB monitor");
+   require(Crownfall5eSpellSlots.castWithSlot(cleric.mob,"CLERIC",1,1,()->true)
+       ==Crownfall5eSpellSlots.CastResult.TURN_LIMIT,"a nested invocation cannot reserve a second cast");
+   require(!Crownfall5eSpellSlots.spend(cleric.mob,"CLERIC",1,1),"manual expenditure cannot take the pending slot");
+   return false;
+  })==Crownfall5eSpellSlots.CastResult.INVOKE_FAILED,"failed cast releases the reservation");
+  require(cleric.slots("CLERIC",1)==2,"failed reservation leaves both slots intact");
+  require(Crownfall5eSpellSlots.castWithSlot(cleric.mob,"CLERIC",1,1,()->true)
+      ==Crownfall5eSpellSlots.CastResult.CAST,"retry can spend a slot after a failed invocation");
  }
 
  private static void require(boolean result,String detail)
