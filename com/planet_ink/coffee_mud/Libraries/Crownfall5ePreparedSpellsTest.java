@@ -21,6 +21,7 @@ public class Crownfall5ePreparedSpellsTest
         check(!Crownfall5ePreparedSpells.canPrepare("DRUID",1,"Chant_Barkskin"),"Druid cannot prepare a second-level spell without slots");
         check(Crownfall5ePreparedSpells.canPrepare("DRUID",3,"Chant_Barkskin"),"Druid can prepare second-level Barkskin at level 3");
         check(!Crownfall5ePreparedSpells.canPrepare("RANGER",5,"Chant_Goodberry"),"Ranger uses known spells, not this prepared list");
+        check(Crownfall5ePreparedSpells.canPrepare("PALADIN",1,"Prayer_Bless"),"Paladin can prepare first-level Bless");
         final FakeMob fake=new FakeMob();
         check(Crownfall5ePreparedSpells.prepare(fake.mob,"CLERIC",1,8,"Prayer_Bless"),"prepare valid spell");
         check(Crownfall5ePreparedSpells.isPrepared(fake.mob,"Prayer_Bless"),"prepared tattoo is visible");

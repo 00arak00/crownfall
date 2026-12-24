@@ -1154,8 +1154,6 @@ public class Crownfall5e extends StdCommand
         if(r.characterClass==null) return;
         if(!Crownfall5eSpellcasting.isSpellcastingClass(r.characterClass.name()))
         { mob.tell("Your 5e class does not have spellcasting."); return; }
-        if((r.characterClass==Crownfall5eCombat.CoreClass.PALADIN || r.characterClass==Crownfall5eCombat.CoreClass.RANGER) && r.level<2)
-        { mob.tell("Paladins and Rangers gain 5e spellcasting at level 2."); return; }
         if(commands.size()<4)
         { mob.tell("Usage: 5E CAST <slot level|0 for cantrip> <ability ID> [target arguments]"); return; }
         final int slotLevel;

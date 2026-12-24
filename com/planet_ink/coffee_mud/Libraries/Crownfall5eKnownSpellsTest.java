@@ -16,7 +16,7 @@ public class Crownfall5eKnownSpellsTest
         check(Crownfall5eKnownSpells.leveledCapacity("BARD",20)==22,"Bard level 20 known spells");
         check(Crownfall5eKnownSpells.leveledCapacity("SORCERER",1)==2,"Sorcerer level 1 known spells");
         check(Crownfall5eKnownSpells.leveledCapacity("SORCERER",20)==15,"Sorcerer level 20 known spells");
-        check(Crownfall5eKnownSpells.leveledCapacity("RANGER",1)==0,"Ranger has no spells at level 1");
+        check(Crownfall5eKnownSpells.leveledCapacity("RANGER",1)==2,"Ranger starts with two spell selections");
         check(Crownfall5eKnownSpells.leveledCapacity("RANGER",2)==2,"Ranger learns spells at level 2");
         check(Crownfall5eKnownSpells.leveledCapacity("RANGER",7)==5,"Ranger gains fifth known spell at level 7");
         check(Crownfall5eKnownSpells.leveledCapacity("RANGER",20)==11,"Ranger level 20 known spells");
@@ -33,7 +33,7 @@ public class Crownfall5eKnownSpellsTest
         check(Crownfall5eKnownSpells.knows(f.mob,"spell_prestidigitation"),"cantrip tattoo lookup");
         check(Crownfall5eKnownSpells.canLearn(f.mob,"BARD",1,"Spell_FeatherFall"),"Bard can learn first-level spell");
         check(!Crownfall5eKnownSpells.canLearn(f.mob,"BARD",1,"Spell_Fireball"),"cannot learn spell above current slot level");
-        check(!Crownfall5eKnownSpells.canLearn(f.mob,"RANGER",1,"Chant_Goodberry"),"Ranger cannot learn before spellcasting level");
+        check(Crownfall5eKnownSpells.canLearn(f.mob,"RANGER",1,"Chant_Goodberry"),"Ranger can learn at level 1");
         check(Crownfall5eKnownSpells.canLearn(f.mob,"RANGER",2,"Chant_Goodberry"),"Ranger can learn at level 2");
         final FakeMob warlock=new FakeMob();
         check(Crownfall5eKnownSpells.canLearn(warlock.mob,"WARLOCK",1,"Spell_Prestidigitation"),"Warlock can learn a class cantrip");

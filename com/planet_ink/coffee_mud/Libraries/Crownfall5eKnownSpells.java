@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 
-/** Known-spell tracking for 2014 5e Bard, Sorcerer, Ranger, and Warlock. */
+/** Known-spell tracking for Bard, Sorcerer, Ranger, and Warlock. */
 public final class Crownfall5eKnownSpells
 {
     private static final String PREFIX="CROWNfall5E_KNOWN:";
@@ -21,7 +21,7 @@ public final class Crownfall5eKnownSpells
         if(c.equalsIgnoreCase("BARD")) return new int[]{4,5,6,7,8,9,10,11,12,14,15,15,16,16,16,17,17,18,18,22};
         if(c.equalsIgnoreCase("SORCERER")) return new int[]{2,3,4,5,6,7,8,9,10,11,12,12,13,13,14,14,15,15,15,15};
         if(c.equalsIgnoreCase("WARLOCK")) return new int[]{2,3,4,5,6,7,8,9,10,10,11,11,12,12,13,13,14,14,15,15};
-        if(c.equalsIgnoreCase("RANGER")) return new int[]{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+        if(c.equalsIgnoreCase("RANGER")) return new int[]{2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11};
         return new int[0];
     }
 
@@ -29,11 +29,6 @@ public final class Crownfall5eKnownSpells
     {
         if(!isKnownCaster(c)) return 0;
         final int l=Math.max(1,Math.min(20,level));
-        if(c.equalsIgnoreCase("RANGER"))
-        {
-            final int[] ranger={0,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11};
-            return ranger[l-1];
-        }
         return progression(c)[l-1];
     }
 

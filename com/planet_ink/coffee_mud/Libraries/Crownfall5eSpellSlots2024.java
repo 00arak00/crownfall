@@ -3,7 +3,7 @@ package com.planet_ink.coffee_mud.Libraries;
 import java.util.Arrays;
 import java.util.Locale;
 
-/** 2024 PHB single-class spell-slot policy. Pure rules layer; not wired into live casting yet. */
+/** 2024 PHB single-class spell-slot policy. Used by live spell-slot accounting. */
 public final class Crownfall5eSpellSlots2024
 {
     private Crownfall5eSpellSlots2024() {}
