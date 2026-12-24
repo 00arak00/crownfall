@@ -8,7 +8,7 @@ import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 /** Persistent prepared-spell selection for Cleric, Druid, Paladin, and Wizard. */
 public final class Crownfall5ePreparedSpells
 {
-    private static final String PREFIX="CROWNfall5E_PREPARED:";
+    static final String PREFIX="CROWNfall5E_PREPARED:";
     private Crownfall5ePreparedSpells() {}
 
     public static boolean isPreparedCaster(final String className)
@@ -25,10 +25,8 @@ public final class Crownfall5ePreparedSpells
 
     public static boolean canPrepare(final String className, final int level, final String abilityID)
     {
-        final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(abilityID);
-        if(spell==null || spell.level<1 || !spell.availableTo(className) || !isPreparedCaster(className)) return false;
-        final int[] slots=Crownfall5eSpellSlots.maximumSlots(className,level);
-        return spell.level<=slots.length && slots[spell.level-1]>0;
+        return isPreparedCaster(className)
+            && Crownfall5eSpellPreparation2024.canSelectLeveledSpell(className,level,Crownfall5eSpellCatalog.find(abilityID));
     }
 
     private static String canonicalID(final String abilityID)
@@ -56,19 +54,24 @@ public final class Crownfall5ePreparedSpells
                                   final String abilityID)
     {
         final String id=canonicalID(abilityID);
-        if(mob==null || id==null || !canPrepare(className,level,id) || isPrepared(mob,id)) return false;
-        if(className.equalsIgnoreCase("WIZARD") && !Crownfall5eWizardSpellbook.knows(mob,id)) return false;
-        if(count(mob)>=capacity(className,level)) return false;
-        mob.addTattoo(PREFIX+id);
-        return true;
+        if(mob==null || id==null || !canPrepare(className,level,id)) return false;
+        synchronized(mob)
+        {
+            if(isPrepared(mob,id) || count(mob)>=capacity(className,level)) return false;
+            if(className.equalsIgnoreCase("WIZARD") && !Crownfall5eWizardSpellbook.knows(mob,id)) return false;
+            mob.addTattoo(PREFIX+id);
+            return true;
+        }
     }
 
     public static boolean unprepare(final MOB mob, final String abilityID)
     {
         final String id=canonicalID(abilityID);
-        if(id==null || !isPrepared(mob,id)) return false;
-        mob.delTattoo(PREFIX+id);
-        return true;
+        if(mob==null || id==null) return false;
+        synchronized(mob)
+        {
+            return mob.delTattoo(PREFIX+id);
+        }
     }
 
     public static List<Crownfall5eSpellCatalog.Spell> prepared(final MOB mob)
@@ -89,9 +92,10 @@ public final class Crownfall5ePreparedSpells
         else for(final Crownfall5eSpellCatalog.Spell spell:list)
             b.append("  ").append(spell.name).append(" (level ").append(spell.level).append(") - ").append(spell.id).append('\n');
         if(className.equalsIgnoreCase("WIZARD"))
-            b.append("Only spells in your spellbook can be prepared.");
-        else
-            b.append("Prepared selections persist until you unprepare them.");
+            b.append("Only spells in your spellbook can be prepared.\n");
+        b.append("Use 5E REST LONG SWAP <old ID> <new ID> to replace preparations during a long rest.");
+        if(className.equalsIgnoreCase("WIZARD") && level>=5)
+            b.append("\nMemorize Spell allows one replacement with 5E REST SHORT SWAP <old ID> <new ID>.");
         return b.toString();
     }
 }

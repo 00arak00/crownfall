@@ -35,6 +35,7 @@ import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellCatalog;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5ePreparedSpells;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eRestSpellSwaps;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWizardSpellbook;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eKnownSpells;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMysticArcanum;
@@ -138,9 +139,9 @@ public class Crownfall5e extends StdCommand
                 + "  5E SPELLBOOK           Show your Wizard spellbook\n"
                 + "  5E LEARN <ability ID>  Record a DM-awarded known spell or Wizard spellbook entry\n"
                 + "  5E KNOWN               Show Bard/Sorcerer/Ranger/Warlock known spells\n"
-                + "  5E REPLACE <old ID> <new ID> Replace one known leveled spell when gaining a level\n"
-                + "  5E PREPARE <ability ID> Prepare a Cleric/Druid/Paladin/Wizard spell\n"
-                + "  5E UNPREPARE <ability ID> Remove a prepared spell\n"
+                + "  5E REPLACE <old ID> <new ID> Bard/Sorcerer/Warlock level-up replacement\n"
+                + "  5E PREPARE <ability ID> Fill an open Cleric/Druid/Paladin/Wizard preparation\n"
+                + "  5E UNPREPARE <ability ID> Remove a preparation when above your class limit\n"
                 + "  5E PREPARED           Show your prepared spells\n"
                 + "  5E SPEND <resource> [amount]  Spend a class resource\n"
                 + "  5E RAGE [OFF|EXTEND]  Activate, end, or maintain Barbarian Rage\n"
@@ -172,6 +173,8 @@ public class Crownfall5e extends StdCommand
                 + "  5E DEFLECT [OFF]     Monk level 3+: ready/cancel Deflect Missiles\n"
                 + "  5E EVASION           Show Rogue/Monk Evasion eligibility\n"
                 + "  5E REST SHORT|LONG    Restore resources (SysOp test command only)\n"
+                + "  5E REST LONG SWAP <old ID> <new ID> [more pairs]  Replace prepared spells during a long rest\n"
+                + "  5E REST SHORT SWAP <old ID> <new ID>  Memorize Spell (Wizard level 5+)\n"
                 + "Classes: Barbarian, Bard, Cleric, Druid, Fighter, Monk, Paladin, Ranger, Rogue, Sorcerer, Warlock, Wizard.");
             return false;
         }
@@ -892,13 +895,32 @@ public class Crownfall5e extends StdCommand
         if(r.characterClass==null) return;
         if(commands.size()<3)
         {
-            mob.tell("Usage: 5E REST SHORT or 5E REST LONG");
+            mob.tell("Usage: 5E REST <SHORT|LONG> [SWAP <old ID> <new ID> ...]");
             return;
         }
         final Crownfall5eFeatures.RestType type;
         if(commands.get(2).equalsIgnoreCase("SHORT")) type=Crownfall5eFeatures.RestType.SHORT;
         else if(commands.get(2).equalsIgnoreCase("LONG")) type=Crownfall5eFeatures.RestType.LONG;
         else { mob.tell("Choose SHORT or LONG."); return; }
+        int spellsSwapped=0;
+        if(commands.size()>3)
+        {
+            if(!commands.get(3).equalsIgnoreCase("SWAP"))
+            {
+                mob.tell("Usage: 5E REST <SHORT|LONG> [SWAP <old ID> <new ID> ...]");
+                return;
+            }
+            try
+            {
+                spellsSwapped=Crownfall5eRestSpellSwaps.apply(mob,r.characterClass.name(),r.level,type,
+                    commands.subList(4,commands.size()));
+            }
+            catch(final IllegalArgumentException | IllegalStateException e)
+            {
+                mob.tell("Rest canceled. "+e.getMessage());
+                return;
+            }
+        }
         if(r.characterClass==Crownfall5eCombat.CoreClass.MONK)
             Crownfall5eMonkFocus2024.rest(mob,type==Crownfall5eFeatures.RestType.LONG);
         else
@@ -930,6 +952,7 @@ public class Crownfall5e extends StdCommand
             Crownfall5eDivineIntervention.onLongRest(mob);
         }
         mob.tell("Crownfall 5e "+type.name().toLowerCase()+"-rest resource recovery applied. This test command does not advance in-game time or restore HP.");
+        if(spellsSwapped>0) mob.tell("Prepared spell replacements applied: "+spellsSwapped+".");
         if(sorcerousRestored>0) mob.tell("Sorcerous Restoration returns "+sorcerousRestored+" Sorcery Point(s).");
     }
 
@@ -1091,7 +1114,7 @@ public class Crownfall5e extends StdCommand
         { mob.tell("Your class does not use this known-spell command. Wizard spellbooks are handled separately."); return; }
         if(!Crownfall5eKnownSpells.learn(mob,c,r.level,id))
         { mob.tell("Cannot record that spell: check class access, available slot level, known-spell capacity, and duplicate status."); return; }
-        mob.tell(spell.name+" has been recorded as a known spell. This represents a DM-awarded spell; automatic level-up choices and spell replacement are not implemented.");
+        mob.tell(spell.name+" has been recorded as a known spell. Use 5E KNOWN to see your selections and replacement rules.");
     }
 
     private void showKnownSpells(final MOB mob)
@@ -1109,8 +1132,10 @@ public class Crownfall5e extends StdCommand
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
         final String className=r.characterClass.name();
+        if(r.characterClass==Crownfall5eCombat.CoreClass.RANGER)
+        { mob.tell("Rangers replace spells with 5E REST LONG SWAP <old ID> <new ID>."); return; }
         if(!Crownfall5eKnownSpells.isKnownCaster(className))
-        { mob.tell("Known-spell replacement is currently implemented for Bard, Sorcerer, Ranger, and Warlock."); return; }
+        { mob.tell("Level-up spell replacement is available to Bards, Sorcerers, and Warlocks."); return; }
         if(commands.size()<4)
         { mob.tell("Usage: 5E REPLACE <old ability ID> <new ability ID>. Use this when you gain a 5e level."); return; }
         final Crownfall5eSpellCatalog.Spell oldSpell=Crownfall5eSpellCatalog.find(commands.get(2));
@@ -1127,11 +1152,17 @@ public class Crownfall5e extends StdCommand
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
         if(commands.size()<3) { mob.tell("Usage: 5E UNPREPARE <ability ID>"); return; }
-        if(!Crownfall5ePreparedSpells.isPreparedCaster(r.characterClass.name()))
+        final String className=r.characterClass.name();
+        if(!Crownfall5ePreparedSpells.isPreparedCaster(className))
         { mob.tell("Prepared-spell selection is currently implemented for Cleric, Druid, Paladin, and Wizard."); return; }
-        if(!Crownfall5ePreparedSpells.unprepare(mob,commands.get(2)))
-            mob.tell("That spell is not currently prepared.");
-        else mob.tell("Prepared spell removed.");
+        synchronized(mob)
+        {
+            if(Crownfall5ePreparedSpells.count(mob)<=Crownfall5ePreparedSpells.capacity(className,r.level))
+                mob.tell("Use 5E REST LONG SWAP <old ID> <new ID> to change your prepared list.");
+            else if(!Crownfall5ePreparedSpells.unprepare(mob,commands.get(2)))
+                mob.tell("That spell is not currently prepared.");
+            else mob.tell("Excess prepared spell removed.");
+        }
     }
 
     private void showSpellStats(final MOB mob)

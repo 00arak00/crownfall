@@ -8,7 +8,7 @@ import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 /** Known-spell tracking for Bard, Sorcerer, Ranger, and Warlock. */
 public final class Crownfall5eKnownSpells
 {
-    private static final String PREFIX="CROWNfall5E_KNOWN:";
+    static final String PREFIX="CROWNfall5E_KNOWN:";
     private static final String CANTRIP_PREFIX="CROWNfall5E_KNOWN_CANTRIP:";
     private static final String REPLACED_LEVEL="CROWNfall5E_KNOWN_REPLACED_AT_LEVEL:";
     private Crownfall5eKnownSpells() {}
@@ -54,18 +54,20 @@ public final class Crownfall5eKnownSpells
         final Crownfall5eSpellCatalog.Spell s=Crownfall5eSpellCatalog.find(abilityID);
         if(mob==null || !isKnownCaster(c) || s==null || !s.availableTo(c) || knows(mob,abilityID)) return false;
         if(s.level==0) return cantripCapacity(c,level)>count(mob,true);
-        if(c.equalsIgnoreCase("WARLOCK"))
-            return s.level<=Crownfall5eSpellSlots.warlockPactSlotLevel(level) && leveledCapacity(c,level)>count(mob,false);
-        final int[] slots=Crownfall5eSpellSlots.maximumSlots(c,level);
-        return s.level<=slots.length && slots[s.level-1]>0 && leveledCapacity(c,level)>count(mob,false);
+        return Crownfall5eSpellPreparation2024.canSelectLeveledSpell(c,level,s)
+            && leveledCapacity(c,level)>count(mob,false);
     }
 
     public static boolean learn(final MOB mob, final String c, final int level, final String abilityID)
     {
-        if(!canLearn(mob,c,level,abilityID)) return false;
-        final Crownfall5eSpellCatalog.Spell s=Crownfall5eSpellCatalog.find(abilityID);
-        mob.addTattoo(tattooPrefix(s)+s.id);
-        return true;
+        if(mob==null) return false;
+        synchronized(mob)
+        {
+            if(!canLearn(mob,c,level,abilityID)) return false;
+            final Crownfall5eSpellCatalog.Spell s=Crownfall5eSpellCatalog.find(abilityID);
+            mob.addTattoo(tattooPrefix(s)+s.id);
+            return true;
+        }
     }
 
     /**
@@ -77,7 +79,7 @@ public final class Crownfall5eKnownSpells
     {
         final Crownfall5eSpellCatalog.Spell oldSpell=Crownfall5eSpellCatalog.find(oldAbilityID);
         final Crownfall5eSpellCatalog.Spell newSpell=Crownfall5eSpellCatalog.find(newAbilityID);
-        if(mob==null || !isKnownCaster(c) || level<2 || oldSpell==null || newSpell==null
+        if(mob==null || !isKnownCaster(c) || "RANGER".equalsIgnoreCase(c) || level<2 || oldSpell==null || newSpell==null
             || oldSpell.level==0 || newSpell.level==0 || !knows(mob,oldAbilityID)
             || knows(mob,newAbilityID) || !newSpell.availableTo(c)) return false;
         final com.planet_ink.coffee_mud.Common.interfaces.Tattoo previous=mob.findTattooStartsWith(REPLACED_LEVEL);
@@ -86,10 +88,7 @@ public final class Crownfall5eKnownSpells
             try { if(Integer.parseInt(previous.getTattooName().substring(REPLACED_LEVEL.length()))==level) return false; }
             catch(final Exception e) { /* malformed marker is treated as absent */ }
         }
-        if(c.equalsIgnoreCase("WARLOCK"))
-            return newSpell.level<=Crownfall5eSpellSlots.warlockPactSlotLevel(level);
-        final int[] slots=Crownfall5eSpellSlots.maximumSlots(c,level);
-        return newSpell.level<=slots.length && slots[newSpell.level-1]>0;
+        return Crownfall5eSpellPreparation2024.canSelectLeveledSpell(c,level,newSpell);
     }
 
     public static boolean replace(final MOB mob, final String c, final int level, final String oldAbilityID, final String newAbilityID)
@@ -119,7 +118,10 @@ public final class Crownfall5eKnownSpells
         if(list.isEmpty()) b.append("  None recorded. Use 5E LEARN <ability ID> when the DM awards a spell.\n");
         else for(final Crownfall5eSpellCatalog.Spell s:list) b.append("  ").append(s.name).append(" (level ").append(s.level).append(") - ").append(s.id).append('\n');
         if(c.equalsIgnoreCase("WARLOCK")) b.append("Warlock spells use Pact Magic: all leveled spells consume a slot of your current Pact Magic level, recovered on a short or long rest. ");
-        b.append("This tracks known-spell capacity; automatic level-up choices are not implemented; one manual replacement per level is supported for leveled spells. Subclass bonus spells and complete class spell lists are not implemented.");
+        if(c.equalsIgnoreCase("RANGER"))
+            b.append("Use 5E REST LONG SWAP <old ID> <new ID> to replace one leveled spell during a long rest.");
+        else
+            b.append("Use 5E REPLACE <old ID> <new ID> to replace one leveled spell when you gain a 5e level.");
         return b.toString();
     }
 }

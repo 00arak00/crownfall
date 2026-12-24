@@ -18,6 +18,16 @@ final class Crownfall5eSpellPreparation2024
 
     private Crownfall5eSpellPreparation2024() {}
 
+    static boolean canSelectLeveledSpell(final String className, final int level,
+                                        final Crownfall5eSpellCatalog.Spell spell)
+    {
+        if(spell==null || spell.level<1 || !spell.availableTo(className)) return false;
+        if("WARLOCK".equalsIgnoreCase(className))
+            return spell.level<=Crownfall5eSpellSlots.warlockPactSlotLevel(level);
+        final int[] slots=Crownfall5eSpellSlots.maximumSlots(className,level);
+        return spell.level<=slots.length && slots[spell.level-1]>0;
+    }
+
     static int leveledCapacity(final String className, final int level)
     {
         if(className==null || level<1 || level>20) return 0;

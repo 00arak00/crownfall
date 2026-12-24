@@ -112,6 +112,7 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eResourceLedger2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eResourceLedger2024Test.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eResources2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eResources2024Test.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eRestSpellSwaps.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eRogueAdvancedFeaturesTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eRogueFeatures.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eRogueFeaturesTest.java
