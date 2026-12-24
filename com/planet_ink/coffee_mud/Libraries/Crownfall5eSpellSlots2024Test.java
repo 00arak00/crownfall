@@ -12,7 +12,15 @@ public final class Crownfall5eSpellSlots2024Test
         check(Arrays.equals(Crownfall5eSpellSlots2024.maximumSlots("Paladin",1),new int[]{2}),"paladin level 1");
         check(Arrays.equals(Crownfall5eSpellSlots2024.maximumSlots("Ranger",1),new int[]{2}),"ranger level 1");
         check(Arrays.equals(Crownfall5eSpellSlots2024.maximumSlots("paladin",5),new int[]{4,2}),"paladin level 5");
-        check(Arrays.equals(Crownfall5eSpellSlots2024.maximumSlots("ranger",20),new int[]{4,3,3,3,1}),"ranger level 20");
+        for(final String name:new String[]{"paladin","ranger"})
+        {
+            check(Arrays.equals(Crownfall5eSpellSlots2024.maximumSlots(name,16),new int[]{4,3,3,2}),name+" level 16");
+            for(int level=17;level<=20;level++)
+            {
+                final int fifthSlots=level<19?1:2;
+                check(Arrays.equals(Crownfall5eSpellSlots2024.maximumSlots(name,level),new int[]{4,3,3,3,fifthSlots}),name+" level "+level);
+            }
+        }
         check(Arrays.equals(Crownfall5eSpellSlots2024.maximumSlots("wizard",1),new int[]{2}),"wizard level 1");
         check(Arrays.equals(Crownfall5eSpellSlots2024.maximumSlots("cleric",20),new int[]{4,3,3,3,3,2,2,1,1}),"cleric level 20");
         check(Crownfall5eSpellSlots2024.maximumSlots("warlock",10).length==0,"pact separate");

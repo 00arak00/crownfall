@@ -80,7 +80,7 @@ public class Crownfall5eSpellSlotsTest
   Crownfall5eCharacterData.save(paladin.mob,Crownfall5eCombat.CoreClass.PALADIN,0);
   paladin.spell("Prayer_Bless",Ability.ACODE_PRAYER);
   paladin.invokeSuccess=true;
-  require(Crownfall5ePreparedSpells.prepare(paladin.mob,"PALADIN",1,10,"Prayer_Bless"),"prepare Bless at level 1");
+  require(Crownfall5ePreparedSpells.prepare(paladin.mob,"PALADIN",1,"Prayer_Bless"),"prepare Bless at level 1");
   paladin.tattoos.add("CROWNFALL5E_SLOT:1:1");
   command.execute(paladin.mob,Arrays.asList("5E","CAST","1","Prayer_Bless"),0);
   require(paladin.invocations==1 && paladin.slots("PALADIN",1)==0,"Paladin casts using the existing saved balance");

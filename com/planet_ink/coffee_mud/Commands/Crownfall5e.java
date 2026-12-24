@@ -1036,9 +1036,9 @@ public class Crownfall5e extends StdCommand
     {
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
-        final int stat=Crownfall5eSpellcasting.abilityStat(r.characterClass.name());
-        if(stat<0) { mob.tell("Your 5e class does not use prepared-spell tracking."); return; }
-        mob.tell(Crownfall5ePreparedSpells.summary(mob,r.characterClass.name(),r.level,mob.charStats().getStat(stat)));
+        if(!Crownfall5eSpellcasting.isSpellcastingClass(r.characterClass.name()))
+        { mob.tell("Your 5e class does not use spell selection."); return; }
+        mob.tell(Crownfall5ePreparedSpells.summary(mob,r.characterClass.name(),r.level));
     }
 
     private void prepareSpell(final MOB mob, final List<String> commands)
@@ -1053,12 +1053,11 @@ public class Crownfall5e extends StdCommand
         final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(abilityID);
         if(spell==null) { mob.tell("That spell is not in the mapped Crownfall 5e catalog."); return; }
         if(!spell.availableTo(className)) { mob.tell("Your class cannot prepare "+spell.name+"."); return; }
-        final int stat=Crownfall5eSpellcasting.abilityStat(className);
         if(!Crownfall5ePreparedSpells.canPrepare(className,r.level,abilityID))
         { mob.tell("You do not yet have spell slots of that level, or that spell is not eligible for your class."); return; }
         if(className.equalsIgnoreCase("WIZARD") && !Crownfall5eWizardSpellbook.knows(mob,abilityID))
         { mob.tell("That spell is not in your spellbook. Use 5E LEARN only when the DM awards you a spell."); return; }
-        if(!Crownfall5ePreparedSpells.prepare(mob,className,r.level,mob.charStats().getStat(stat),abilityID))
+        if(!Crownfall5ePreparedSpells.prepare(mob,className,r.level,abilityID))
         { mob.tell("You already prepared that spell, or your prepared-spell capacity is full. Use 5E PREPARED to check your list."); return; }
         mob.tell(spell.name+" is now prepared. You must also know its mapped CoffeeMud ability to cast it through the current bridge.");
     }

@@ -3,10 +3,9 @@ package com.planet_ink.coffee_mud.Libraries;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 
-/** Persistent prepared-spell selection for the 2014 5e Cleric, Druid, Paladin, and Wizard. */
+/** Persistent prepared-spell selection for Cleric, Druid, Paladin, and Wizard. */
 public final class Crownfall5ePreparedSpells
 {
     private static final String PREFIX="CROWNfall5E_PREPARED:";
@@ -19,13 +18,9 @@ public final class Crownfall5ePreparedSpells
         return c.equals("CLERIC")||c.equals("DRUID")||c.equals("PALADIN")||c.equals("WIZARD");
     }
 
-    /** Cleric/Druid/Wizard: level + casting modifier; Paladin: floor(level/2) + modifier; minimum one. */
-    public static int capacity(final String className, final int level, final int abilityScore)
+    public static int capacity(final String className, final int level)
     {
-        if(!isPreparedCaster(className)) return 0;
-        final int l=Math.max(1,Math.min(20,level));
-        final int classLevels=className.equalsIgnoreCase("PALADIN") ? l/2 : l;
-        return Math.max(1,classLevels+Crownfall5eSpellcasting.abilityModifier(abilityScore));
+        return isPreparedCaster(className) ? Crownfall5eSpellPreparation2024.leveledCapacity(className,level) : 0;
     }
 
     public static boolean canPrepare(final String className, final int level, final String abilityID)
@@ -58,12 +53,12 @@ public final class Crownfall5ePreparedSpells
     }
 
     public static boolean prepare(final MOB mob, final String className, final int level,
-                                  final int abilityScore, final String abilityID)
+                                  final String abilityID)
     {
         final String id=canonicalID(abilityID);
         if(mob==null || id==null || !canPrepare(className,level,id) || isPrepared(mob,id)) return false;
         if(className.equalsIgnoreCase("WIZARD") && !Crownfall5eWizardSpellbook.knows(mob,id)) return false;
-        if(count(mob)>=capacity(className,level,abilityScore)) return false;
+        if(count(mob)>=capacity(className,level)) return false;
         mob.addTattoo(PREFIX+id);
         return true;
     }
@@ -85,26 +80,18 @@ public final class Crownfall5ePreparedSpells
         return Collections.unmodifiableList(result);
     }
 
-    private static String wizardPreparedLines(final MOB mob)
+    public static String summary(final MOB mob, final String className, final int level)
     {
-        final StringBuilder b=new StringBuilder();
+        if(!isPreparedCaster(className)) return "Use 5E KNOWN to view Bard, Sorcerer, Ranger, and Warlock spell selections.";
         final List<Crownfall5eSpellCatalog.Spell> list=prepared(mob);
-        if(list.isEmpty()) b.append("  None prepared.\n");
-        else for(final Crownfall5eSpellCatalog.Spell spell:list)
-            b.append("  ").append(spell.name).append(" (level ").append(spell.level).append(") - ").append(spell.id).append('\n');
-        return b.toString();
-    }
-
-    public static String summary(final MOB mob, final String className, final int level, final int abilityScore)
-    {
-        if(!isPreparedCaster(className)) return "Your class uses known spells; prepared-spell tracking is not enabled for it yet.";
-        if(className.equalsIgnoreCase("WIZARD")) return "Prepared spells ("+count(mob)+"/"+capacity(className,level,abilityScore)+"):\n"+wizardPreparedLines(mob)+"Wizard preparation capacity is level + Intelligence modifier. Only spells in your spellbook can be prepared.";
-        final StringBuilder b=new StringBuilder("Prepared spells ("+count(mob)+"/"+capacity(className,level,abilityScore)+"):\n");
-        final List<Crownfall5eSpellCatalog.Spell> list=prepared(mob);
+        final StringBuilder b=new StringBuilder("Prepared spells ("+list.size()+"/"+capacity(className,level)+"):\n");
         if(list.isEmpty()) b.append("  None prepared. Use 5E PREPARE <ability ID>.\n");
         else for(final Crownfall5eSpellCatalog.Spell spell:list)
             b.append("  ").append(spell.name).append(" (level ").append(spell.level).append(") - ").append(spell.id).append('\n');
-        b.append("Prepared selections persist until you unprepare them; this is not a full spellbook or ritual system.");
+        if(className.equalsIgnoreCase("WIZARD"))
+            b.append("Only spells in your spellbook can be prepared.");
+        else
+            b.append("Prepared selections persist until you unprepare them.");
         return b.toString();
     }
 }

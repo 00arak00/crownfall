@@ -23,9 +23,17 @@ public class Crownfall5eWizardSpellbookTest
         check(Crownfall5eWizardSpellbook.knows(f.mob,"spell_magicmissile"),"book lookup is case-insensitive");
         check(!Crownfall5eWizardSpellbook.learn(f.mob,1,"Spell_MagicMissile"),"duplicate learning rejected");
         check(Crownfall5ePreparedSpells.isPreparedCaster("WIZARD"),"Wizard uses prepared spells");
-        check(Crownfall5ePreparedSpells.prepare(f.mob,"WIZARD",1,16,"Spell_MagicMissile"),"Wizard prepares a book spell");
-        check(!Crownfall5ePreparedSpells.prepare(f.mob,"WIZARD",1,16,"Spell_Shield"),"Wizard cannot prepare a spell absent from book");
-        check(Crownfall5ePreparedSpells.capacity("WIZARD",1,16)==4,"Wizard preparation capacity is level plus Intelligence modifier");
+        check(Crownfall5ePreparedSpells.prepare(f.mob,"WIZARD",1,"Spell_MagicMissile"),"Wizard prepares a book spell");
+        check(!Crownfall5ePreparedSpells.prepare(f.mob,"WIZARD",1,"Spell_Shield"),"Wizard cannot prepare a spell absent from book");
+        for(final String id:new String[]{"Spell_Shield","Spell_BurningHands","Spell_FeatherFall"})
+        {
+            check(Crownfall5eWizardSpellbook.learn(f.mob,1,id),"record "+id+" in spellbook");
+            check(Crownfall5ePreparedSpells.prepare(f.mob,"WIZARD",1,id),"prepare "+id+" from spellbook");
+        }
+        check(Crownfall5eWizardSpellbook.learn(f.mob,1,"Spell_Sleep"),"record a fifth spellbook entry");
+        check(!Crownfall5ePreparedSpells.prepare(f.mob,"WIZARD",1,"Spell_Sleep"),"four prepared spells exhaust level 1 capacity");
+        check(Crownfall5ePreparedSpells.unprepare(f.mob,"Spell_Shield"),"unprepare to free a selection");
+        check(Crownfall5ePreparedSpells.prepare(f.mob,"WIZARD",1,"Spell_Sleep"),"prepare another spell after freeing a selection");
         System.out.println("PASS: Wizard spellbook learning, class/level gates, persistence, and preparation integration.");
     }
     private static void check(final boolean ok, final String label) { if(!ok) throw new RuntimeException("FAIL: "+label); }

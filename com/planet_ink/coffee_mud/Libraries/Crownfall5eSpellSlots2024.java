@@ -18,7 +18,7 @@ public final class Crownfall5eSpellSlots2024
     private static final int[][] HALF = {
         {}, {2}, {2}, {3}, {3}, {4,2}, {4,2}, {4,3}, {4,3}, {4,3,2},
         {4,3,2}, {4,3,3}, {4,3,3}, {4,3,3,1}, {4,3,3,1}, {4,3,3,2},
-        {4,3,3,2}, {4,3,3,3}, {4,3,3,3}, {4,3,3,3,1}, {4,3,3,3,1}
+        {4,3,3,2}, {4,3,3,3,1}, {4,3,3,3,1}, {4,3,3,3,2}, {4,3,3,3,2}
     };
     private static String normalized(final String className)
     { return className==null ? "" : className.trim().toUpperCase(Locale.ROOT); }

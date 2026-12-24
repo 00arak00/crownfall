@@ -15,11 +15,14 @@ public class Crownfall5eKnownSpellsTest
         check(Crownfall5eKnownSpells.leveledCapacity("BARD",1)==4,"Bard level 1 known spells");
         check(Crownfall5eKnownSpells.leveledCapacity("BARD",20)==22,"Bard level 20 known spells");
         check(Crownfall5eKnownSpells.leveledCapacity("SORCERER",1)==2,"Sorcerer level 1 known spells");
-        check(Crownfall5eKnownSpells.leveledCapacity("SORCERER",20)==15,"Sorcerer level 20 known spells");
+        check(Crownfall5eKnownSpells.leveledCapacity("SORCERER",20)==22,"Sorcerer level 20 known spells");
         check(Crownfall5eKnownSpells.leveledCapacity("RANGER",1)==2,"Ranger starts with two spell selections");
-        check(Crownfall5eKnownSpells.leveledCapacity("RANGER",2)==2,"Ranger learns spells at level 2");
-        check(Crownfall5eKnownSpells.leveledCapacity("RANGER",7)==5,"Ranger gains fifth known spell at level 7");
-        check(Crownfall5eKnownSpells.leveledCapacity("RANGER",20)==11,"Ranger level 20 known spells");
+        check(Crownfall5eKnownSpells.leveledCapacity("RANGER",2)==3,"Ranger learns a third spell at level 2");
+        check(Crownfall5eKnownSpells.leveledCapacity("RANGER",7)==7,"Ranger level 7 spell selections");
+        check(Crownfall5eKnownSpells.leveledCapacity("RANGER",20)==15,"Ranger level 20 known spells");
+        check(Crownfall5eKnownSpells.leveledCapacity("BARD",5)==9,"Bard level 5 spell selections");
+        check(Crownfall5eKnownSpells.leveledCapacity("SORCERER",2)==4,"Sorcerer level 2 spell selections");
+        check(Crownfall5eKnownSpells.cantripCapacity("BARD",10)==4,"Bard gains fourth cantrip at level 10");
         check(Crownfall5eKnownSpells.cantripCapacity("SORCERER",1)==4,"Sorcerer cantrip progression");
         check(Crownfall5eKnownSpells.cantripCapacity("SORCERER",10)==6,"Sorcerer level 10 cantrip progression");
         check(Crownfall5eKnownSpells.cantripCapacity("BARD",4)==3,"Bard level 4 cantrip progression");
@@ -35,6 +38,11 @@ public class Crownfall5eKnownSpellsTest
         check(!Crownfall5eKnownSpells.canLearn(f.mob,"BARD",1,"Spell_Fireball"),"cannot learn spell above current slot level");
         check(Crownfall5eKnownSpells.canLearn(f.mob,"RANGER",1,"Chant_Goodberry"),"Ranger can learn at level 1");
         check(Crownfall5eKnownSpells.canLearn(f.mob,"RANGER",2,"Chant_Goodberry"),"Ranger can learn at level 2");
+        final FakeMob sorcerer=new FakeMob();
+        for(final String id:new String[]{"Spell_MagicMissile","Spell_Shield","Spell_BurningHands","Spell_FeatherFall"})
+            check(Crownfall5eKnownSpells.learn(sorcerer.mob,"SORCERER",2,id),"Sorcerer learns "+id+" at level 2");
+        check(!Crownfall5eKnownSpells.canLearn(sorcerer.mob,"SORCERER",2,"Spell_DetectMagic"),"fifth spell exceeds level 2 limit");
+        check(Crownfall5eKnownSpells.canLearn(sorcerer.mob,"SORCERER",3,"Spell_DetectMagic"),"level 3 unlocks more selections");
         final FakeMob warlock=new FakeMob();
         check(Crownfall5eKnownSpells.canLearn(warlock.mob,"WARLOCK",1,"Spell_Prestidigitation"),"Warlock can learn a class cantrip");
         check(Crownfall5eKnownSpells.learn(warlock.mob,"WARLOCK",1,"Spell_Prestidigitation"),"Warlock learns a cantrip");

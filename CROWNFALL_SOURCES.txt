@@ -120,6 +120,7 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eSorcerousRestoration.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eSorcerousRestorationTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eSpellCatalog.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eSpellCatalogTest.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eSpellPreparation2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eSpellSlots.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eSpellSlots2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eSpellSlots2024Test.java

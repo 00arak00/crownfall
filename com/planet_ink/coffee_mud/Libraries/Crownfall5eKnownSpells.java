@@ -16,27 +16,16 @@ public final class Crownfall5eKnownSpells
     public static boolean isKnownCaster(final String c)
     { return c!=null && (c.equalsIgnoreCase("BARD")||c.equalsIgnoreCase("SORCERER")||c.equalsIgnoreCase("RANGER")||c.equalsIgnoreCase("WARLOCK")); }
 
-    private static int[] progression(final String c)
-    {
-        if(c.equalsIgnoreCase("BARD")) return new int[]{4,5,6,7,8,9,10,11,12,14,15,15,16,16,16,17,17,18,18,22};
-        if(c.equalsIgnoreCase("SORCERER")) return new int[]{2,3,4,5,6,7,8,9,10,11,12,12,13,13,14,14,15,15,15,15};
-        if(c.equalsIgnoreCase("WARLOCK")) return new int[]{2,3,4,5,6,7,8,9,10,10,11,11,12,12,13,13,14,14,15,15};
-        if(c.equalsIgnoreCase("RANGER")) return new int[]{2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11};
-        return new int[0];
-    }
-
     public static int leveledCapacity(final String c, final int level)
     {
-        if(!isKnownCaster(c)) return 0;
-        final int l=Math.max(1,Math.min(20,level));
-        return progression(c)[l-1];
+        return isKnownCaster(c) ? Crownfall5eSpellPreparation2024.leveledCapacity(c,level) : 0;
     }
 
     public static int cantripCapacity(final String c, final int level)
     {
         if(c==null) return 0;
         final int l=Math.max(1,Math.min(20,level));
-        if(c.equalsIgnoreCase("BARD")) return l>=4?3:2;
+        if(c.equalsIgnoreCase("BARD")) return l>=10?4:(l>=4?3:2);
         if(c.equalsIgnoreCase("SORCERER")) return l>=10?6:(l>=4?5:4);
         if(c.equalsIgnoreCase("WARLOCK")) return l>=10?4:(l>=4?3:2);
         return 0;
