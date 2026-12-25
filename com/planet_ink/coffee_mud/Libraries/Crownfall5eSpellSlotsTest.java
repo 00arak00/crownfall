@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
 import com.planet_ink.coffee_mud.Commands.Crownfall5e;
 import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
@@ -143,20 +144,21 @@ public class Crownfall5eSpellSlotsTest
   require(!Crownfall5eConcentration.isCastingRitual(wizard.mob),"cancel removes the timed cast");
 
   final long start=System.nanoTime();
+  final long deadline=start+TimeUnit.SECONDS.toNanos(60);
   Crownfall5eConcentration.startRitual(wizard.mob,detect.id,Collections.emptyList(),start);
-  Crownfall5eConcentration.tick(wizard.mob,start+Crownfall5eConcentration.RITUAL_NANOS-1);
+  Crownfall5eConcentration.tick(wizard.mob,deadline-1);
   require(wizard.invocations==0,"ritual cannot resolve early");
   Crownfall5eConcentration.onDamage(wizard.mob,20);
   require(Crownfall5eConcentration.isCastingRitual(wizard.mob),"successful concentration save preserves cast time");
-  Crownfall5eConcentration.tick(wizard.mob,start+Crownfall5eConcentration.RITUAL_NANOS);
-  Crownfall5eConcentration.tick(wizard.mob,start+Crownfall5eConcentration.RITUAL_NANOS+1);
+  Crownfall5eConcentration.tick(wizard.mob,deadline);
+  Crownfall5eConcentration.tick(wizard.mob,deadline+1);
   require(wizard.invocations==1 && wizard.slots("WIZARD",1)==2,"ritual resolves once at deadline without a spell slot");
   require(Crownfall5eConcentration.status(wizard.mob).contains("concentrating on Detect Magic"),
       "completed ritual maintains the actual native effect");
   Crownfall5eConcentration.startRitual(wizard.mob,detect.id,Collections.emptyList(),start);
   require(wizard.effects.isEmpty(),"beginning the ritual ends the old concentration effect");
   Crownfall5eConcentration.onDamage(wizard.mob,22);
-  Crownfall5eConcentration.tick(wizard.mob,start+Crownfall5eConcentration.RITUAL_NANOS);
+  Crownfall5eConcentration.tick(wizard.mob,deadline);
   require(wizard.invocations==1 && !Crownfall5eConcentration.isCastingRitual(wizard.mob),
       "failed concentration save cancels the ritual before casting");
 
@@ -169,7 +171,7 @@ public class Crownfall5eSpellSlotsTest
   cleric.spell(detect.id,Ability.ACODE_SPELL);
   Crownfall5eConcentration.startRitual(cleric.mob,detect.id,Collections.emptyList(),start);
   cleric.room=null;
-  Crownfall5eConcentration.tick(cleric.mob,start+Crownfall5eConcentration.RITUAL_NANOS);
+  Crownfall5eConcentration.tick(cleric.mob,deadline);
   require(cleric.invocations==0 && !Crownfall5eConcentration.isCastingRitual(cleric.mob),"leaving interrupts the ritual");
 
   final FakeMob warlock=new FakeMob();
@@ -181,7 +183,7 @@ public class Crownfall5eSpellSlotsTest
   Crownfall5eConcentration.startRitual(warlock.mob,detect.id,Collections.emptyList(),start);
   command.execute(warlock.mob,Arrays.asList("5E","CAST","1",detect.id),0);
   require(warlock.invocations==0,"normal casting cannot run alongside a ritual");
-  Crownfall5eConcentration.tick(warlock.mob,start+Crownfall5eConcentration.RITUAL_NANOS);
+  Crownfall5eConcentration.tick(warlock.mob,deadline);
   require(warlock.invocations==1 && Crownfall5eSpellSlots.currentPactSlots(warlock.mob,"WARLOCK",1)==1,
       "a prepared Warlock ritual does not spend Pact Magic");
  }

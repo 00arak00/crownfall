@@ -23,7 +23,7 @@ public final class Crownfall5eConcentration
 {
     private static final Map<MOB,Cast> ACTIVE=Collections.synchronizedMap(new WeakHashMap<MOB,Cast>());
     private static final ThreadLocal<Cast> INVOKING=new ThreadLocal<Cast>();
-    static final long RITUAL_NANOS=TimeUnit.MINUTES.toNanos(10);
+    private static final long RITUAL_NANOS=TimeUnit.MINUTES.toNanos(1);
 
     private static final class Cast
     {
@@ -235,7 +235,7 @@ public final class Crownfall5eConcentration
             ACTIVE.put(caster,new Cast(caster,spell,new ArrayList<String>(args),now));
         }
         endEffects(previous);
-        return "You began casting "+spell.name+" as a ritual. Remain here and concentrate for ten minutes.";
+        return "You began casting "+spell.name+" as a ritual. Remain here and concentrate for one minute.";
     }
 
     public static void tick(final MOB caster)
