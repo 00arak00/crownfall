@@ -18,6 +18,7 @@ import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.Common.interfaces.PhyStats;
 import com.planet_ink.coffee_mud.Libraries.interfaces.DiceLibrary;
 import com.planet_ink.coffee_mud.Libraries.interfaces.LanguageLibrary;
+import com.planet_ink.coffee_mud.Locales.interfaces.Room;
 import com.planet_ink.coffee_mud.core.CMLib;
 import com.planet_ink.coffee_mud.core.CMProps;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
@@ -117,6 +118,72 @@ public class Crownfall5eSpellSlotsTest
   verifySmiteSharesTurn(command);
   verifyPendingCast();
   verifyConcentration(command);
+  verifyRitualCasting(command);
+ }
+
+ private static void verifyRitualCasting(Crownfall5e command) throws Exception
+ {
+  final Crownfall5eSpellCatalog.Spell detect=Crownfall5eSpellCatalog.find("Spell_DetectMagic");
+  final Room room=(Room)Proxy.newProxyInstance(Room.class.getClassLoader(),new Class<?>[]{Room.class},
+      (self,method,args)->null);
+  final FakeMob wizard=new FakeMob();
+  wizard.room=room;
+  wizard.invokeSuccess=true;
+  wizard.spell(detect.id,Ability.ACODE_SPELL,()->wizard.attach(detect.id,wizard.mob));
+  Crownfall5eCharacterData.save(wizard.mob,Crownfall5eCombat.CoreClass.WIZARD,0);
+  require(!Crownfall5eConcentration.canCastRitual(wizard.mob,detect),"native ability alone does not grant a wizard ritual");
+  require(Crownfall5eWizardSpellbook.learn(wizard.mob,1,detect.id),"record Wizard ritual in book");
+  require(Crownfall5eConcentration.canCastRitual(wizard.mob,detect)
+      && !Crownfall5ePreparedSpells.isPrepared(wizard.mob,detect.id),"Ritual Adept can use an unprepared book spell");
+  require(!Crownfall5eConcentration.canCastRitual(wizard.mob,Crownfall5eSpellCatalog.find("Spell_Shield")),
+      "Ritual Adept does not grant a ritual tag");
+  command.execute(wizard.mob,Arrays.asList("5E","RITUAL",detect.id),0);
+  require(Crownfall5eConcentration.isCastingRitual(wizard.mob),"the ritual command starts a timed cast");
+  command.execute(wizard.mob,Arrays.asList("5E","RITUAL","CANCEL"),0);
+  require(!Crownfall5eConcentration.isCastingRitual(wizard.mob),"cancel removes the timed cast");
+
+  final long start=System.nanoTime();
+  Crownfall5eConcentration.startRitual(wizard.mob,detect.id,Collections.emptyList(),start);
+  Crownfall5eConcentration.tick(wizard.mob,start+Crownfall5eConcentration.RITUAL_NANOS-1);
+  require(wizard.invocations==0,"ritual cannot resolve early");
+  Crownfall5eConcentration.onDamage(wizard.mob,20);
+  require(Crownfall5eConcentration.isCastingRitual(wizard.mob),"successful concentration save preserves cast time");
+  Crownfall5eConcentration.tick(wizard.mob,start+Crownfall5eConcentration.RITUAL_NANOS);
+  Crownfall5eConcentration.tick(wizard.mob,start+Crownfall5eConcentration.RITUAL_NANOS+1);
+  require(wizard.invocations==1 && wizard.slots("WIZARD",1)==2,"ritual resolves once at deadline without a spell slot");
+  require(Crownfall5eConcentration.status(wizard.mob).contains("concentrating on Detect Magic"),
+      "completed ritual maintains the actual native effect");
+  Crownfall5eConcentration.startRitual(wizard.mob,detect.id,Collections.emptyList(),start);
+  require(wizard.effects.isEmpty(),"beginning the ritual ends the old concentration effect");
+  Crownfall5eConcentration.onDamage(wizard.mob,22);
+  Crownfall5eConcentration.tick(wizard.mob,start+Crownfall5eConcentration.RITUAL_NANOS);
+  require(wizard.invocations==1 && !Crownfall5eConcentration.isCastingRitual(wizard.mob),
+      "failed concentration save cancels the ritual before casting");
+
+  final FakeMob cleric=new FakeMob();
+  cleric.room=room;
+  Crownfall5eCharacterData.save(cleric.mob,Crownfall5eCombat.CoreClass.CLERIC,0);
+  require(!Crownfall5eConcentration.canCastRitual(cleric.mob,detect),"Cleric needs a prepared spell");
+  require(Crownfall5ePreparedSpells.prepare(cleric.mob,"CLERIC",1,detect.id),"Cleric prepares Detect Magic");
+  require(Crownfall5eConcentration.canCastRitual(cleric.mob,detect),"Cleric can ritual cast a prepared spell");
+  cleric.spell(detect.id,Ability.ACODE_SPELL);
+  Crownfall5eConcentration.startRitual(cleric.mob,detect.id,Collections.emptyList(),start);
+  cleric.room=null;
+  Crownfall5eConcentration.tick(cleric.mob,start+Crownfall5eConcentration.RITUAL_NANOS);
+  require(cleric.invocations==0 && !Crownfall5eConcentration.isCastingRitual(cleric.mob),"leaving interrupts the ritual");
+
+  final FakeMob warlock=new FakeMob();
+  warlock.room=room;
+  warlock.invokeSuccess=true;
+  Crownfall5eCharacterData.save(warlock.mob,Crownfall5eCombat.CoreClass.WARLOCK,0);
+  require(Crownfall5eKnownSpells.learn(warlock.mob,"WARLOCK",1,detect.id),"Warlock records a prepared ritual");
+  warlock.spell(detect.id,Ability.ACODE_SPELL);
+  Crownfall5eConcentration.startRitual(warlock.mob,detect.id,Collections.emptyList(),start);
+  command.execute(warlock.mob,Arrays.asList("5E","CAST","1",detect.id),0);
+  require(warlock.invocations==0,"normal casting cannot run alongside a ritual");
+  Crownfall5eConcentration.tick(warlock.mob,start+Crownfall5eConcentration.RITUAL_NANOS);
+  require(warlock.invocations==1 && Crownfall5eSpellSlots.currentPactSlots(warlock.mob,"WARLOCK",1)==1,
+      "a prepared Warlock ritual does not spend Pact Magic");
  }
 
  private static void verifyConcentration(Crownfall5e command) throws Exception
@@ -250,6 +317,7 @@ public class Crownfall5eSpellSlotsTest
   final List<Ability> abilities=new ArrayList<Ability>();
   final Map<String,Ability> effects=new HashMap<String,Ability>();
   final PhyStats stats=new DefaultPhyStats();
+  Room room;
   boolean invokeSuccess;
   int invocations;
 
@@ -301,6 +369,8 @@ public class Crownfall5eSpellSlotsTest
    if(n.equals("charStats")) return Proxy.newProxyInstance(CharStats.class.getClassLoader(),
        new Class<?>[]{CharStats.class},(self,m,a)->10);
    if(n.equals("fetchEffect")) return effects.get(args[0]);
+   if(n.equals("location")) return room;
+   if(n.equals("getGroupMembers")) return args[0];
    if(n.equals("allAbilities")) return Collections.enumeration(abilities);
    if(n.equals("tattoos")){
     final List<Tattoo> tags=new ArrayList<Tattoo>();

@@ -135,6 +135,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E ARCANUM [LEARN <6-9> <ability ID>|CAST <6-9> [target]|LIST]  Warlock Mystic Arcanum\n"
                 + "  5E CAST <slot> <ability ID> [target]  Cast a mapped spell. One slotted cast per turn window.\n"
                 + "  5E CONCENTRATION [END]  Show or voluntarily end your concentration\n"
+                + "  5E RITUAL <ability ID|STATUS|CANCEL>  Cast a ritual without a spell slot\n"
                 + "  5E SPELL STATS        Show your 5e spell save DC and spell attack bonus\n"
                 + "  5E SAVE <STR|DEX|CON|INT|WIS|CHA> <DC> [ADV|DIS] [INDOMITABLE|SURVIVOR] [DAMAGE <amount>] Roll a save; resolve rerolls/Evasion\n"
                 + "  5E CHECK <STR|DEX|CON|INT|WIS|CHA> <DC> [PROF] [EXPERTISE] [ADV|DIS] [STROKE|TACTICAL] Roll a 5e ability check; Reliable Talent at Rogue 11\n"
@@ -338,6 +339,19 @@ public class Crownfall5e extends StdCommand
             else if(commands.size()==3 && commands.get(2).equalsIgnoreCase("END"))
                 mob.tell(Crownfall5eConcentration.end(mob) ? "You ended your concentration." : "You are not concentrating.");
             else mob.tell("Usage: 5E CONCENTRATION [END]");
+            return false;
+        }
+        if(sub.equals("RITUAL"))
+        {
+            if(commands.size()==2 || (commands.size()==3 && commands.get(2).equalsIgnoreCase("STATUS")))
+                mob.tell(Crownfall5eConcentration.status(mob));
+            else if(commands.size()==3 && commands.get(2).equalsIgnoreCase("CANCEL"))
+            {
+                if(Crownfall5eConcentration.isCastingRitual(mob)) Crownfall5eConcentration.interruptRitual(mob);
+                else mob.tell("You have no ritual in progress.");
+            }
+            else
+                mob.tell(Crownfall5eConcentration.startRitual(mob,commands.get(2),commands.subList(3,commands.size())));
             return false;
         }
         if(sub.equals("SPELL"))
@@ -902,6 +916,8 @@ public class Crownfall5e extends StdCommand
             mob.tell("Rest recovery is a SysOp-only test command until timed in-world rest rules are implemented.");
             return;
         }
+        if(Crownfall5eConcentration.isCastingRitual(mob))
+        { mob.tell("Finish or cancel your ritual before resting."); return; }
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
         if(commands.size()<3)
@@ -1000,6 +1016,8 @@ public class Crownfall5e extends StdCommand
         }
         if(action.equals("CAST"))
         {
+            if(Crownfall5eConcentration.isCastingRitual(mob))
+            { mob.tell("Finish or cancel your ritual before casting another spell."); return; }
             if(commands.size()<4)
             { mob.tell("Usage: 5E ARCANUM CAST <6-9> [target arguments]"); return; }
             final int arcanumLevel;
@@ -1191,6 +1209,8 @@ public class Crownfall5e extends StdCommand
 
     private void castSpell(final MOB mob, final List<String> commands)
     {
+        if(Crownfall5eConcentration.isCastingRitual(mob))
+        { mob.tell("Finish or cancel your ritual before casting another spell."); return; }
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
         if(!Crownfall5eSpellcasting.isSpellcastingClass(r.characterClass.name()))

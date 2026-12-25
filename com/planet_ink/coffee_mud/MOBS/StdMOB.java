@@ -2439,6 +2439,12 @@ public class StdMOB implements MOB
 	@Override
 	public boolean okMessage(final Environmental myHost, final CMMsg msg)
 	{
+		if(msg.amISource(this) && msg.sourceMinor()==CMMsg.TYP_CAST_SPELL
+		&& Crownfall5eConcentration.isCastingRitual(this))
+		{
+			tell("Finish or cancel your ritual before casting another spell.");
+			return false;
+		}
 		final Deity deity = charStats().getMyDeity();
 		if((deity != null) && (deity != this) && (!deity.okMessage(this, msg)))
 			return false;
@@ -3392,6 +3398,8 @@ public class StdMOB implements MOB
 	@Override
 	public void executeMsg(final Environmental myHost, final CMMsg msg)
 	{
+		if(msg.amISource(this) && msg.sourceMinor()==CMMsg.TYP_LEAVE)
+			Crownfall5eConcentration.interruptRitual(this);
 		final Deity deity = charStats().getMyDeity();
 		if((deity != null) && (deity != this))
 			deity.executeMsg(this, msg);
@@ -3992,7 +4000,7 @@ public class StdMOB implements MOB
 		tickStatus = Tickable.STATUS_START;
 		if(tickID == Tickable.TICKID_MOB)
 		{
-			Crownfall5eConcentration.refresh(this);
+			Crownfall5eConcentration.tick(this);
 			final boolean isMonster = isMonster();
 			if(amDead)
 			{

@@ -3,6 +3,7 @@ package com.planet_ink.coffee_mud.Libraries;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Enumeration;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -13,29 +14,40 @@ import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.Common.interfaces.PhyStats;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
+import com.planet_ink.coffee_mud.Locales.interfaces.Room;
 import com.planet_ink.coffee_mud.core.CMLib;
 import com.planet_ink.coffee_mud.core.interfaces.Physical;
 
-/** Tracks the native MOB effects created by one mapped concentration cast per caster. */
+/** Tracks one active concentration spell or unfinished ritual per caster. */
 public final class Crownfall5eConcentration
 {
     private static final Map<MOB,Cast> ACTIVE=Collections.synchronizedMap(new WeakHashMap<MOB,Cast>());
     private static final ThreadLocal<Cast> INVOKING=new ThreadLocal<Cast>();
+    static final long RITUAL_NANOS=TimeUnit.MINUTES.toNanos(10);
 
     private static final class Cast
     {
         final Crownfall5eSpellCatalog.Spell spell;
         final long deadline;
         final WeakReference<MOB> caster;
+        final List<String> ritualArgs;
+        final WeakReference<Room> ritualRoom;
         final List<WeakReference<Ability>> effects=new ArrayList<WeakReference<Ability>>();
         boolean complete;
         boolean ended;
 
         Cast(final MOB mob, final Crownfall5eSpellCatalog.Spell spell)
         {
+            this(mob,spell,null,System.nanoTime());
+        }
+
+        Cast(final MOB mob, final Crownfall5eSpellCatalog.Spell spell, final List<String> ritualArgs, final long now)
+        {
             this.caster=new WeakReference<MOB>(mob);
             this.spell=spell;
-            deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(spell.concentrationSeconds);
+            this.ritualArgs=ritualArgs;
+            ritualRoom=ritualArgs==null ? null : new WeakReference<Room>(mob.location());
+            deadline=now+(ritualArgs==null ? TimeUnit.SECONDS.toNanos(spell.concentrationSeconds) : RITUAL_NANOS);
         }
     }
 
@@ -51,7 +63,12 @@ public final class Crownfall5eConcentration
     {
         if(spell==null || spell.concentrationSeconds==0) return nativeCast.getAsBoolean();
         final Cast cast=new Cast(caster,spell);
-        final Cast previous=ACTIVE.put(caster,cast);
+        return invoke(caster,cast,ACTIVE.put(caster,cast),nativeCast);
+    }
+
+    private static boolean invoke(final MOB caster, final Cast cast, final Cast previous,
+                                  final BooleanSupplier nativeCast)
+    {
         final Cast outer=INVOKING.get();
         boolean invoked=false;
         try
@@ -133,6 +150,13 @@ public final class Crownfall5eConcentration
     private static boolean refresh(final MOB caster, final Cast cast)
     {
         if(cast==null) return false;
+        if(cast.ritualArgs!=null)
+        {
+            if(canConcentrate(caster) && !caster.isInCombat() && caster.location()!=null
+                && caster.location()==cast.ritualRoom.get()) return true;
+            if(end(caster,cast)) caster.tell("Your ritual was interrupted.");
+            return false;
+        }
         final boolean hasEffects;
         synchronized(cast)
         {
@@ -140,19 +164,118 @@ public final class Crownfall5eConcentration
             cast.effects.removeIf(effect->!attached(effect.get()));
             hasEffects=!cast.complete || !cast.effects.isEmpty();
         }
-        if(hasEffects && !caster.amDead() && !caster.amDestroyed()
-            && (caster.phyStats().disposition()&PhyStats.IS_SLEEPING)==0
-            && (caster.phyStats().sensesMask()&PhyStats.CAN_NOT_MOVE)==0
-            && System.nanoTime()-cast.deadline<0)
+        if(hasEffects && canConcentrate(caster) && System.nanoTime()-cast.deadline<0)
             return true;
         end(caster,cast);
         return false;
     }
 
+    private static boolean canConcentrate(final MOB caster)
+    {
+        return !caster.amDead() && !caster.amDestroyed()
+            && (caster.phyStats().disposition()&PhyStats.IS_SLEEPING)==0
+            && (caster.phyStats().sensesMask()&PhyStats.CAN_NOT_MOVE)==0;
+    }
+
+    public static boolean isCastingRitual(final MOB caster)
+    {
+        final Cast cast=ACTIVE.get(caster);
+        return cast!=null && cast.ritualArgs!=null && refresh(caster,cast);
+    }
+
+    public static void interruptRitual(final MOB caster)
+    {
+        final Cast cast=ACTIVE.get(caster);
+        if(cast!=null && cast.ritualArgs!=null && end(caster,cast))
+            caster.tell("Your ritual was interrupted.");
+    }
+
+    static boolean canCastRitual(final MOB caster, final Crownfall5eSpellCatalog.Spell spell)
+    {
+        if(spell==null || !spell.ritual) return false;
+        final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(caster);
+        if(record.characterClass==null || !spell.availableTo(record.characterClass.name())) return false;
+        final String className=record.characterClass.name();
+        if(record.characterClass==Crownfall5eCombat.CoreClass.WIZARD && Crownfall5eWizardSpellbook.knows(caster,spell.id))
+            return true;
+        if(Crownfall5ePreparedSpells.isPreparedCaster(className))
+            return Crownfall5ePreparedSpells.isPrepared(caster,spell.id);
+        return Crownfall5eKnownSpells.isKnownCaster(className) && Crownfall5eKnownSpells.knows(caster,spell.id);
+    }
+
+    private static Ability nativeAbility(final MOB caster, final String id)
+    {
+        for(final Enumeration<Ability> abilities=caster.allAbilities();abilities.hasMoreElements();)
+        {
+            final Ability ability=abilities.nextElement();
+            if(ability.ID().equalsIgnoreCase(id) && Crownfall5eSpellcasting.isSpellAbility(ability)) return ability;
+        }
+        return null;
+    }
+
+    public static String startRitual(final MOB caster, final String id, final List<String> args)
+    {
+        return startRitual(caster,id,args,System.nanoTime());
+    }
+
+    static String startRitual(final MOB caster, final String id, final List<String> args, final long now)
+    {
+        final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(id);
+        if(!canCastRitual(caster,spell))
+            return "Choose a mapped ritual from your prepared list or your Wizard spellbook.";
+        if(nativeAbility(caster,spell.id)==null)
+            return "You must also know the mapped CoffeeMud ability "+spell.id+".";
+        if(!canConcentrate(caster) || caster.isInCombat() || caster.location()==null)
+            return "Start your ritual while able to concentrate and outside combat.";
+        final Cast previous;
+        synchronized(ACTIVE)
+        {
+            previous=ACTIVE.get(caster);
+            if(previous!=null && previous.ritualArgs!=null) return "You are already casting a ritual.";
+            ACTIVE.put(caster,new Cast(caster,spell,new ArrayList<String>(args),now));
+        }
+        endEffects(previous);
+        return "You began casting "+spell.name+" as a ritual. Remain here and concentrate for ten minutes.";
+    }
+
+    public static void tick(final MOB caster)
+    {
+        tick(caster,System.nanoTime());
+    }
+
+    static void tick(final MOB caster, final long now)
+    {
+        final Cast cast=ACTIVE.get(caster);
+        if(!refresh(caster,cast) || cast.ritualArgs==null || now-cast.deadline<0) return;
+        final Ability ability=nativeAbility(caster,cast.spell.id);
+        if(ability==null || !canCastRitual(caster,cast.spell))
+        {
+            interruptRitual(caster);
+            return;
+        }
+        final boolean success;
+        if(cast.spell.concentrationSeconds>0)
+        {
+            final Cast effect=new Cast(caster,cast.spell);
+            if(!ACTIVE.replace(caster,cast,effect)) return;
+            success=invoke(caster,effect,cast,()->ability.invoke(caster,cast.ritualArgs,null,false,0));
+        }
+        else
+        {
+            if(!end(caster,cast)) return;
+            success=ability.invoke(caster,cast.ritualArgs,null,false,0);
+        }
+        caster.tell(success ? "You completed the ritual without spending a spell slot." : "The ritual failed to invoke.");
+    }
+
     public static String status(final MOB caster)
     {
         final Cast cast=ACTIVE.get(caster);
-        return refresh(caster,cast) ? "You are concentrating on "+cast.spell.name+"." : "You are not concentrating.";
+        if(!refresh(caster,cast)) return "You are not concentrating.";
+        if(cast.ritualArgs!=null)
+            return "You are casting "+cast.spell.name+" as a ritual. "+
+                Math.max(0L,TimeUnit.NANOSECONDS.toSeconds(cast.deadline-System.nanoTime()))+" seconds remaining.";
+        return "You are concentrating on "+cast.spell.name+".";
     }
 
     public static void onDamage(final MOB caster, final int damage)

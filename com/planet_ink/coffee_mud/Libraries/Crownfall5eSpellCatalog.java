@@ -14,10 +14,13 @@ public final class Crownfall5eSpellCatalog
         public final int level;
         public final String classes;
         public final int concentrationSeconds;
+        public final boolean ritual;
         private Spell(final String i, final String n, final int l, final String c)
         { this(i,n,l,c,0); }
         private Spell(final String i, final String n, final int l, final String c, final int concentrationSeconds)
-        { id=i; name=n; level=l; classes=c; this.concentrationSeconds=concentrationSeconds; }
+        { this(i,n,l,c,concentrationSeconds,false); }
+        private Spell(final String i, final String n, final int l, final String c, final int concentrationSeconds, final boolean ritual)
+        { id=i; name=n; level=l; classes=c; this.concentrationSeconds=concentrationSeconds; this.ritual=ritual; }
         public boolean availableTo(final String className)
         {
             if(className==null) return false;
@@ -31,7 +34,7 @@ public final class Crownfall5eSpellCatalog
         new Spell("Spell_Prestidigitation", "Prestidigitation", 0, "BARD|SORCERER|WARLOCK|WIZARD"),
         new Spell("Spell_ShockingGrasp", "Shocking Grasp", 0, "SORCERER|WIZARD"),
         new Spell("Spell_ProduceFlame", "Produce Flame", 0, "DRUID"),
-        new Spell("Spell_DetectMagic", "Detect Magic", 1, "BARD|CLERIC|DRUID|SORCERER|WARLOCK|WIZARD", 600),
+        new Spell("Spell_DetectMagic", "Detect Magic", 1, "BARD|CLERIC|DRUID|PALADIN|RANGER|SORCERER|WARLOCK|WIZARD", 600, true),
         new Spell("Spell_MagicMissile", "Magic Missile", 1, "SORCERER|WIZARD"),
         new Spell("Spell_Shield", "Shield", 1, "SORCERER|WIZARD"),
         new Spell("Spell_BurningHands", "Burning Hands", 1, "SORCERER|WIZARD"),
@@ -82,7 +85,7 @@ public final class Crownfall5eSpellCatalog
             {
                 any=true;
                 b.append("  ").append(s.name).append(" (level ").append(s.level==0?"Cantrip":Integer.toString(s.level))
-                 .append(") - ").append(s.id).append('\n');
+                 .append(") - ").append(s.id).append(s.ritual?" [Ritual]":"").append('\n');
             }
         if(!any) b.append("  No mapped spells for this class yet.\n");
         return b.toString();
