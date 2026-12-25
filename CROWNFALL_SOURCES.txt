@@ -36,6 +36,7 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eCleave2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eCleave2024Test.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eCombat.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eCombatTest.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eConcentration.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eDestroyUndead.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eDestroyUndeadTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eDiamondSoulTest.java
@@ -143,3 +144,4 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eWizardCapstonesTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eWizardSpellbook.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eWizardSpellbookTest.java
 com/planet_ink/coffee_mud/Libraries/MUDFight.java
+com/planet_ink/coffee_mud/MOBS/StdMOB.java

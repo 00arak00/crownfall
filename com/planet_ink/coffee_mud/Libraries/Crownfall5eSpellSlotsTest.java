@@ -6,11 +6,16 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
 import com.planet_ink.coffee_mud.Commands.Crownfall5e;
 import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
+import com.planet_ink.coffee_mud.Common.DefaultPhyStats;
+import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
+import com.planet_ink.coffee_mud.Common.interfaces.PhyStats;
 import com.planet_ink.coffee_mud.Libraries.interfaces.DiceLibrary;
 import com.planet_ink.coffee_mud.Libraries.interfaces.LanguageLibrary;
 import com.planet_ink.coffee_mud.core.CMLib;
@@ -58,7 +63,7 @@ public class Crownfall5eSpellSlotsTest
   CMLib.registerLibrary((LanguageLibrary)Proxy.newProxyInstance(LanguageLibrary.class.getClassLoader(),
       new Class<?>[]{LanguageLibrary.class},(self,method,args)->args[0]));
   CMLib.registerLibrary((DiceLibrary)Proxy.newProxyInstance(DiceLibrary.class.getClassLoader(),
-      new Class<?>[]{DiceLibrary.class},(self,method,args)->(Integer)args[0]*4));
+      new Class<?>[]{DiceLibrary.class},(self,method,args)->(Integer)args[1]==20?10:(Integer)args[0]*4));
   final Crownfall5e command=new Crownfall5e();
   final FakeMob ranger=new FakeMob();
   Crownfall5eCharacterData.save(ranger.mob,Crownfall5eCombat.CoreClass.RANGER,0);
@@ -111,6 +116,62 @@ public class Crownfall5eSpellSlotsTest
   verifySlotlessCasting(command);
   verifySmiteSharesTurn(command);
   verifyPendingCast();
+  verifyConcentration(command);
+ }
+
+ private static void verifyConcentration(Crownfall5e command) throws Exception
+ {
+  final FakeMob caster=new FakeMob();
+  final FakeMob ally=new FakeMob();
+  final FakeMob outsider=new FakeMob();
+  final Crownfall5eSpellCatalog.Spell bless=Crownfall5eSpellCatalog.find("Prayer_Bless");
+  final Crownfall5eSpellCatalog.Spell detect=Crownfall5eSpellCatalog.find("Spell_DetectMagic");
+  Crownfall5eCharacterData.save(caster.mob,Crownfall5eCombat.CoreClass.CLERIC,0);
+  require(Crownfall5ePreparedSpells.prepare(caster.mob,"CLERIC",1,bless.id),"Cleric prepares Bless");
+  require(Crownfall5ePreparedSpells.prepare(caster.mob,"CLERIC",1,detect.id),"Cleric prepares Detect Magic");
+  caster.spell(bless.id,Ability.ACODE_PRAYER,()->ally.attach(bless.id,caster.mob));
+  caster.spell(detect.id,Ability.ACODE_SPELL);
+  outsider.attach(bless.id,outsider.mob);
+  caster.invokeSuccess=true;
+  command.execute(caster.mob,Arrays.asList("5E","CAST","1",bless.id),0);
+  require(Crownfall5eConcentration.status(caster.mob).contains("Bless"),"mapped cast tracks its ally effect");
+  command.execute(caster.mob,Arrays.asList("5E","CAST","1",detect.id),0);
+  require(ally.effects.containsKey(bless.id),"turn-rejected spell does not begin casting or end Bless");
+  require(Crownfall5eConcentration.damageSaveDC(1)==10 && Crownfall5eConcentration.damageSaveDC(21)==10
+      && Crownfall5eConcentration.damageSaveDC(23)==11 && Crownfall5eConcentration.damageSaveDC(200)==30,
+      "concentration DC uses the floor, rounded-down half damage, and 30 cap");
+  Crownfall5eConcentration.onDamage(caster.mob,21);
+  require(ally.effects.containsKey(bless.id),"a Constitution save equal to the DC maintains concentration");
+  Crownfall5eConcentration.onDamage(caster.mob,23);
+  require(!ally.effects.containsKey(bless.id) && outsider.effects.containsKey(bless.id),
+      "failed concentration save ends only the caster's attached effects");
+
+  Crownfall5eConcentration.invoke(caster.mob,bless,()->{
+   ally.attach(bless.id,caster.mob);
+   caster.attach(bless.id,caster.mob);
+   return true;
+  });
+  Crownfall5eConcentration.invoke(caster.mob,detect,()->{
+   require(ally.effects.isEmpty() && caster.effects.isEmpty(),"old effects end before the next concentration invocation");
+   return false;
+  });
+  require(!Crownfall5eConcentration.end(caster.mob),"a failed replacement leaves no active concentration");
+  Crownfall5eConcentration.invoke(caster.mob,detect,()->{caster.attach(detect.id,caster.mob);return true;});
+  Crownfall5eConcentration.invoke(caster.mob,Crownfall5eSpellCatalog.find("Chant_Barkskin"),()->true);
+  require(caster.effects.containsKey(detect.id),"2024 Barkskin does not interrupt concentration");
+  caster.stats.setDisposition(PhyStats.IS_SLEEPING);
+  Crownfall5eConcentration.refresh(caster.mob);
+  require(caster.effects.isEmpty(),"native sleep breaks concentration");
+  caster.stats.setDisposition(0);
+  Crownfall5eConcentration.invoke(caster.mob,bless,()->{ally.attach(bless.id,caster.mob);return true;});
+  command.execute(caster.mob,Arrays.asList("5E","CONCENTRATION","END"),0);
+  require(ally.effects.isEmpty(),"the END command voluntarily drops concentration");
+  Crownfall5eConcentration.invoke(caster.mob,bless,()->{ally.attach(bless.id,caster.mob);return true;});
+  ally.effects.remove(bless.id);
+  ally.attach(bless.id,outsider.mob);
+  Crownfall5eConcentration.refresh(caster.mob);
+  require(!Crownfall5eConcentration.end(caster.mob) && ally.effects.containsKey(bless.id),
+      "natural expiration clears tracking and preserves replacement effects from other casters");
  }
 
  private static void verifySlotlessCasting(Crownfall5e command) throws Exception
@@ -187,6 +248,8 @@ public class Crownfall5eSpellSlotsTest
   final Set<String> tattoos=new HashSet<String>();
   final MOB mob=(MOB)Proxy.newProxyInstance(MOB.class.getClassLoader(),new Class<?>[]{MOB.class},this);
   final List<Ability> abilities=new ArrayList<Ability>();
+  final Map<String,Ability> effects=new HashMap<String,Ability>();
+  final PhyStats stats=new DefaultPhyStats();
   boolean invokeSuccess;
   int invocations;
 
@@ -197,22 +260,47 @@ public class Crownfall5eSpellSlotsTest
 
   void spell(String id,int code)
   {
+   spell(id,code,()->{});
+  }
+
+  void spell(String id,int code,Runnable effect)
+  {
    abilities.add((Ability)Proxy.newProxyInstance(Ability.class.getClassLoader(),new Class<?>[]{Ability.class},
       (self,method,args)->{
        switch(method.getName())
        {
        case "ID": return id;
        case "classificationCode": return code;
-       case "invoke": invocations++; return invokeSuccess;
+       case "invoke": invocations++; if(invokeSuccess) effect.run(); return invokeSuccess;
        default: throw new AssertionError(method.getName());
        }
       }));
+  }
+  void attach(String id,MOB caster)
+  {
+   final Ability effect=(Ability)Proxy.newProxyInstance(Ability.class.getClassLoader(),new Class<?>[]{Ability.class},
+       (self,method,args)->{
+        switch(method.getName())
+        {
+        case "ID": return id;
+        case "invoker": return caster;
+        case "affecting": return mob;
+        case "unInvoke": effects.remove(id); return null;
+        default: throw new AssertionError(method.getName());
+        }
+       });
+   effects.put(id,effect);
+   Crownfall5eConcentration.effectAttached(effect);
   }
   public Object invoke(Object proxy,Method method,Object[] args) {
    String n=method.getName();
    if(n.equals("addTattoo")){tattoos.add((String)args[0]);return Boolean.TRUE;}
    if(n.equals("delTattoo")){tattoos.remove((String)args[0]);return Boolean.TRUE;}
    if(n.equals("findTattooStartsWith")) return null;
+   if(n.equals("phyStats")) return stats;
+   if(n.equals("charStats")) return Proxy.newProxyInstance(CharStats.class.getClassLoader(),
+       new Class<?>[]{CharStats.class},(self,m,a)->10);
+   if(n.equals("fetchEffect")) return effects.get(args[0]);
    if(n.equals("allAbilities")) return Collections.enumeration(abilities);
    if(n.equals("tattoos")){
     final List<Tattoo> tags=new ArrayList<Tattoo>();

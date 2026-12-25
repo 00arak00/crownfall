@@ -13,8 +13,11 @@ public final class Crownfall5eSpellCatalog
         public final String name;
         public final int level;
         public final String classes;
+        public final int concentrationSeconds;
         private Spell(final String i, final String n, final int l, final String c)
-        { id=i; name=n; level=l; classes=c; }
+        { this(i,n,l,c,0); }
+        private Spell(final String i, final String n, final int l, final String c, final int concentrationSeconds)
+        { id=i; name=n; level=l; classes=c; this.concentrationSeconds=concentrationSeconds; }
         public boolean availableTo(final String className)
         {
             if(className==null) return false;
@@ -28,20 +31,20 @@ public final class Crownfall5eSpellCatalog
         new Spell("Spell_Prestidigitation", "Prestidigitation", 0, "BARD|SORCERER|WARLOCK|WIZARD"),
         new Spell("Spell_ShockingGrasp", "Shocking Grasp", 0, "SORCERER|WIZARD"),
         new Spell("Spell_ProduceFlame", "Produce Flame", 0, "DRUID"),
-        new Spell("Spell_DetectMagic", "Detect Magic", 1, "BARD|CLERIC|DRUID|SORCERER|WARLOCK|WIZARD"),
+        new Spell("Spell_DetectMagic", "Detect Magic", 1, "BARD|CLERIC|DRUID|SORCERER|WARLOCK|WIZARD", 600),
         new Spell("Spell_MagicMissile", "Magic Missile", 1, "SORCERER|WIZARD"),
         new Spell("Spell_Shield", "Shield", 1, "SORCERER|WIZARD"),
         new Spell("Spell_BurningHands", "Burning Hands", 1, "SORCERER|WIZARD"),
         new Spell("Spell_FeatherFall", "Feather Fall", 1, "BARD|SORCERER|WIZARD"),
         new Spell("Spell_MageArmor", "Mage Armor", 1, "SORCERER|WARLOCK|WIZARD"),
-        new Spell("Spell_Sleep", "Sleep", 1, "BARD|SORCERER|WARLOCK|WIZARD"),
-        new Spell("Spell_Invisibility", "Invisibility", 2, "BARD|SORCERER|WARLOCK|WIZARD"),
+        new Spell("Spell_Sleep", "Sleep", 1, "BARD|SORCERER|WARLOCK|WIZARD", 60),
+        new Spell("Spell_Invisibility", "Invisibility", 2, "BARD|SORCERER|WARLOCK|WIZARD", 3600),
         new Spell("Spell_MirrorImage", "Mirror Image", 2, "SORCERER|WARLOCK|WIZARD"),
         new Spell("Spell_Fireball", "Fireball", 3, "SORCERER|WIZARD"),
-        new Spell("Spell_Fly", "Fly", 3, "SORCERER|WIZARD"),
-        new Spell("Spell_Haste", "Haste", 3, "SORCERER|WIZARD"),
+        new Spell("Spell_Fly", "Fly", 3, "SORCERER|WIZARD", 600),
+        new Spell("Spell_Haste", "Haste", 3, "SORCERER|WIZARD", 60),
         new Spell("Prayer_CureLight", "Cure Wounds", 1, "BARD|CLERIC|DRUID|PALADIN|RANGER"),
-        new Spell("Prayer_Bless", "Bless", 1, "CLERIC|PALADIN"),
+        new Spell("Prayer_Bless", "Bless", 1, "CLERIC|PALADIN", 60),
         new Spell("Chant_Goodberry", "Goodberry", 1, "DRUID|RANGER"),
         new Spell("Chant_Barkskin", "Barkskin", 2, "DRUID|RANGER"),
         new Spell("Spell_DispelMagic", "Dispel Magic", 3, "BARD|CLERIC|DRUID|PALADIN|SORCERER|WARLOCK|WIZARD")

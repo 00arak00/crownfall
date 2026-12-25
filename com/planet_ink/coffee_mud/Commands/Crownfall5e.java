@@ -30,6 +30,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eSorcerousRestoration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eArchdruid;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots.CastResult;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eCharacterData.Record;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
@@ -133,6 +134,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E PACT                Show Warlock Pact Magic slots\n"
                 + "  5E ARCANUM [LEARN <6-9> <ability ID>|CAST <6-9> [target]|LIST]  Warlock Mystic Arcanum\n"
                 + "  5E CAST <slot> <ability ID> [target]  Cast a mapped spell. One slotted cast per turn window.\n"
+                + "  5E CONCENTRATION [END]  Show or voluntarily end your concentration\n"
                 + "  5E SPELL STATS        Show your 5e spell save DC and spell attack bonus\n"
                 + "  5E SAVE <STR|DEX|CON|INT|WIS|CHA> <DC> [ADV|DIS] [INDOMITABLE|SURVIVOR] [DAMAGE <amount>] Roll a save; resolve rerolls/Evasion\n"
                 + "  5E CHECK <STR|DEX|CON|INT|WIS|CHA> <DC> [PROF] [EXPERTISE] [ADV|DIS] [STROKE|TACTICAL] Roll a 5e ability check; Reliable Talent at Rogue 11\n"
@@ -328,6 +330,14 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("CAST"))
         {
             castSpell(mob,commands);
+            return false;
+        }
+        if(sub.equals("CONCENTRATION"))
+        {
+            if(commands.size()==2) mob.tell(Crownfall5eConcentration.status(mob));
+            else if(commands.size()==3 && commands.get(2).equalsIgnoreCase("END"))
+                mob.tell(Crownfall5eConcentration.end(mob) ? "You ended your concentration." : "You are not concentrating.");
+            else mob.tell("Usage: 5E CONCENTRATION [END]");
             return false;
         }
         if(sub.equals("SPELL"))
@@ -1229,10 +1239,11 @@ public class Crownfall5e extends StdCommand
         final List<String> spellArgs=new ArrayList<String>();
         for(int i=4;i<commands.size();i++) spellArgs.add(commands.get(i));
         final Ability castingAbility=selected;
+        final java.util.function.BooleanSupplier invoke=()->Crownfall5eConcentration.invoke(mob,spell,
+            ()->castingAbility.invoke(mob,spellArgs,null,false,0));
         final CastResult result=usesSlot
-            ? Crownfall5eSpellSlots.castWithSlot(mob,r.characterClass.name(),r.level,slotLevel,
-                ()->castingAbility.invoke(mob,spellArgs,null,false,0))
-            : (castingAbility.invoke(mob,spellArgs,null,false,0) ? CastResult.CAST : CastResult.INVOKE_FAILED);
+            ? Crownfall5eSpellSlots.castWithSlot(mob,r.characterClass.name(),r.level,slotLevel,invoke)
+            : (invoke.getAsBoolean() ? CastResult.CAST : CastResult.INVOKE_FAILED);
         if(result==CastResult.TURN_LIMIT)
         { mob.tell("You can expend only one spell slot to cast a spell per turn. Wait for the next six-second window."); return; }
         if(result==CastResult.NO_SLOT)

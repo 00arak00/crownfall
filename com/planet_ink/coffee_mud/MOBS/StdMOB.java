@@ -30,6 +30,7 @@ import java.util.*;
 import java.util.Map.Entry;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.AchievementLibrary.Event;
 import com.planet_ink.coffee_mud.Libraries.interfaces.ChannelsLibrary.CMChannel;
@@ -1171,6 +1172,7 @@ public class StdMOB implements MOB
 	public void removeFromGame(final boolean preserveFollowers, final boolean killSession)
 	{
 		removeFromGame = true;
+		Crownfall5eConcentration.end(this);
 		final PlayerStats pStats = playerStats;
 		if((location != null)
 		&& (location.isInhabitant(this)))
@@ -3990,6 +3992,7 @@ public class StdMOB implements MOB
 		tickStatus = Tickable.STATUS_START;
 		if(tickID == Tickable.TICKID_MOB)
 		{
+			Crownfall5eConcentration.refresh(this);
 			final boolean isMonster = isMonster();
 			if(amDead)
 			{
@@ -5248,6 +5251,7 @@ public class StdMOB implements MOB
 			return;
 		affects.addElement(to);
 		to.setAffectedOne(this);
+		Crownfall5eConcentration.effectAttached(to);
 	}
 
 	@Override

@@ -2798,8 +2798,10 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			Log.combatOut("DAMG",attacker.Name()+":"+attacker.phyStats().getCombatStats()+":"+attacker.curState().getCombatStats()+":"+((KI==null)?"null":KI.name())+":"+target.Name()+":"+target.phyStats().getCombatStats()+":"+target.curState().getCombatStats()+":"+((DI==null)?"null":DI.name())+":"+tool+":"+type+":"+dmg);
 		}
 		//re-consider this synchro-block -- looks heady and dangerous, but this is the only spot, so ok for now
+		final boolean tookDamage;
 		synchronized(target.curState())
 		{
+			tookDamage=msg.value()>0 && target.curState().getHitPoints()>0;
 			if((dmg>0)
 			&&(target.curState().getHitPoints()>0))
 			{
@@ -2844,12 +2846,15 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				}
 			}
 		}
+		if(tookDamage && target.curState().getHitPoints()>0)
+			Crownfall5eConcentration.onDamage(target,msg.value());
 	}
 
 	@Override
 	public void handleDeath(final CMMsg msg)
 	{
 		final MOB deadmob=msg.source();
+		Crownfall5eConcentration.end(deadmob);
         Crownfall5eMonkFocus2024.death(deadmob);
 		if(!deadmob.amDead())
 		{
