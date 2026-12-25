@@ -11,6 +11,8 @@ import com.planet_ink.coffee_mud.Common.interfaces.*;
 import com.planet_ink.coffee_mud.Exits.interfaces.*;
 import com.planet_ink.coffee_mud.Items.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
 import com.planet_ink.coffee_mud.MOBS.interfaces.*;
 import com.planet_ink.coffee_mud.Races.interfaces.*;
@@ -65,6 +67,45 @@ public class Spell_ShockingGrasp extends Spell
 	public long flags()
 	{
 		return Ability.FLAG_ELECTRICBASED;
+	}
+
+	public boolean invokeCrownfall(final MOB mob, final List<String> commands, final int level, final int attackBonus)
+	{
+		return Crownfall5eSpellcasting.withResolvedCombat(this,()->invokeSpellAttack(mob,commands,level,attackBonus));
+	}
+
+	private boolean invokeSpellAttack(final MOB mob, final List<String> commands, final int level, final int attackBonus)
+	{
+		final MOB target=getTarget(mob,commands,null);
+		if(target==null) return false;
+		if(!Crownfall5eSpellcasting.inSpellRange(mob,target,0))
+		{
+			mob.tell(L("Shocking Grasp requires a target within touch range."));
+			return false;
+		}
+		final Room room=mob.location();
+		final CMMsg cast=CMClass.getMsg(mob,target,this,CMMsg.MASK_HANDS|verbalCastCode(mob,target,false),
+			L("^S<S-NAME> grab(s) at <T-NAMESELF>.^?")+CMLib.protocol().msp("shock.wav",40));
+		if(!room.okMessage(mob,cast) || !super.invoke(mob,commands,target,false,0)) return false;
+		if(!proficiencyCheck(mob,0,false))
+			return maliciousFizzle(mob,target,L("<S-NAME> grab(s) at <T-NAMESELF>, but fizzle(s) the spell."));
+		room.send(mob,cast);
+		if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()) return true;
+
+		final int natural=Crownfall5eSpellcasting.rollMeleeSpellAttack(mob,target);
+		final int armorClass=Crownfall5eCombat.armorClass(target);
+		final boolean hit=Crownfall5eSpellcasting.spellAttackHits(natural,attackBonus,armorClass);
+		mob.tell(L("Shocking Grasp: d20 @x1, total @x2 vs AC @x3. @x4",
+			Integer.toString(natural),Integer.toString(natural+attackBonus),Integer.toString(armorClass),
+			hit?(natural==20?L("Critical hit."):L("Hit.")):L("Miss.")));
+		if(hit)
+		{
+			invoker=mob;
+			final int damage=Crownfall5eSpellcasting.shockingGraspDamage(level,natural==20,CMLib.dice());
+			CMLib.combat().postDamage(mob,target,this,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_ELECTRIC,
+				Weapon.TYPE_STRIKING,L("The shocking grasp <DAMAGES> <T-NAME>!"));
+		}
+		return true;
 	}
 
 	@Override

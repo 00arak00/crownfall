@@ -32,6 +32,8 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots.CastResult;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
 import com.planet_ink.coffee_mud.Abilities.Prayers.Prayer_CureLight;
+import com.planet_ink.coffee_mud.Abilities.Spells.Spell_BurningHands;
+import com.planet_ink.coffee_mud.Abilities.Spells.Spell_ShockingGrasp;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eCharacterData.Record;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
@@ -135,6 +137,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E PACT                Show Warlock Pact Magic slots\n"
                 + "  5E ARCANUM [LEARN <6-9> <ability ID>|CAST <6-9> [target]|LIST]  Warlock Mystic Arcanum\n"
                 + "  5E CAST <slot> <ability ID> [target]  Cast a mapped spell. One slotted cast per turn window.\n"
+                + "  Burning Hands accepts multiple nearby targets separated by +.\n"
                 + "  5E CONCENTRATION [END]  Show or voluntarily end your concentration\n"
                 + "  5E RITUAL <ability ID|STATUS|CANCEL>  Cast a ritual without a spell slot\n"
                 + "  5E SPELL STATS        Show your 5e spell save DC and spell attack bonus\n"
@@ -1261,11 +1264,22 @@ public class Crownfall5e extends StdCommand
         for(int i=4;i<commands.size();i++) spellArgs.add(commands.get(i));
         final Ability castingAbility=selected;
         final boolean cureWounds=spell.id.equals("Prayer_CureLight") && castingAbility instanceof Prayer_CureLight;
+        final boolean burningHands=spell.id.equals("Spell_BurningHands") && castingAbility instanceof Spell_BurningHands;
+        final boolean shockingGrasp=spell.id.equals("Spell_ShockingGrasp") && castingAbility instanceof Spell_ShockingGrasp;
         final java.util.function.BooleanSupplier invoke=()->Crownfall5eConcentration.invoke(mob,spell,
-            ()->cureWounds
-                ? ((Prayer_CureLight)castingAbility).invokeCrownfall(mob,spellArgs,slotLevel,
-                    mob.charStats().getStat(Crownfall5eSpellcasting.abilityStat(r.characterClass.name())))
-                : castingAbility.invoke(mob,spellArgs,null,false,0));
+            ()->{
+                if(!cureWounds && !burningHands && !shockingGrasp)
+                    return castingAbility.invoke(mob,spellArgs,null,false,0);
+                final String className=r.characterClass.name();
+                final int score=mob.charStats().getStat(Crownfall5eSpellcasting.abilityStat(className));
+                if(cureWounds)
+                    return ((Prayer_CureLight)castingAbility).invokeCrownfall(mob,spellArgs,slotLevel,score);
+                if(burningHands)
+                    return ((Spell_BurningHands)castingAbility).invokeCrownfall(mob,spellArgs,slotLevel,
+                        Crownfall5eSpellcasting.spellSaveDC(className,r.level,score));
+                return ((Spell_ShockingGrasp)castingAbility).invokeCrownfall(mob,spellArgs,r.level,
+                    Crownfall5eSpellcasting.spellAttackBonus(className,r.level,score));
+            });
         final CastResult result=usesSlot
             ? Crownfall5eSpellSlots.castWithSlot(mob,r.characterClass.name(),r.level,slotLevel,invoke)
             : (invoke.getAsBoolean() ? CastResult.CAST : CastResult.INVOKE_FAILED);
@@ -1291,7 +1305,7 @@ public class Crownfall5e extends StdCommand
         }
         else if(spell.level==0) mob.tell("You cast the cantrip without expending a 5e spell slot.");
         if(wizardFreeCast) mob.tell("Wizard capstone: "+spell.name+" was cast without expending a spell slot.");
-        if(slotLevel>spell.level && !cureWounds)
+        if(slotLevel>spell.level && !cureWounds && !burningHands)
             mob.tell("The selected higher-level slot is tracked, but CoffeeMud's native spell effect is not yet scaled for upcasting.");
         mob.tell("Native CoffeeMud mana costs and resistance rules still apply. Only spells in the current mapped catalog are accepted.");
     }

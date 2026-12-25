@@ -1,6 +1,7 @@
 package com.planet_ink.coffee_mud.Libraries;
 
 import java.lang.reflect.Proxy;
+import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.Libraries.interfaces.DiceLibrary;
 
@@ -21,7 +22,7 @@ public class Crownfall5eSpellcastingTest
         check(Crownfall5eSpellcasting.isSpellcastingClass("Warlock"),"Warlock is spellcasting class");
         final DiceLibrary dice=(DiceLibrary)Proxy.newProxyInstance(DiceLibrary.class.getClassLoader(),
             new Class<?>[]{DiceLibrary.class},(proxy,method,roll)->{
-                check(method.getName().equals("roll") && ((Integer)roll[1])==8,"Cure Wounds uses d8s");
+                check(method.getName().equals("roll") && ((Integer)roll[1])==8,"Cure Wounds and Shocking Grasp use d8s");
                 return ((Integer)roll[0])*4+((Integer)roll[2]);
             });
         check(Crownfall5eSpellcasting.cureWoundsHealing(1,16,dice)==11,"level 1 uses 2d8 plus the modifier");
@@ -30,6 +31,34 @@ public class Crownfall5eSpellcastingTest
         final DiceLibrary ones=(DiceLibrary)Proxy.newProxyInstance(DiceLibrary.class.getClassLoader(),
             new Class<?>[]{DiceLibrary.class},(proxy,method,roll)->((Integer)roll[0])+((Integer)roll[2]));
         check(Crownfall5eSpellcasting.cureWoundsHealing(1,1,ones)==0,"healing cannot be negative");
-        System.out.println("PASS: spellcasting ability, DC, attack bonus, and 2024 Cure Wounds scaling.");
+        final DiceLibrary fireDice=(DiceLibrary)Proxy.newProxyInstance(DiceLibrary.class.getClassLoader(),
+            new Class<?>[]{DiceLibrary.class},(proxy,method,roll)->{
+                check(method.getName().equals("roll") && ((Integer)roll[1])==6,"Burning Hands uses d6s");
+                return ((Integer)roll[0])*3+((Integer)roll[2]);
+            });
+        check(Crownfall5eSpellcasting.burningHandsDamage(1,fireDice)==9,"Burning Hands starts at 3d6");
+        check(Crownfall5eSpellcasting.burningHandsDamage(3,fireDice)==15,"Burning Hands adds one die per higher slot");
+        check(Crownfall5eSpellcasting.burningHandsDamage(9,fireDice)==33,"level 9 Burning Hands uses 11d6");
+        check(Crownfall5eSpellcasting.dexterityHalfDamage(15,true,false)==7,"successful save halves and rounds down");
+        check(Crownfall5eSpellcasting.dexterityHalfDamage(15,false,false)==15,"failed save takes full damage");
+        check(Crownfall5eSpellcasting.dexterityHalfDamage(15,true,true)==0,"Evasion negates successful save damage");
+        check(Crownfall5eSpellcasting.dexterityHalfDamage(15,false,true)==7,"Evasion halves failed save damage");
+        check(Crownfall5eSpellcasting.spellAttackHits(10,6,16),"spell attack hits when it meets AC");
+        check(!Crownfall5eSpellcasting.spellAttackHits(9,6,16),"spell attack misses below AC");
+        check(!Crownfall5eSpellcasting.spellAttackHits(1,25,10),"natural 1 misses");
+        check(Crownfall5eSpellcasting.spellAttackHits(20,0,30),"natural 20 hits");
+        check(Crownfall5eSpellcasting.shockingGraspDamage(1,false,dice)==4,"Shocking Grasp starts at 1d8");
+        check(Crownfall5eSpellcasting.shockingGraspDamage(5,false,dice)==8,"level 5 Shocking Grasp uses 2d8");
+        check(Crownfall5eSpellcasting.shockingGraspDamage(11,false,dice)==12,"level 11 Shocking Grasp uses 3d8");
+        check(Crownfall5eSpellcasting.shockingGraspDamage(17,true,dice)==32,"critical doubles the four scaled dice");
+        final Ability mapped=(Ability)Proxy.newProxyInstance(Ability.class.getClassLoader(),
+            new Class<?>[]{Ability.class},(proxy,method,values)->null);
+        final Ability other=(Ability)Proxy.newProxyInstance(Ability.class.getClassLoader(),
+            new Class<?>[]{Ability.class},(proxy,method,values)->null);
+        check(Crownfall5eSpellcasting.withResolvedCombat(mapped,()->
+            Crownfall5eSpellcasting.resolvesCombat(mapped) && !Crownfall5eSpellcasting.resolvesCombat(other)),
+            "native rolls are suppressed only for the active mapped spell");
+        check(!Crownfall5eSpellcasting.resolvesCombat(mapped),"native resolution is restored after the cast");
+        System.out.println("PASS: spellcasting ability, attacks, save damage, and spell scaling.");
     }
 }

@@ -1,13 +1,39 @@
 package com.planet_ink.coffee_mud.Libraries;
 
+import java.util.function.BooleanSupplier;
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
 import com.planet_ink.coffee_mud.Libraries.interfaces.DiceLibrary;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat.SavingThrow;
+import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
+import com.planet_ink.coffee_mud.core.CMLib;
 
 /** 5e spellcasting ability and proficiency calculations for the single-class rules layer. */
 public final class Crownfall5eSpellcasting
 {
+    private static final ThreadLocal<Ability> RESOLVED_CAST=new ThreadLocal<Ability>();
     private Crownfall5eSpellcasting() {}
+
+    /** Suppress native rolls for the resolved spell's messages during this invocation only. */
+    public static boolean withResolvedCombat(final Ability spell, final BooleanSupplier invoke)
+    {
+        final Ability outer=RESOLVED_CAST.get();
+        RESOLVED_CAST.set(spell);
+        try
+        {
+            return invoke.getAsBoolean();
+        }
+        finally
+        {
+            if(outer==null) RESOLVED_CAST.remove();
+            else RESOLVED_CAST.set(outer);
+        }
+    }
+
+    public static boolean resolvesCombat(final Object tool)
+    {
+        return tool!=null && tool==RESOLVED_CAST.get();
+    }
 
     public static int abilityStat(final String className)
     {
@@ -41,6 +67,60 @@ public final class Crownfall5eSpellcasting
     {
         if(abilityStat(className)<0) return 0;
         return Crownfall5eCombat.proficiencyBonus(level)+abilityModifier(abilityScore);
+    }
+
+    public static boolean spellAttackHits(final int natural, final int attackBonus, final int armorClass)
+    {
+        return natural==20 || (natural!=1 && natural+attackBonus>=armorClass);
+    }
+
+    public static int rollMeleeSpellAttack(final MOB caster, final MOB target)
+    {
+        final boolean prone=Crownfall5eMobTopple2024.prone(target);
+        final boolean advantage=!Crownfall5eRogueFeatures.suppressesAttackAdvantage(target)
+            && (prone || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
+        final boolean disadvantage=Crownfall5eMobTopple2024.prone(caster)
+            || (Crownfall5eMonkFocus2024.dodgeActive(target) && CMLib.flags().canBeSeenBy(caster,target));
+        return Crownfall5eCombat.rollD20(advantage,disadvantage);
+    }
+
+    public static int rollSpellSave(final MOB target, final SavingThrow save)
+    {
+        final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(target);
+        final String className=record.characterClass==null ? null : record.characterClass.name();
+        final boolean proficient=Crownfall5eCombat.classSavingThrowProficient(className,save)
+            || (className!=null && Crownfall5eRogueFeatures.hasSlipperyMind(className,record.level,save))
+            || (className!=null && Crownfall5eMonkFeatures.hasDiamondSoul(className,record.level));
+        final boolean advantage=save==SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(target);
+        return Crownfall5eCombat.rollD20(advantage,Crownfall5eRecklessAttack.staggeredSave(target))
+            +Crownfall5eCombat.savingThrowBonus(target.charStats().getStat(save.abilityCode),record.level,proficient)
+            +Crownfall5eAuraOfProtection.bonusFor(target);
+    }
+
+    public static int burningHandsDamage(final int slotLevel, final DiceLibrary dice)
+    {
+        return dice.roll(slotLevel+2,6,0);
+    }
+
+    public static int dexterityHalfDamage(final int damage, final boolean saved, final boolean evasion)
+    {
+        if(evasion) return Crownfall5eMonkDefense.evasionDamage(damage,saved,true);
+        return saved ? damage/2 : damage;
+    }
+
+    public static int shockingGraspDamage(final int level, final boolean critical, final DiceLibrary dice)
+    {
+        final int count=level>=17?4:level>=11?3:level>=5?2:1;
+        return dice.roll(critical?2*count:count,8,0);
+    }
+
+    /** A room has no facing. Enforce a distance cap wherever CoffeeMud knows the pair's combat range. */
+    public static boolean inSpellRange(final MOB caster, final MOB target, final int range)
+    {
+        return target!=null && caster!=target && !target.amDead() && !target.amDestroyed()
+            && caster.location()!=null && caster.location()==target.location()
+            && (caster.getVictim()!=target || caster.rangeToTarget()<=range)
+            && (target.getVictim()!=caster || target.rangeToTarget()<=range);
     }
 
     public static boolean isSpellcastingClass(final String className)

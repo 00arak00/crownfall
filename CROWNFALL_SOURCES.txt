@@ -1,6 +1,8 @@
 com/planet_ink/coffee_mud/Abilities/Misc/Crownfall5eProneEffect2024.java
 com/planet_ink/coffee_mud/Abilities/Misc/Crownfall5eSlowEffect2024.java
 com/planet_ink/coffee_mud/Abilities/Prayers/Prayer_CureLight.java
+com/planet_ink/coffee_mud/Abilities/Spells/Spell_BurningHands.java
+com/planet_ink/coffee_mud/Abilities/Spells/Spell_ShockingGrasp.java
 com/planet_ink/coffee_mud/Commands/Crownfall5e.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eAbilityActivation2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eAbilityActivation2024Test.java

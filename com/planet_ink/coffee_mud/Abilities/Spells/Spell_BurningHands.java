@@ -11,6 +11,9 @@ import com.planet_ink.coffee_mud.Common.interfaces.*;
 import com.planet_ink.coffee_mud.Exits.interfaces.*;
 import com.planet_ink.coffee_mud.Items.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat.SavingThrow;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkDefense;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
 import com.planet_ink.coffee_mud.MOBS.interfaces.*;
 import com.planet_ink.coffee_mud.Races.interfaces.*;
@@ -34,6 +37,7 @@ import java.util.*;
 */
 public class Spell_BurningHands extends Spell
 {
+	private static final int CROWNfall_CONE_RANGE=3;
 
 	@Override
 	public String ID()
@@ -73,6 +77,75 @@ public class Spell_BurningHands extends Spell
 	public long flags()
 	{
 		return Ability.FLAG_FIREBASED;
+	}
+
+	public boolean invokeCrownfall(final MOB mob, final List<String> commands, final int slotLevel, final int saveDC)
+	{
+		return Crownfall5eSpellcasting.withResolvedCombat(this,()->invokeCone(mob,commands,slotLevel,saveDC));
+	}
+
+	@Override
+	public int maxRange()
+	{
+		return Crownfall5eSpellcasting.resolvesCombat(this) ? CROWNfall_CONE_RANGE : super.maxRange();
+	}
+
+	private boolean invokeCone(final MOB mob, final List<String> commands, final int slotLevel, final int saveDC)
+	{
+		final Room room=mob.location();
+		if(room==null || slotLevel<1 || slotLevel>9) return false;
+		final Set<MOB> targets=new LinkedHashSet<MOB>();
+		int start=0;
+		for(int i=0;i<=commands.size();i++)
+		{
+			if(i<commands.size() && !commands.get(i).equals("+")) continue;
+			if(i==start && !commands.isEmpty())
+			{
+				mob.tell(L("Separate named Burning Hands targets with +."));
+				return false;
+			}
+			final MOB target=getTarget(mob,commands.subList(start,i),null);
+			if(target==null) return false;
+			if(!Crownfall5eSpellcasting.inSpellRange(mob,target,CROWNfall_CONE_RANGE))
+			{
+				mob.tell(L("Choose Burning Hands targets within 15 feet."));
+				return false;
+			}
+			targets.add(target);
+			start=i+1;
+		}
+		final List<CMMsg> casts=new ArrayList<CMMsg>();
+		for(final MOB target:targets)
+		{
+			final CMMsg cast=CMClass.getMsg(mob,target,this,CMMsg.MASK_HANDS|somaticCastCode(mob,target,false),
+				casts.isEmpty()?L("^S<S-NAME> incant(s), and a fan of flames erupts!^?")+CMLib.protocol().msp("fireball.wav",40):null);
+			if(!room.okMessage(mob,cast)) return false;
+			casts.add(cast);
+		}
+		final MOB first=targets.iterator().next();
+		if(!super.invoke(mob,commands,first,false,0)) return false;
+		if(!proficiencyCheck(mob,0,false))
+			return maliciousFizzle(mob,first,L("<S-NAME> incant(s), but flub(s) the spell."));
+
+		invoker=mob;
+		final int damage=Crownfall5eSpellcasting.burningHandsDamage(slotLevel,CMLib.dice());
+		for(final CMMsg cast:casts)
+		{
+			if(!(cast.target() instanceof MOB)) continue;
+			final MOB target=(MOB)cast.target();
+			if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()) continue;
+			room.send(mob,cast);
+			if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()) continue;
+			final int save=Crownfall5eSpellcasting.rollSpellSave(target,SavingThrow.DEXTERITY);
+			final boolean evasion=Crownfall5eMonkDefense.hasEvasion(target) && CMLib.flags().isAliveAwakeMobile(target,true);
+			final int resolved=Crownfall5eSpellcasting.dexterityHalfDamage(damage,save>=saveDC,evasion);
+			mob.tell(L("Burning Hands: @x1 rolls @x2 vs Dexterity DC @x3. @x4 fire damage before defenses.",
+				target.name(mob),Integer.toString(save),Integer.toString(saveDC),Integer.toString(resolved)));
+			if(resolved>0)
+				CMLib.combat().postDamage(mob,target,this,resolved,CMMsg.MASK_ALWAYS|CMMsg.TYP_FIRE,
+					Weapon.TYPE_BURNING,L("The flaming hands <DAMAGE> <T-NAME>!"));
+		}
+		return true;
 	}
 
 	@Override

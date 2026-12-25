@@ -977,7 +977,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		{
 			if(weapon instanceof Ability)
 			{
-				if((damage>0)
+				if(!Crownfall5eSpellcasting.resolvesCombat(weapon)&&(damage>0)
 				&&(attacker.isMine(weapon)||(attacker.phyStats().level()>1))) // why >1? because quickly made fake-mobs tend to have lvl=1
 					damage = modifySpellDamage(attacker, target, damage);
 				if((((Ability)weapon).affecting() instanceof Item)
@@ -2564,6 +2564,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	@Override
 	public boolean checkDamageSaves(final MOB mob, final CMMsg msg)
 	{
+		if(Crownfall5eSpellcasting.resolvesCombat(msg.tool())) return true;
 		int chanceToFail = 0;
 		if(msg.tool() instanceof Weapon)
 		{
@@ -2659,6 +2660,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	@Override
 	public boolean checkSavingThrows(final MOB mob, final CMMsg msg)
 	{
+		if(Crownfall5eSpellcasting.resolvesCombat(msg.tool())) return true;
 		if ((msg.targetMinor() != CMMsg.TYP_WEAPONATTACK) && (msg.value() <= 0))
 		{
 			int chanceToFail = 0;
