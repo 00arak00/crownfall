@@ -2,6 +2,7 @@ package com.planet_ink.coffee_mud.Libraries;
 
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
+import com.planet_ink.coffee_mud.Libraries.interfaces.DiceLibrary;
 
 /** 5e spellcasting ability and proficiency calculations for the single-class rules layer. */
 public final class Crownfall5eSpellcasting
@@ -23,6 +24,11 @@ public final class Crownfall5eSpellcasting
     public static int abilityModifier(final int score)
     {
         return (int)Math.floor((score-10)/2.0);
+    }
+
+    public static int cureWoundsHealing(final int slotLevel, final int abilityScore, final DiceLibrary dice)
+    {
+        return Math.max(0,dice.roll(2*slotLevel,8,abilityModifier(abilityScore)));
     }
 
     public static int spellSaveDC(final String className, final int level, final int abilityScore)

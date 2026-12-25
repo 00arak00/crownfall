@@ -1,6 +1,8 @@
 package com.planet_ink.coffee_mud.Libraries;
 
+import java.lang.reflect.Proxy;
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
+import com.planet_ink.coffee_mud.Libraries.interfaces.DiceLibrary;
 
 public class Crownfall5eSpellcastingTest
 {
@@ -17,6 +19,17 @@ public class Crownfall5eSpellcastingTest
         check(Crownfall5eSpellcasting.spellAttackBonus("Wizard",5,16)==6,"Wizard attack at level 5, INT 16");
         check(Crownfall5eSpellcasting.abilityModifier(9)==-1,"negative modifier floors correctly");
         check(Crownfall5eSpellcasting.isSpellcastingClass("Warlock"),"Warlock is spellcasting class");
-        System.out.println("PASS: spellcasting ability, DC, attack bonus, and class mapping.");
+        final DiceLibrary dice=(DiceLibrary)Proxy.newProxyInstance(DiceLibrary.class.getClassLoader(),
+            new Class<?>[]{DiceLibrary.class},(proxy,method,roll)->{
+                check(method.getName().equals("roll") && ((Integer)roll[1])==8,"Cure Wounds uses d8s");
+                return ((Integer)roll[0])*4+((Integer)roll[2]);
+            });
+        check(Crownfall5eSpellcasting.cureWoundsHealing(1,16,dice)==11,"level 1 uses 2d8 plus the modifier");
+        check(Crownfall5eSpellcasting.cureWoundsHealing(2,16,dice)==19,"level 2 adds two dice without repeating the modifier");
+        check(Crownfall5eSpellcasting.cureWoundsHealing(9,9,dice)==71,"level 9 uses 18d8 and applies a negative modifier");
+        final DiceLibrary ones=(DiceLibrary)Proxy.newProxyInstance(DiceLibrary.class.getClassLoader(),
+            new Class<?>[]{DiceLibrary.class},(proxy,method,roll)->((Integer)roll[0])+((Integer)roll[2]));
+        check(Crownfall5eSpellcasting.cureWoundsHealing(1,1,ones)==0,"healing cannot be negative");
+        System.out.println("PASS: spellcasting ability, DC, attack bonus, and 2024 Cure Wounds scaling.");
     }
 }

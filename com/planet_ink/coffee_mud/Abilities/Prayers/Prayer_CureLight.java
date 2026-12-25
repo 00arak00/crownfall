@@ -11,6 +11,7 @@ import com.planet_ink.coffee_mud.Common.interfaces.*;
 import com.planet_ink.coffee_mud.Exits.interfaces.*;
 import com.planet_ink.coffee_mud.Items.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
 import com.planet_ink.coffee_mud.MOBS.interfaces.*;
 import com.planet_ink.coffee_mud.Races.interfaces.*;
@@ -109,10 +110,32 @@ public class Prayer_CureLight extends Prayer implements MendingSkill
 	@Override
 	public boolean invoke(final MOB mob, final List<String> commands, final Physical givenTarget, final boolean auto, final int asLevel)
 	{
+		return invokeHealing(mob,commands,givenTarget,auto,asLevel,0,0);
+	}
+
+	/** The Crownfall bridge supplies its slot level separately from CoffeeMud's native caster level. */
+	public boolean invokeCrownfall(final MOB mob, final List<String> commands, final int slotLevel, final int abilityScore)
+	{
+		if(slotLevel<1 || slotLevel>9 || mob.location()==null)
+			return false;
+		return invokeHealing(mob,commands,commands.isEmpty()?mob:null,false,0,slotLevel,abilityScore);
+	}
+
+	private boolean invokeHealing(final MOB mob, final List<String> commands, final Physical givenTarget,
+								  final boolean auto, final int asLevel, final int slotLevel, final int abilityScore)
+	{
 		final MOB target=this.getTarget(mob,commands,givenTarget);
 		if(target==null)
 			return false;
-		final boolean undead=CMLib.flags().isUndead(target);
+		final boolean crownfall=slotLevel>0;
+		if(crownfall && (target.amDead() || target.location()!=mob.location()
+			|| (target!=mob && ((mob.getVictim()==target && mob.rangeToTarget()>0)
+							 || (target.getVictim()==mob && target.rangeToTarget()>0)))))
+		{
+			mob.tell(L("Cure Wounds requires a target within touch range that isn't dead."));
+			return false;
+		}
+		final boolean undead=!crownfall && CMLib.flags().isUndead(target);
 
 		if(!super.invoke(mob,commands,givenTarget,auto,asLevel))
 			return false;
@@ -121,17 +144,27 @@ public class Prayer_CureLight extends Prayer implements MendingSkill
 
 		if(success)
 		{
-			final CMMsg msg=CMClass.getMsg(mob,target,this,(!undead?0:CMMsg.MASK_MALICIOUS)|verbalCastCode(mob,target,auto),auto?L("A faint white glow surrounds <T-NAME>."):L("^S<S-NAME> @x1, delivering a light healing touch to <T-NAMESELF>.^?",prayWord(mob)));
-			if(mob.location().okMessage(mob,msg))
+			final int castCode=crownfall ? modifyCastCode(CMMsg.MSG_CAST_VERBAL_SPELL,mob,target,auto)
+				: (!undead?0:CMMsg.MASK_MALICIOUS)|verbalCastCode(mob,target,auto);
+			final CMMsg msg=CMClass.getMsg(mob,target,this,castCode,auto?L("A faint white glow surrounds <T-NAME>."):L("^S<S-NAME> @x1, delivering a light healing touch to <T-NAMESELF>.^?",prayWord(mob)));
+			final Room room=mob.location();
+			if(room.okMessage(mob,msg))
 			{
-				mob.location().send(mob,msg);
-				final int healing=CMLib.dice().roll(2,adjustedLevel(mob,asLevel),4);
+				room.send(mob,msg);
+				final int healing=crownfall ? Crownfall5eSpellcasting.cureWoundsHealing(slotLevel,abilityScore,CMLib.dice())
+					: CMLib.dice().roll(2,adjustedLevel(mob,asLevel),4);
 				final int oldHP=target.curState().getHitPoints();
-				CMLib.combat().postHealing(mob,target,this,healing,CMMsg.MASK_ALWAYS|CMMsg.TYP_CAST_SPELL,null);
-				if(target.curState().getHitPoints()>oldHP)
+				final boolean delivered=CMLib.combat().postHealing(mob,target,this,healing,CMMsg.MASK_ALWAYS|CMMsg.TYP_CAST_SPELL,null);
+				if(crownfall && !delivered)
+					return false;
+				if(crownfall)
+					mob.tell(L("Cure Wounds restores @x1 HP.",Integer.toString(Math.max(0,target.curState().getHitPoints()-oldHP))));
+				else if(target.curState().getHitPoints()>oldHP)
 					target.tell(L("You feel a little better!"));
 				lastCastHelp=System.currentTimeMillis();
 			}
+			else if(crownfall)
+				return false;
 		}
 		else
 			beneficialWordsFizzle(mob,target,auto?"":L("<S-NAME> @x1 for <T-NAMESELF>, but nothing happens.",prayWord(mob)));

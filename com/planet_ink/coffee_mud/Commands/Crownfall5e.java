@@ -31,6 +31,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eArchdruid;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots.CastResult;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
+import com.planet_ink.coffee_mud.Abilities.Prayers.Prayer_CureLight;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eCharacterData.Record;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
@@ -1259,8 +1260,12 @@ public class Crownfall5e extends StdCommand
         final List<String> spellArgs=new ArrayList<String>();
         for(int i=4;i<commands.size();i++) spellArgs.add(commands.get(i));
         final Ability castingAbility=selected;
+        final boolean cureWounds=spell.id.equals("Prayer_CureLight") && castingAbility instanceof Prayer_CureLight;
         final java.util.function.BooleanSupplier invoke=()->Crownfall5eConcentration.invoke(mob,spell,
-            ()->castingAbility.invoke(mob,spellArgs,null,false,0));
+            ()->cureWounds
+                ? ((Prayer_CureLight)castingAbility).invokeCrownfall(mob,spellArgs,slotLevel,
+                    mob.charStats().getStat(Crownfall5eSpellcasting.abilityStat(r.characterClass.name())))
+                : castingAbility.invoke(mob,spellArgs,null,false,0));
         final CastResult result=usesSlot
             ? Crownfall5eSpellSlots.castWithSlot(mob,r.characterClass.name(),r.level,slotLevel,invoke)
             : (invoke.getAsBoolean() ? CastResult.CAST : CastResult.INVOKE_FAILED);
@@ -1286,7 +1291,7 @@ public class Crownfall5e extends StdCommand
         }
         else if(spell.level==0) mob.tell("You cast the cantrip without expending a 5e spell slot.");
         if(wizardFreeCast) mob.tell("Wizard capstone: "+spell.name+" was cast without expending a spell slot.");
-        if(slotLevel>spell.level)
+        if(slotLevel>spell.level && !cureWounds)
             mob.tell("The selected higher-level slot is tracked, but CoffeeMud's native spell effect is not yet scaled for upcasting.");
         mob.tell("Native CoffeeMud mana costs and resistance rules still apply. Only spells in the current mapped catalog are accepted.");
     }
