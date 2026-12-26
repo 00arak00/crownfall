@@ -126,7 +126,8 @@ public final class Crownfall5eInitiative
         if(actor==opponent || opponent==null || !actor.mayPhysicallyAttack(opponent))
             return "Choose an opponent you can fight in this room.";
         final boolean starting=!enrolled(actor) && !enrolled(opponent);
-        final String result=enter(actor,opponent,CMLib.dice().roll(1,20,0),CMLib.dice().roll(1,20,0));
+        final String result=enter(actor,opponent,Crownfall5eCombat.rollD20(false,Crownfall5eConditions.incapacitated(actor)),
+            Crownfall5eCombat.rollD20(false,Crownfall5eConditions.incapacitated(opponent)));
         if(starting && !opponent.isMonster() && enrolled(actor) && enrolled(opponent))
             opponent.tell("Crownfall initiative began. "+status(opponent));
         return result;
@@ -294,6 +295,11 @@ public final class Crownfall5eInitiative
 
     public static boolean allowAction(final MOB actor)
     {
+        if(Crownfall5eConditions.downed(actor))
+        {
+            actor.tell("You are unconscious at 0 HP.");
+            return false;
+        }
         if(ownedTurn(actor)>=0) return true;
         actor.tell("Wait for your Crownfall turn.");
         return false;
@@ -302,9 +308,14 @@ public final class Crownfall5eInitiative
     /** Reserves a budget before resolving an effect. Closing without spending releases it. */
     public static Use reserve(final MOB mob, final Cost cost, final boolean report)
     {
+        if(Crownfall5eConditions.downed(mob))
+        {
+            if(report) mob.tell("You are unconscious at 0 HP.");
+            return null;
+        }
         if(!enrolled(mob)) return new Use(null,null);
         final String error;
-        if(!CMLib.flags().isAliveAwakeMobile(mob,true))
+        if(Crownfall5eConditions.incapacitated(mob) || !CMLib.flags().isAliveAwakeMobile(mob,true))
             error="You cannot act right now.";
         else
         {
@@ -446,6 +457,12 @@ public final class Crownfall5eInitiative
 
     public static String endTurn(final MOB mob)
     {
+        return endTurn(mob,false);
+    }
+
+    private static String endTurn(final MOB mob, final boolean automatic)
+    {
+        if(!automatic && Crownfall5eConditions.downed(mob)) return "Initiative resolves your turn while you are unconscious.";
         final MOB next;
         final String result;
         synchronized(Crownfall5eInitiative.class)
@@ -484,6 +501,13 @@ public final class Crownfall5eInitiative
     /** A managed NPC gets one native attack attempt, then hands off without a player command. */
     public static void tick(final MOB mob)
     {
+        final long owned=ownedTurn(mob);
+        Crownfall5eConditions.tick(mob,owned);
+        if(owned>0 && Crownfall5eConditions.incapacitated(mob))
+        {
+            endTurn(mob,true);
+            return;
+        }
         if(!mob.isMonster()) return;
         final Encounter encounter;
         final MOB target;

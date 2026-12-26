@@ -12,7 +12,9 @@ import com.planet_ink.coffee_mud.Exits.interfaces.*;
 import com.planet_ink.coffee_mud.Items.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
+import com.planet_ink.coffee_mud.Libraries.MUDFight;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
 import com.planet_ink.coffee_mud.MOBS.interfaces.*;
 import com.planet_ink.coffee_mud.Races.interfaces.*;
@@ -95,16 +97,20 @@ public class Spell_ShockingGrasp extends Spell
 		final int natural=Crownfall5eSpellcasting.rollMeleeSpellAttack(mob,target);
 		final int armorClass=Crownfall5eCombat.armorClass(target);
 		final boolean hit=Crownfall5eSpellcasting.spellAttackHits(natural,attackBonus,armorClass);
+		final boolean critical=hit && (natural==20 || Crownfall5eConditions.downed(target));
 		mob.tell(L("Shocking Grasp: d20 @x1, total @x2 vs AC @x3. @x4",
 			Integer.toString(natural),Integer.toString(natural+attackBonus),Integer.toString(armorClass),
-			hit?(natural==20?L("Critical hit."):L("Hit.")):L("Miss.")));
+			hit?(critical?L("Critical hit."):L("Hit.")):L("Miss.")));
 		if(hit)
 		{
 			com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.suppressOpportunity(target);
 			invoker=mob;
-			final int damage=Crownfall5eSpellcasting.shockingGraspDamage(level,natural==20,CMLib.dice());
-			CMLib.combat().postDamage(mob,target,this,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_ELECTRIC,
-				Weapon.TYPE_STRIKING,L("The shocking grasp <DAMAGES> <T-NAME>!"));
+			final int damage=Crownfall5eSpellcasting.shockingGraspDamage(level,critical,CMLib.dice());
+			final CombatLibrary combat=CMLib.combat();
+			final String effect=L("The shocking grasp <DAMAGES> <T-NAME>!");
+			if(combat instanceof MUDFight)
+				((MUDFight)combat).postDamage(mob,target,this,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_ELECTRIC,Weapon.TYPE_STRIKING,effect,critical);
+			else combat.postDamage(mob,target,this,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_ELECTRIC,Weapon.TYPE_STRIKING,effect);
 		}
 		return true;
 	}

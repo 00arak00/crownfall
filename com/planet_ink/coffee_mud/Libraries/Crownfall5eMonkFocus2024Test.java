@@ -138,7 +138,8 @@ public final class Crownfall5eMonkFocus2024Test {
         MOB defender=monk(10);
         cmd.execute(defender,Arrays.asList("5E","FOCUS","PATIENT","DODGE"),0);
         check(points(defender,10)==9 && Crownfall5eMonkFocus2024.dodgeActive(defender),"Dodge");
-        check(Crownfall5eMonkFocus2024.absorb(defender,5)==0 && Crownfall5eMonkFocus2024.absorb(defender,6)==3,"2d8 temporary HP");
+        check(Crownfall5eConditions.applyDamage(defender,target,5,false).lostHP==0
+            && Crownfall5eConditions.applyDamage(defender,target,6,false).lostHP==3,"2d8 temporary HP");
         Crownfall5eMonkFocus2024.rest(defender,false);
         check(points(defender,10)==10 && !Crownfall5eMonkFocus2024.dodgeActive(defender),"short rest");
         check(Crownfall5eMonkFocus2024.strikeDamage(defender,true)==12,"two dice plus Dexterity");

@@ -78,7 +78,7 @@ public final class Crownfall5eSpellcasting
     {
         final boolean prone=Crownfall5eMobTopple2024.prone(target);
         final boolean advantage=!Crownfall5eRogueFeatures.suppressesAttackAdvantage(target)
-            && (prone || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
+            && (prone || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
         final boolean disadvantage=Crownfall5eMobTopple2024.prone(caster)
             || (Crownfall5eMonkFocus2024.dodgeActive(target) && CMLib.flags().canBeSeenBy(caster,target));
         return Crownfall5eCombat.rollD20(advantage,disadvantage);
@@ -86,6 +86,8 @@ public final class Crownfall5eSpellcasting
 
     public static int rollSpellSave(final MOB target, final SavingThrow save)
     {
+        if(Crownfall5eConditions.downed(target) && (save==SavingThrow.STRENGTH || save==SavingThrow.DEXTERITY))
+            return Integer.MIN_VALUE;
         final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(target);
         final String className=record.characterClass==null ? null : record.characterClass.name();
         final boolean proficient=Crownfall5eCombat.classSavingThrowProficient(className,save)

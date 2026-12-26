@@ -35,13 +35,13 @@ public final class Crownfall5eActiveFeatures
         return s;
     }
     private static boolean canAct(final MOB mob) {
-        return mob!=null && !mob.amDead() && !mob.amDestroyed()
+        return mob!=null && !Crownfall5eConditions.incapacitated(mob)
             && CMLib.flags().isAliveAwakeMobile(mob,true);
     }
     private static boolean checkRage(final MOB mob, final Crownfall5eActionTiming2024.State s, final long now) {
         if(!s.raging(now)) { s.endRage(); return false; }
         if(Crownfall5eCharacterData.load(mob).characterClass!=Crownfall5eCombat.CoreClass.BARBARIAN) { s.endRage(); return false; }
-        final boolean unconscious=mob.amDead() || mob.amDestroyed() || CMLib.flags().isSleeping(mob);
+        final boolean unconscious=mob.amDead() || mob.amDestroyed() || Crownfall5eConditions.downed(mob) || CMLib.flags().isSleeping(mob);
         return s.checkRage(now,isWearingHeavyArmor(mob),!canAct(mob),unconscious);
     }
     public static boolean isRaging(final MOB mob) {
@@ -365,7 +365,7 @@ public final class Crownfall5eActiveFeatures
             if(use==null) return -6;
             if(!Crownfall5eFeatureData.spend(paladin,r.characterClass.name(),r.level,
                     paladin.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CHARISMA),"Lay on Hands",amount)) return 0;
-            target.curState().adjHitPoints(amount,target.maxState());
+            Crownfall5eConditions.heal(target,amount);
             use.spend();
         }
         return amount;

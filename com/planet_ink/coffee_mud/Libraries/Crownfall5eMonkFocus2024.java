@@ -42,7 +42,7 @@ public final class Crownfall5eMonkFocus2024 {
         int points=Crownfall5eResourceLedger2024.current(mob,"Monk",POOL,lv);
         State s=state(mob,false);
         return "Focus Points "+points+"/"+(lv>=2?lv:0)+"; Martial Arts 1d"+Crownfall5eMonkRules2024.die(lv)
-            +"; temporary HP "+(s==null?0:s.defense.remaining())
+            +"; temporary HP "+Crownfall5eConditions.temporary(mob)
             +(lv<2?"":("; Uncanny Metabolism "+(mob.findTattoo(USED)!=null?"spent":s!=null&&s.uncanny?"readied":"available")));
     }
     static boolean monkWeapon(Weapon weapon) {
@@ -111,7 +111,8 @@ public final class Crownfall5eMonkFocus2024 {
                     }
                 }
                 else timing.spendBonus(now);
-                if(dodge) state(mob,true).defense.activate(now,temporary);
+                if(dodge) state(mob,true).defense.activate(now,0);
+                Crownfall5eConditions.offerTemporary(mob,temporary);
                 use.spend();
             }
             return null;
@@ -127,10 +128,6 @@ public final class Crownfall5eMonkFocus2024 {
         return active && !defender.amDead() && !defender.amDestroyed()
             && CMLib.flags().isAliveAwakeMobile(defender,true)
             && com.planet_ink.coffee_mud.Abilities.Misc.Crownfall5eSlowEffect2024.speed(defender)>0;
-    }
-    static int absorb(MOB target,int damage) {
-        State s=state(target,false);
-        return s==null?damage:s.defense.absorb(damage);
     }
     public static void rest(MOB mob,boolean longRest) {
         synchronized(mob) {

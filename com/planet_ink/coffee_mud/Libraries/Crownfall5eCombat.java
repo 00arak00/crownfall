@@ -540,6 +540,7 @@ public final class Crownfall5eCombat
         final Crownfall5eMasteryEffects2024.Roll mastery=Crownfall5eMobMastery2024.consume(attacker,defender);
         final int proneRange=Crownfall5eMobTopple2024.range(attacker,defender);
         final boolean proneTarget=Crownfall5eMobTopple2024.prone(defender);
+        final boolean downed=Crownfall5eConditions.downed(defender);
         final boolean disadvantage=patientDefense||mastery.disadvantage||Crownfall5eTopple2024.attackDisadvantage(
             Crownfall5eMobTopple2024.prone(attacker),proneTarget,proneRange);
         final boolean strength=abilityCode==CharStats.STAT_STRENGTH;
@@ -548,12 +549,16 @@ public final class Crownfall5eCombat
                                                disadvantage,result.window) : null;
         result.strike=reckless==null?null:reckless.strike;
         final boolean advantage=result.strike==null && !elusive && (recklessExposure || (reckless!=null && reckless.advantage)
-            || mastery.advantage || Crownfall5eTopple2024.attackAdvantage(proneTarget,proneRange));
+            || mastery.advantage || downed || Crownfall5eTopple2024.attackAdvantage(proneTarget,proneRange));
         final int sundering=Crownfall5eRecklessAttack.sundering(attacker,defender,result.window);
         final int naturalRoll=rollD20(advantage,disadvantage);
 
         if(naturalRoll == 1)
-            return Crownfall5eStrokeOfLuck.consumeAttackMiss(attacker);
+        {
+            final boolean hit=Crownfall5eStrokeOfLuck.consumeAttackMiss(attacker);
+            result.critical=hit && downed && proneRange==0;
+            return hit;
+        }
         final int criticalThreshold=Crownfall5eSubclasses.criticalThreshold(
             className,level,Crownfall5eSubclasses.selected(attacker));
         if(naturalRoll >= criticalThreshold)
@@ -565,11 +570,16 @@ public final class Crownfall5eCombat
         // A successful attack must not consume miss-only resources. Previously,
         // an unassisted miss returned true and incorrectly hit the defender.
         if(!Crownfall5eAttackResolution.needsMissRecovery(baseTotal,targetAC))
+        {
+            result.critical=downed && proneRange==0;
             return true;
+        }
         final int inspiration=Crownfall5eActiveFeatures.consumeBardicInspirationBonus(attacker);
         final int inspiredTotal=baseTotal+inspiration;
         final int precision=Crownfall5eBattleMaster.consumePrecisionBonus(attacker,inspiredTotal,targetAC);
         final boolean hit=Crownfall5eAttackResolution.hitsAfterRecovery(baseTotal,inspiration,precision,targetAC);
-        return hit || Crownfall5eStrokeOfLuck.consumeAttackMiss(attacker);
+        final boolean recovered=hit || Crownfall5eStrokeOfLuck.consumeAttackMiss(attacker);
+        result.critical=recovered && downed && proneRange==0;
+        return recovered;
     }
 }

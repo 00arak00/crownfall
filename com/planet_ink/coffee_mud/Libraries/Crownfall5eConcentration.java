@@ -12,7 +12,6 @@ import java.util.function.BooleanSupplier;
 
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
-import com.planet_ink.coffee_mud.Common.interfaces.PhyStats;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.Locales.interfaces.Room;
 import com.planet_ink.coffee_mud.core.CMLib;
@@ -165,7 +164,12 @@ public final class Crownfall5eConcentration
             cast.effects.removeIf(effect->!attached(effect.get()));
             hasEffects=!cast.complete || !cast.effects.isEmpty();
         }
-        if(hasEffects && canConcentrate(caster) && System.nanoTime()-cast.deadline<0)
+        if(!canConcentrate(caster))
+        {
+            if(end(caster,cast)) caster.tell("Your concentration ends because you are incapacitated.");
+            return false;
+        }
+        if(hasEffects && System.nanoTime()-cast.deadline<0)
             return true;
         end(caster,cast);
         return false;
@@ -173,9 +177,7 @@ public final class Crownfall5eConcentration
 
     private static boolean canConcentrate(final MOB caster)
     {
-        return !caster.amDead() && !caster.amDestroyed()
-            && (caster.phyStats().disposition()&PhyStats.IS_SLEEPING)==0
-            && (caster.phyStats().sensesMask()&PhyStats.CAN_NOT_MOVE)==0;
+        return !Crownfall5eConditions.incapacitated(caster);
     }
 
     public static boolean isCastingRitual(final MOB caster)
@@ -294,5 +296,15 @@ public final class Crownfall5eConcentration
             caster.tell("Concentration maintained ("+total+" vs. DC "+dc+").");
         else if(end(caster,cast))
             caster.tell("Concentration on "+cast.spell.name+" ended ("+total+" vs. DC "+dc+").");
+    }
+
+    static void onIncapacitated(final MOB caster)
+    {
+        if(isCastingRitual(caster))
+        {
+            interruptRitual(caster);
+            return;
+        }
+        if(end(caster)) caster.tell("Your concentration ends because you are incapacitated.");
     }
 }

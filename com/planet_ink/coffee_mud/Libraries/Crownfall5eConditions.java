@@ -1,0 +1,291 @@
+package com.planet_ink.coffee_mud.Libraries;
+
+import java.lang.ref.WeakReference;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import com.planet_ink.coffee_mud.Common.interfaces.PhyStats;
+import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
+import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
+import com.planet_ink.coffee_mud.core.CMLib;
+import com.planet_ink.coffee_mud.core.CMProps;
+
+/** Crownfall's temporary HP and zero-HP state, using native current HP. */
+public final class Crownfall5eConditions
+{
+    private static final Map<MOB,State> STATES=new WeakHashMap<MOB,State>();
+
+    enum Outcome { CONTINUE, STABLE, REVIVED, DEAD }
+
+    static final class State
+    {
+        int temporary, successes, failures;
+        boolean downed, stable, deathPending;
+        long recoverAt, lastTurn, nextSaveAt;
+        WeakReference<MOB> attacker;
+
+        void offer(final int amount) { temporary=Math.max(temporary,amount); }
+
+        int absorb(final int amount)
+        {
+            final int absorbed=Math.min(temporary,amount);
+            temporary-=absorbed;
+            return amount-absorbed;
+        }
+
+        Outcome roll(final int die)
+        {
+            if(die==20) return Outcome.REVIVED;
+            if(die<10) return fail(die==1?2:1);
+            if(++successes<3) return Outcome.CONTINUE;
+            stabilize();
+            return Outcome.STABLE;
+        }
+
+        Outcome fail(final int count)
+        {
+            stable=false;
+            failures+=count;
+            deathPending=failures>=3;
+            return deathPending?Outcome.DEAD:Outcome.CONTINUE;
+        }
+
+        void stabilize()
+        {
+            stable=true;
+            successes=0;
+            failures=0;
+        }
+
+        void regainHP()
+        {
+            downed=stable=deathPending=false;
+            successes=failures=0;
+            attacker=null;
+        }
+    }
+
+    static final class Damage
+    {
+        final int lostHP;
+        final boolean collapsed, death, downedHit;
+
+        Damage(final int lostHP, final boolean collapsed, final boolean death, final boolean downedHit)
+        {
+            this.lostHP=lostHP;
+            this.collapsed=collapsed;
+            this.death=death;
+            this.downedHit=downedHit;
+        }
+    }
+
+    private Crownfall5eConditions() {}
+
+    private static synchronized State state(final MOB mob, final boolean create)
+    {
+        if(!create && STATES.isEmpty()) return null;
+        return create?STATES.computeIfAbsent(mob,key->new State()):STATES.get(mob);
+    }
+
+    static boolean massive(final int hp, final int damage, final int maximum)
+    {
+        return maximum<=0 || (long)damage-hp>=maximum;
+    }
+
+    public static boolean downed(final MOB mob)
+    {
+        if(mob==null) return false;
+        final State state=state(mob,false);
+        if(state==null) return false;
+        synchronized(mob.curState()) { return state.downed && mob.curState().getHitPoints()==0; }
+    }
+
+    public static boolean incapacitated(final MOB mob)
+    {
+        return mob.amDead() || mob.amDestroyed() || downed(mob)
+            || (mob.phyStats().disposition()&PhyStats.IS_SLEEPING)!=0
+            || (mob.phyStats().sensesMask()&PhyStats.CAN_NOT_MOVE)!=0;
+    }
+
+    public static int temporary(final MOB mob)
+    {
+        final State state=state(mob,false);
+        if(state==null) return 0;
+        synchronized(mob.curState()) { return state.temporary; }
+    }
+
+    public static void offerTemporary(final MOB mob, final int amount)
+    {
+        if(amount<=0 || mob.amDead() || mob.amDestroyed()) return;
+        synchronized(mob.curState()) { state(mob,true).offer(amount); }
+    }
+
+    public static void longRest(final MOB mob)
+    {
+        final State state=state(mob,false);
+        if(state!=null)
+            synchronized(mob.curState()) { state.temporary=0; }
+    }
+
+    static synchronized void death(final MOB mob) { STATES.remove(mob); }
+
+    static Damage applyDamage(final MOB target, final MOB attacker, final int amount, final boolean critical)
+    {
+        final long turn=Crownfall5eInitiative.ownedTurn(target);
+        final boolean eligible=turn!=0 && !target.isMonster() && Crownfall5eCharacterData.load(target).characterClass!=null;
+        synchronized(target.curState())
+        {
+            State state=state(target,false);
+            final int hp=target.curState().getHitPoints();
+            final int maximum=target.maxState().getHitPoints();
+            if(state!=null && hp>0 && state.downed) state.regainHP();
+            if(amount<=0 || target.amDead() || (state!=null && state.deathPending))
+                return new Damage(0,false,false,false);
+            final int remainder=state==null?amount:state.absorb(amount);
+            if(hp<=0)
+            {
+                if(state==null || !state.downed) return new Damage(0,false,false,false);
+                state.attacker=new WeakReference<MOB>(attacker);
+                if(massive(0,remainder,maximum)) state.deathPending=true;
+                else state.fail(critical?2:1);
+                return new Damage(0,false,state.deathPending,true);
+            }
+            if(remainder==0) return new Damage(0,false,false,false);
+            target.curState().adjHitPoints(-remainder,target.maxState());
+            final int lost=Math.min(hp,remainder);
+            if(target.curState().getHitPoints()>0) return new Damage(lost,false,false,false);
+            if(!eligible) return new Damage(lost,false,true,false);
+            if(state==null) state=state(target,true);
+            state.downed=true;
+            state.deathPending=massive(hp,remainder,maximum);
+            state.attacker=new WeakReference<MOB>(attacker);
+            state.lastTurn=Math.max(0L,turn);
+            state.nextSaveAt=System.nanoTime()+Crownfall5eActionTiming2024.ROUND_NANOS;
+            return new Damage(lost,!state.deathPending,state.deathPending,false);
+        }
+    }
+
+    private static long recoveryDeadline()
+    {
+        return System.currentTimeMillis()+CMLib.dice().roll(1,4,0)*(long)CMProps.getMillisPerMudHour();
+    }
+
+    /** Save at the start of a new owned turn, or on native ticks after initiative ends. */
+    static void tick(final MOB mob, final long ownedTurn)
+    {
+        final State state=state(mob,false);
+        if(state==null) return;
+        final Outcome outcome;
+        final MOB attacker;
+        final int die;
+        synchronized(mob.curState())
+        {
+            if(!state.downed || state.deathPending || mob.amDead()) return;
+            if(mob.curState().getHitPoints()>0)
+            {
+                state.regainHP();
+                return;
+            }
+            if(state.stable)
+            {
+                if(System.currentTimeMillis()<state.recoverAt) return;
+                die=0;
+                outcome=Outcome.REVIVED;
+            }
+            else
+            {
+                if(ownedTurn<0 || (ownedTurn>0 ? state.lastTurn==ownedTurn : System.nanoTime()-state.nextSaveAt<0)) return;
+                state.lastTurn=ownedTurn;
+                state.nextSaveAt=System.nanoTime()+Crownfall5eActionTiming2024.ROUND_NANOS;
+                die=CMLib.dice().roll(1,20,0);
+                outcome=state.roll(die);
+            }
+            attacker=state.attacker==null?null:state.attacker.get();
+            if(outcome==Outcome.STABLE) state.recoverAt=recoveryDeadline();
+            if(outcome==Outcome.REVIVED)
+            {
+                mob.curState().setHitPoints(1);
+                state.regainHP();
+            }
+        }
+        if(die>0) mob.tell("Death save: "+die+". "+status(mob));
+        if(outcome==Outcome.REVIVED) mob.tell("You regain 1 HP and wake up.");
+        if(outcome==Outcome.DEAD) CMLib.combat().postDeath(attacker,mob,null);
+    }
+
+    public static void healed(final MOB mob)
+    {
+        final State state=state(mob,false);
+        if(state==null) return;
+        synchronized(mob.curState())
+        {
+            if(!state.downed || mob.curState().getHitPoints()<=0 || state.deathPending) return;
+            state.regainHP();
+        }
+        mob.tell("You regain consciousness.");
+    }
+
+    static void heal(final MOB mob, final int amount)
+    {
+        synchronized(mob.curState())
+        {
+            final State state=state(mob,false);
+            if(amount<=0 || mob.amDead() || (state!=null && state.deathPending)) return;
+            mob.curState().adjHitPoints(amount,mob.maxState());
+        }
+        healed(mob);
+    }
+
+    public static String status(final MOB mob)
+    {
+        final State state=state(mob,false);
+        if(state==null) return "Temporary HP: 0.";
+        synchronized(mob.curState())
+        {
+            final String health="Temporary HP: "+state.temporary+".";
+            if(!state.downed) return health;
+            if(state.deathPending) return "Death saves failed. "+health;
+            return (state.stable?"Stable at 0 HP.":"Unconscious at 0 HP. Death saves: "+state.successes+" successes, "+state.failures+" failures.")
+                +" "+health;
+        }
+    }
+
+    public static String firstAid(final MOB actor, final MOB target)
+    {
+        if(target==null || actor==target || actor.location()==null || actor.location()!=target.location()
+        || !CMLib.flags().canBeSeenBy(target,actor) || Crownfall5eMobTopple2024.range(actor,target)>0
+        || !canStabilize(target)) return "Choose a nearby unconscious creature that needs stabilization.";
+        if(incapacitated(actor)) return "You cannot administer first aid while incapacitated.";
+        try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(actor,Crownfall5eInitiative.Cost.ACTION,true))
+        {
+            if(use==null) return null;
+            if(!canStabilize(target)) return "That creature no longer needs stabilization.";
+            final int total=CMLib.dice().roll(1,20,0)
+                +Crownfall5eCombat.abilityModifier(actor.charStats().getStat(CharStats.STAT_WISDOM));
+            use.spend();
+            if(!stabilize(target,total)) return "First aid fails (Medicine "+total+" vs DC 10).";
+            target.tell(actor.name(target)+" stabilizes you at 0 HP.");
+            return "You stabilize "+target.name(actor)+" (Medicine "+total+" vs DC 10).";
+        }
+    }
+
+    static boolean stabilize(final MOB mob, final int total)
+    {
+        final State state=state(mob,false);
+        if(state==null || total<10) return false;
+        synchronized(mob.curState())
+        {
+            if(!state.downed || state.stable || state.deathPending || mob.curState().getHitPoints()>0) return false;
+            state.stabilize();
+            state.recoverAt=recoveryDeadline();
+            return true;
+        }
+    }
+
+    static boolean canStabilize(final MOB mob)
+    {
+        final State state=state(mob,false);
+        if(state==null) return false;
+        synchronized(mob.curState()) { return state.downed && !state.stable && !state.deathPending && mob.curState().getHitPoints()==0; }
+    }
+}

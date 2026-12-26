@@ -42,6 +42,7 @@ import java.util.*;
 */
 public class MUDFight extends StdLibrary implements CombatLibrary
 {
+	private static final ThreadLocal<CMMsg> CRITICAL_DAMAGE=new ThreadLocal<CMMsg>();
 	@Override
 	public String ID()
 	{
@@ -978,6 +979,12 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	public void postDamage(final MOB attacker, final MOB target, final Environmental weapon,
 						   int damage, final int messageCode, final int damageType, String allDisplayMessage)
 	{
+		postDamage(attacker,target,weapon,damage,messageCode,damageType,allDisplayMessage,false);
+	}
+
+	public void postDamage(final MOB attacker, final MOB target, final Environmental weapon,
+						   int damage, final int messageCode, final int damageType, String allDisplayMessage, final boolean critical)
+	{
 		if((attacker==null)||(target==null)||(target.location()==null))
 			return;
 		if(allDisplayMessage!=null)
@@ -1004,6 +1011,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		else
 			damageTypeMsg = CMMsg.TYP_DAMAGE;
 
+		damage=Crownfall5eActiveFeatures.resistRageDamage(target,damageType,damage);
 		final CMMsg msg=CMClass.getMsg(attacker,target,weapon,srcMsgCode,srcMsgStr,
 															  damageTypeMsg,allDisplayMessage,
 															  messageCode,allDisplayMessage);
@@ -1026,8 +1034,20 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 							   msg.othersCode(),
 							   replaceDamageTag(msg.othersMessage(),msg.value(),damageType,CMMsg.View.OTHERS));
 				}
-				R.send(target,msg);
+				sendDamage(R,target,msg,critical);
 			}
+		}
+	}
+
+	private void sendDamage(final Room room, final MOB sender, final CMMsg msg, final boolean critical)
+	{
+		final CMMsg previous=CRITICAL_DAMAGE.get();
+		if(critical) CRITICAL_DAMAGE.set(msg);
+		try { room.send(sender,msg); }
+		finally
+		{
+			if(previous==null) CRITICAL_DAMAGE.remove();
+			else CRITICAL_DAMAGE.set(previous);
 		}
 	}
 
@@ -1257,7 +1277,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				boolean changed = false;
 				final double hpGain = CMath.parseMathExpression(stateHitPointRecoverFormula, vals, 0.0);
 
-				if((hpGain>0)&&(!CMLib.flags().isGolem(mob)))
+				if((hpGain>0)&&(!CMLib.flags().isGolem(mob))&&!Crownfall5eConditions.downed(mob))
 					changed = !chgState.adjHitPoints((int)Math.round(hpGain),maxState) || changed;
 
 				vals[0]=((charStats.getStat(CharStats.STAT_INTELLIGENCE)+charStats.getStat(CharStats.STAT_WISDOM)));
@@ -1287,11 +1307,12 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	@Override
 	public CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, final int damageInt)
 	{
-		return postWeaponDamage(source,target,item,damageInt,false);
+		return postWeaponDamage(source,target,item,damageInt,false,false);
 	}
 
 	/** Graze delivers weapon-type damage without counting as a hit. */
-	private CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, int damageInt, final boolean graze)
+	private CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, int damageInt,
+								   final boolean graze, final boolean critical)
 	{
 		if(graze && (source==null || target==null || source==target || source.amDead() || target.amDead()
 		|| source.amDestroyed() || target.amDestroyed() || source.location()==null
@@ -1361,14 +1382,14 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				if((msg.source().riding() instanceof Boardable)
 				&&(CMLib.combat().isASiegeWeapon(item)))
 				{
-					room.send(source,msg);
+					sendDamage(room,source,msg,critical);
 					return msg;
 				}
 				else
 				if((source.location()==room)
 				&&(target.location()==room))
 				{
-					room.send(source,msg);
+					sendDamage(room,source,msg,critical);
 					return msg;
 				}
 			}
@@ -1427,12 +1448,11 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				sourceM.playerStats().bumpLevelCombatStat(PlayerCombatStat.HITS_DONE, sourceM.basePhyStats().level(), 1);
 			if(targetM.playerStats()!=null)
 				targetM.playerStats().bumpLevelCombatStat(PlayerCombatStat.HITS_TAKEN, targetM.basePhyStats().level(), 1);
-			final int beforeHP=targetM.curState().getHitPoints();
-            final CMMsg delivered=postWeaponDamage(sourceM,targetM,item,damageInt);
+            final CMMsg delivered=postWeaponDamage(sourceM,targetM,item,damageInt,false,criticalHit);
             if(rolledAttack && !monkStrike && delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE && weapon!=null)
             {
                 Crownfall5eMobMastery2024.onDeliveredHit(sourceM,targetM,weapon,
-                    delivered.value()>0 && targetM.curState().getHitPoints()<beforeHP,attackModifier);
+                    delivered.value()>0,attackModifier);
                 if(attack.strike!=null)
                     Crownfall5eRecklessAttack.delivered(sourceM,targetM,attack.strike,attack.window);
                 tryCleave(sourceM,targetM,weapon);
@@ -1459,7 +1479,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				R.send(sourceM,msg);
 				// Only real, delivered misses can Graze. No hit-only riders, bonus damage or hit counters.
 				if(grazeDamage>0 && sourceM.location()==R && targetM.location()==R)
-					postWeaponDamage(sourceM,targetM,item,grazeDamage,true);
+					postWeaponDamage(sourceM,targetM,item,grazeDamage,true,false);
 				return msg;
 			}
 		}
@@ -2766,8 +2786,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			return;
 		final MOB target=(MOB)msg.target();
 		final int amt=msg.value();
-		if(amt>0)
-			target.curState().adjHitPoints(amt,target.maxState());
+		Crownfall5eConditions.heal(target,amt);
 	}
 
 	protected boolean bleedableWeapon(final Environmental E)
@@ -2803,7 +2822,9 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		final MOB target=(MOB)msg.target();
 		if(target.amDead()) // already dead, don't take more damage.
 			return;
-		final int dmg=Crownfall5eMonkFocus2024.absorb(target,msg.value());
+		final Crownfall5eConditions.Damage damage=Crownfall5eConditions.applyDamage(target,attacker,msg.value(),
+			CRITICAL_DAMAGE.get()==msg);
+		final int dmg=damage.lostHP;
 		if(Log.combatChannelOn())
 		{
 			final Item DI=target.fetchWieldedItem();
@@ -2812,56 +2833,60 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			final String type=(msg.sourceMinor()==CMMsg.NO_EFFECT)?"??":CMMsg.TYPE_DESCS[msg.sourceMinor()];
 			Log.combatOut("DAMG",attacker.Name()+":"+attacker.phyStats().getCombatStats()+":"+attacker.curState().getCombatStats()+":"+((KI==null)?"null":KI.name())+":"+target.Name()+":"+target.phyStats().getCombatStats()+":"+target.curState().getCombatStats()+":"+((DI==null)?"null":DI.name())+":"+tool+":"+type+":"+dmg);
 		}
-		//re-consider this synchro-block -- looks heady and dangerous, but this is the only spot, so ok for now
-		final boolean tookDamage;
-		synchronized(target.curState())
+		if(dmg>0)
 		{
-			tookDamage=msg.value()>0 && target.curState().getHitPoints()>0;
-			if((dmg>0)
-			&&(target.curState().getHitPoints()>0))
+			if(attacker!=target && attacker.playerStats()!=null)
+				attacker.playerStats().bumpLevelCombatStat(PlayerCombatStat.DAMAGE_DONE,attacker.basePhyStats().level(),dmg);
+			if(target.playerStats()!=null)
+				target.playerStats().bumpLevelCombatStat(PlayerCombatStat.DAMAGE_TAKEN,target.basePhyStats().level(),dmg);
+		}
+		if(damage.death)
+		{
+			Crownfall5eConcentration.onIncapacitated(target);
+			postDeath(attacker,target,msg);
+			return;
+		}
+		if(damage.collapsed)
+		{
+			Crownfall5eConcentration.onIncapacitated(target);
+			Crownfall5eActiveFeatures.clearRage(target);
+			target.tell("You fall unconscious at 0 HP and must make death saving throws.");
+			if(target.location()!=null)
+				target.location().show(target,null,CMMsg.MSG_OK_VISUAL,L("<S-NAME> fall(s) unconscious at 0 HP."));
+			return;
+		}
+		if(damage.downedHit)
+		{
+			target.tell(Crownfall5eConditions.status(target));
+			return;
+		}
+		if(dmg>0 && target.curState().getHitPoints()>0)
+		{
+			if((Math.round(CMath.div(dmg,target.maxState().getHitPoints())*100.0)>=CMProps.getIntVar(CMProps.Int.INJBLEEDPCTHP))
+			&&bleedableWeapon(msg.tool())
+			&&(target.phyStats().level()>=CMProps.getIntVar(CMProps.Int.INJBLEEDMINLEVEL)))
 			{
-				if((attacker!=null)
-				&&(attacker.playerStats()!=null)
-				&&(attacker!=target))
-					attacker.playerStats().bumpLevelCombatStat(PlayerCombatStat.DAMAGE_DONE, attacker.basePhyStats().level(), dmg);
-				if(target.playerStats()!=null)
-					target.playerStats().bumpLevelCombatStat(PlayerCombatStat.DAMAGE_TAKEN, target.basePhyStats().level(), dmg);
-				if((!target.curState().adjHitPoints(-dmg,target.maxState()))
-				&&(target.curState().getHitPoints()<1)
-				&&(target.location()!=null))
-					postDeath(attacker,target,msg);
-				else
+				final Ability bleeding=CMClass.getAbility("Bleeding");
+				if(bleeding!=null)
+					bleeding.invoke(target,target,true,0);
+			}
+			if((target.curState().getHitPoints()<target.getWimpHitPoint()) && (target.getWimpHitPoint()>0) && target.isInCombat())
+				postPanic(target,msg);
+			else
+			if((CMProps.getIntVar(CMProps.Int.INJPCTHP)>=(int)Math.round(CMath.div(target.curState().getHitPoints(),target.maxState().getHitPoints())*100.0))
+			&&(!CMLib.flags().isGolem(target)) && (target.fetchEffect("Injury")==null))
+			{
+				Ability injury=CMClass.getAbility("Injury");
+				if(injury!=null)
 				{
-					if((Math.round(CMath.div(dmg,target.maxState().getHitPoints())*100.0)>=CMProps.getIntVar(CMProps.Int.INJBLEEDPCTHP))
-					&&bleedableWeapon(msg.tool())
-					&&(target.phyStats().level()>=CMProps.getIntVar(CMProps.Int.INJBLEEDMINLEVEL)))
-					{
-						final Ability A2=CMClass.getAbility("Bleeding");
-						if(A2!=null)
-							A2.invoke((target),(target),true,0);
-					}
-					if((target.curState().getHitPoints()<target.getWimpHitPoint())
-					&&(target.getWimpHitPoint()>0)
-					&&(target.isInCombat()))
-						postPanic(target,msg);
-					else
-					if((CMProps.getIntVar(CMProps.Int.INJPCTHP)>=(int)Math.round(CMath.div(target.curState().getHitPoints(),target.maxState().getHitPoints())*100.0))
-					&&(!CMLib.flags().isGolem(target))
-					&&(target.fetchEffect("Injury")==null))
-					{
-						Ability A=CMClass.getAbility("Injury");
-						if(A!=null)
-						{
-							A.startTickDown(target,target,Ability.TICKS_ALMOST_FOREVER);
-							A=target.fetchEffect(A.ID());
-							if(A!=null)
-								A.okMessage(target,msg);
-						}
-					}
+					injury.startTickDown(target,target,Ability.TICKS_ALMOST_FOREVER);
+					injury=target.fetchEffect(injury.ID());
+					if(injury!=null)
+						injury.okMessage(target,msg);
 				}
 			}
 		}
-		if(tookDamage && target.curState().getHitPoints()>0)
+		if(msg.value()>0 && target.curState().getHitPoints()>0)
 			Crownfall5eConcentration.onDamage(target,msg.value());
 	}
 
@@ -2869,6 +2894,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	public void handleDeath(final CMMsg msg)
 	{
 		final MOB deadmob=msg.source();
+		Crownfall5eConditions.death(deadmob);
 		Crownfall5eInitiative.leave(deadmob);
 		Crownfall5eConcentration.end(deadmob);
         Crownfall5eMonkFocus2024.death(deadmob);

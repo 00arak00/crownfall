@@ -137,10 +137,15 @@ public class Spell_BurningHands extends Spell
 			room.send(mob,cast);
 			if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()) continue;
 			final int save=Crownfall5eSpellcasting.rollSpellSave(target,SavingThrow.DEXTERITY);
-			final boolean evasion=Crownfall5eMonkDefense.hasEvasion(target) && CMLib.flags().isAliveAwakeMobile(target,true);
+			final boolean evasion=Crownfall5eMonkDefense.hasEvasion(target) && save!=Integer.MIN_VALUE
+				&& CMLib.flags().isAliveAwakeMobile(target,true);
 			final int resolved=Crownfall5eSpellcasting.dexterityHalfDamage(damage,save>=saveDC,evasion);
-			mob.tell(L("Burning Hands: @x1 rolls @x2 vs Dexterity DC @x3. @x4 fire damage before defenses.",
-				target.name(mob),Integer.toString(save),Integer.toString(saveDC),Integer.toString(resolved)));
+			if(save==Integer.MIN_VALUE)
+				mob.tell(L("Burning Hands: @x1 automatically fails the Dexterity save. @x2 fire damage before defenses.",
+					target.name(mob),Integer.toString(resolved)));
+			else
+				mob.tell(L("Burning Hands: @x1 rolls @x2 vs Dexterity DC @x3. @x4 fire damage before defenses.",
+					target.name(mob),Integer.toString(save),Integer.toString(saveDC),Integer.toString(resolved)));
 			if(resolved>0)
 				CMLib.combat().postDamage(mob,target,this,resolved,CMMsg.MASK_ALWAYS|CMMsg.TYP_FIRE,
 					Weapon.TYPE_BURNING,L("The flaming hands <DAMAGE> <T-NAME>!"));

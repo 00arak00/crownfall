@@ -31,6 +31,7 @@ import java.util.Map.Entry;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
@@ -1429,7 +1430,7 @@ public class StdMOB implements MOB
 			return true;
 		if(mob.amDead())
 			return true;
-		if(mob.curState().getHitPoints() <= 0)
+		if(mob.curState().getHitPoints() <= 0 && !Crownfall5eConditions.downed(mob))
 			return true;
 		if(amDead())
 			return true;
@@ -2446,6 +2447,13 @@ public class StdMOB implements MOB
 	{
 		if(msg.amISource(this) && !msg.sourceMajor(CMMsg.MASK_ALWAYS))
 		{
+			if(Crownfall5eConditions.downed(this)
+			&& (((msg.sourceMajor()&(CMMsg.MASK_HANDS|CMMsg.MASK_MOVE|CMMsg.MASK_MOUTH))!=0)
+				|| msg.sourceMinor()==CMMsg.TYP_WEAPONATTACK || msg.sourceMinor()==CMMsg.TYP_CAST_SPELL))
+			{
+				tell("You are unconscious at 0 HP.");
+				return false;
+			}
 			if((msg.sourceMinor()==CMMsg.TYP_ADVANCE || msg.sourceMinor()==CMMsg.TYP_RETREAT)
 			&& Crownfall5eInitiative.enrolled(this)
 			&& !Crownfall5eMovement.canChangeRange(this,msg.sourceMinor()==CMMsg.TYP_RETREAT))

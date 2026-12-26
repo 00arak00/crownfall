@@ -32,6 +32,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots.CastResult;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
 import com.planet_ink.coffee_mud.core.CMath;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.Cost;
@@ -137,6 +138,8 @@ public class Crownfall5e extends StdCommand
                 + "  5E INITIATIVE [opponent|LEAVE]  Show, enter, or leave a managed combat\n"
                 + "  5E END TURN            Hand off your current combat turn\n"
                 + "  5E ACTIONS             Show your action, bonus action, and reaction\n"
+                + "  5E CONDITIONS          Show temporary HP and any death saves\n"
+                + "  5E STABILIZE <target>  Attempt first aid at 0 HP\n"
                 + "  5E DODGE               Take the Dodge action during initiative\n"
                 + "  5E MOVE [ADVANCE|RETREAT [steps]]  View or spend your initiative movement\n"
                 + "  5E DASH / 5E DISENGAGE  Use an action to extend or protect your movement\n"
@@ -375,6 +378,19 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("ACTIONS"))
         {
             mob.tell(Crownfall5eInitiative.economy(mob));
+            return false;
+        }
+        if(sub.equals("CONDITIONS"))
+        {
+            mob.tell(Crownfall5eConditions.status(mob));
+            return false;
+        }
+        if(sub.equals("STABILIZE"))
+        {
+            final String target=String.join(" ",commands.subList(2,commands.size()));
+            final String result=Crownfall5eConditions.firstAid(mob,
+                target.isEmpty() || mob.location()==null?null:mob.location().fetchInhabitant(target));
+            if(result!=null) mob.tell(result);
             return false;
         }
         if(sub.equals("DODGE"))
@@ -1028,6 +1044,8 @@ public class Crownfall5e extends StdCommand
 
     private void restoreResources(final MOB mob, final List<String> commands)
     {
+        if(Crownfall5eConditions.downed(mob))
+        { mob.tell("You must regain consciousness before resting."); return; }
         if(!CMSecurity.isASysOp(mob))
         {
             mob.tell("Rest recovery is a SysOp-only test command until timed in-world rest rules are implemented.");
@@ -1092,6 +1110,7 @@ public class Crownfall5e extends StdCommand
             Crownfall5eMobMastery2024.onLongRest(mob);
             Crownfall5eMonkFeatures.clearTemporaryEffects(mob);
             Crownfall5eSpellSlots.restoreLongRest(mob);
+            Crownfall5eConditions.longRest(mob);
             Crownfall5eMysticArcanum.restoreLongRest(mob);
             Crownfall5eDivineIntervention.onLongRest(mob);
         }
