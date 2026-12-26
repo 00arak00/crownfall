@@ -3,6 +3,8 @@ package com.planet_ink.coffee_mud.Libraries;
 import java.lang.reflect.Proxy;
 
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.Budget;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.Cost;
 import com.planet_ink.coffee_mud.Locales.interfaces.Room;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 
@@ -41,6 +43,25 @@ public final class Crownfall5eInitiativeTest
 
     public static void main(final String[] args)
     {
+        final Budget budget=new Budget();
+        check(budget.reserve(Cost.MAGIC)==Cost.ACTION && budget.reserve(Cost.ACTION)==null,
+            "Magic and Attack reserve the same regular action");
+        budget.finish(Cost.ACTION,false);
+        check(budget.reserve(Cost.ACTION)==Cost.ACTION,"a blocked action releases its reservation");
+        budget.finish(Cost.ACTION,true);
+        check(budget.reserve(Cost.BONUS)==Cost.BONUS,"an action leaves the bonus action available");
+        budget.finish(Cost.BONUS,true);
+        check(budget.reserve(Cost.BONUS)==null,"bonus features share one budget");
+        check(budget.reserve(Cost.SURGE)==Cost.SURGE,"Action Surge may grant an extra action");
+        budget.finish(Cost.SURGE,true);
+        check(budget.reserve(Cost.MAGIC)==null && budget.reserve(Cost.ACTION)==Cost.SURGE_ACTION,
+            "the additional Action Surge action cannot be used for Magic");
+        budget.finish(Cost.SURGE_ACTION,true);
+        check(budget.reserve(Cost.SURGE)==null && budget.reserve(Cost.ACTION)==null,"Action Surge is once per turn");
+        check(budget.reserve(Cost.REACTION)==Cost.REACTION,"reactions have an independent budget");
+        budget.finish(Cost.REACTION,true);
+        check(budget.reserve(Cost.REACTION)==null,"reactions are limited until the budget refreshes");
+
         final Room room=room();
         final MOB first=combatant(room,"First",16);
         final MOB second=combatant(room,"Second",10);
@@ -56,6 +77,7 @@ public final class Crownfall5eInitiativeTest
             "Dexterity contributes to initiative and ties follow enrollment order");
         final long firstTurn=Crownfall5eInitiative.ownedTurn(first);
         check(firstTurn>0 && Crownfall5eInitiative.ownedTurn(second)<0,"only the current combatant owns the turn");
+        Crownfall5eInitiative.activateDodge(first);
         check(Crownfall5eInitiative.allowAttack(first,second),"the current combatant can attack an enrolled target");
         check(!Crownfall5eInitiative.allowAttack(second,first),"off-turn attacks are blocked");
         check(!Crownfall5eInitiative.allowAttack(first,outsider),"managed attacks stay within the roster");
@@ -71,10 +93,12 @@ public final class Crownfall5eInitiativeTest
         timing.finishSlotCast(1,firstTurn,true);
         check(!timing.beginSlotCast(10,firstTurn),"passing wall-clock time does not reopen the same turn");
         check(Crownfall5eInitiative.endTurn(first).contains("Round 1. Turn: Second"),"end turn advances within the round");
+        check(Crownfall5eInitiative.dodging(first),"Dodge lasts through another combatant's turn");
         check(!timing.beginSlotCast(10,Crownfall5eInitiative.ownedTurn(first)),"off-turn casts remain blocked");
         check(Crownfall5eInitiative.endTurn(second).contains("Round 2. Turn: Late"),"round wraps to highest initiative");
         check(Crownfall5eInitiative.leave(late) && Crownfall5eInitiative.ownedTurn(first)>firstTurn,
             "removing the active combatant advances to the next valid entry");
+        check(!Crownfall5eInitiative.dodging(first),"Dodge expires at the start of the dodging creature's next turn");
         check(timing.beginSlotCast(1,Crownfall5eInitiative.ownedTurn(first)),
             "a new explicit turn reopens slotted casting in the same wall-clock window");
         Crownfall5eInitiative.leave(second);

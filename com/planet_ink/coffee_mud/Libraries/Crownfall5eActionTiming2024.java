@@ -35,7 +35,10 @@ public final class Crownfall5eActionTiming2024 {
         }
         public boolean raging(long round) { return start>=0 && round>=start && round<expiry; }
         public boolean startRage(long round, int level) {
-            if(level<1 || level>20 || raging(round) || !spendBonus(round)) return false;
+            return startRage(round,level,false);
+        }
+        boolean startRage(long round, int level, boolean managed) {
+            if(level<1 || level>20 || raging(round) || (!managed && !spendBonus(round))) return false;
             start=round; persistent=level>=15;
             expiry=round+(persistent?MAX_RAGE_ROUNDS:2);
             return true;

@@ -108,6 +108,16 @@ public final class Crownfall5eRogueFeatures
         if((defender==null)||(attacker==null)||(damage<=0)||(defender==attacker)) return damage;
         if(!isRogueAtLeast(defender,5)) return damage;
         if(!CMLib.flags().canBeSeenBy(attacker,defender)) return damage;
+        if(Crownfall5eInitiative.enrolled(defender))
+        {
+            try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(defender,Crownfall5eInitiative.Cost.REACTION,false))
+            {
+                if(use==null || !use.managed()) return damage;
+                use.spend();
+                defender.tell("You use Uncanny Dodge to halve the attack's damage.");
+                return halveDamage(damage);
+            }
+        }
         final String tick=String.valueOf(defender.lastTickedDateTime());
         final Tattoo used=defender.findTattooStartsWith(UNCANNY_USED);
         if((used!=null)&&(used.getTattooName().substring(UNCANNY_USED.length()).equals(tick)))
@@ -124,8 +134,7 @@ public final class Crownfall5eRogueFeatures
 
     /**
      * Cunning Action: execute CoffeeMud's native RUN command as the Dash adapter.
-     * CoffeeMud's command scheduler has no D&D bonus-action pool, so this uses
-     * the native movement/action costs and is not a literal 5e double-speed Dash.
+     * The initiative encounter charges the bonus action when the character moves.
      */
     public static String cunningDash(final MOB mob, final String direction, final int metaFlags)
     {
@@ -139,10 +148,14 @@ public final class Crownfall5eRogueFeatures
         final Vector<String> commands=new Vector<String>();
         commands.add("RUN");
         commands.add(direction.trim());
-        try
+        try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(mob,Crownfall5eInitiative.Cost.BONUS,true))
         {
+            if(use==null) return "Cunning Action was not used.";
+            final com.planet_ink.coffee_mud.Locales.interfaces.Room from=mob.location();
             run.execute(mob,commands,metaFlags);
-            return "You use Cunning Action to move quickly. This adapter delegates movement to CoffeeMud RUN; D&D bonus-action timing and doubled movement are not yet modeled.";
+            if(use.managed() && mob.location()==from) return "Cunning Dash did not move you.";
+            use.spend();
+            return "You use Cunning Action to move quickly with CoffeeMud RUN.";
         }
         catch(final java.io.IOException e)
         {

@@ -2,9 +2,11 @@ package com.planet_ink.coffee_mud.Libraries;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.Locales.interfaces.Room;
@@ -18,6 +20,70 @@ public final class Crownfall5eInitiative
     private static final Map<MOB,Encounter> MEMBERS=new IdentityHashMap<MOB,Encounter>();
     private static final Comparator<Entry> ORDER=Comparator.comparingInt((Entry e)->e.initiative).reversed();
     private static long nextTurn;
+    private static final ThreadLocal<MOB> CASTING=new ThreadLocal<MOB>();
+
+    public enum Cost { ACTION, MAGIC, BONUS, REACTION, SURGE, SURGE_ACTION }
+
+    static final class Budget
+    {
+        private final EnumSet<Cost> used=EnumSet.noneOf(Cost.class);
+        private final EnumSet<Cost> pending=EnumSet.noneOf(Cost.class);
+        private boolean dodging;
+
+        boolean available(final Cost cost)
+        {
+            return !used.contains(cost) && !pending.contains(cost);
+        }
+
+        Cost reserve(final Cost cost)
+        {
+            final Cost payment;
+            if(cost==Cost.ACTION && used.contains(Cost.SURGE) && available(Cost.SURGE_ACTION))
+                payment=Cost.SURGE_ACTION;
+            else
+                payment=cost==Cost.MAGIC ? Cost.ACTION : cost;
+            if(!available(payment)) return null;
+            pending.add(payment);
+            return payment;
+        }
+
+        void finish(final Cost payment, final boolean spent)
+        {
+            if(pending.remove(payment) && spent) used.add(payment);
+        }
+    }
+
+    public static final class Use implements AutoCloseable
+    {
+        private final Budget budget;
+        private final Cost payment;
+        private boolean settled;
+
+        private Use(final Budget budget, final Cost payment)
+        {
+            this.budget=budget;
+            this.payment=payment;
+        }
+
+        public boolean managed() { return budget!=null; }
+
+        public void spend() { finish(true); }
+
+        private void finish(final boolean spent)
+        {
+            if(budget==null) return;
+            synchronized(Crownfall5eInitiative.class)
+            {
+                if(!settled)
+                {
+                    budget.finish(payment,spent);
+                    settled=true;
+                }
+            }
+        }
+
+        @Override public void close() { finish(false); }
+    }
 
     private Crownfall5eInitiative() {}
 
@@ -26,6 +92,7 @@ public final class Crownfall5eInitiative
         final MOB mob;
         final int initiative;
         final int joinsRound;
+        Budget budget=new Budget();
 
         Entry(final MOB mob, final int roll, final int joinsRound)
         {
@@ -95,6 +162,7 @@ public final class Crownfall5eInitiative
     private static void openTurn(final Encounter encounter, final Entry owner)
     {
         encounter.owner=owner;
+        owner.budget=new Budget();
         encounter.turn=++nextTurn;
         encounter.npcActing=false;
     }
@@ -146,6 +214,113 @@ public final class Crownfall5eInitiative
         return false;
     }
 
+    /** Reserves a budget before resolving an effect. Closing without spending releases it. */
+    public static Use reserve(final MOB mob, final Cost cost, final boolean report)
+    {
+        if(!enrolled(mob)) return new Use(null,null);
+        final String error;
+        if(!CMLib.flags().isAliveAwakeMobile(mob,true))
+            error="You cannot act right now.";
+        else
+        {
+            synchronized(Crownfall5eInitiative.class)
+            {
+                final Encounter encounter=MEMBERS.get(mob);
+                if(encounter==null) return new Use(null,null);
+                final Entry entry=entry(encounter,mob);
+                if(entry.joinsRound>encounter.round || (cost!=Cost.REACTION && entry!=encounter.owner))
+                    error="Wait for your Crownfall turn.";
+                else
+                {
+                    final Cost payment=entry.budget.reserve(cost);
+                    if(payment!=null) return new Use(entry.budget,payment);
+                    switch(cost)
+                    {
+                    case BONUS: error="You have already used your bonus action this turn."; break;
+                    case REACTION: error="You have already used your reaction. It returns at the start of your next turn."; break;
+                    case MAGIC: error="You need your regular action for Magic."; break;
+                    case SURGE: error="You can use Action Surge only once per turn."; break;
+                    default: error="You have already used your action this turn."; break;
+                    }
+                }
+            }
+        }
+        if(report) mob.tell(error);
+        return null;
+    }
+
+    private static Entry entry(final Encounter encounter, final MOB mob)
+    {
+        for(final Entry entry:encounter.order)
+            if(entry.mob==mob) return entry;
+        throw new IllegalStateException("Combatant is missing from their initiative order");
+    }
+
+    public static synchronized String economy(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        if(encounter==null) return "Join Crownfall initiative to track actions.";
+        final Entry entry=entry(encounter,mob);
+        if(entry.joinsRound>encounter.round) return "You join initiative at the start of round "+entry.joinsRound+".";
+        final Budget budget=entry.budget;
+        return (entry==encounter.owner
+            ? "Action: "+availability(budget.available(Cost.ACTION))+". Bonus action: "+availability(budget.available(Cost.BONUS))+". "
+                +(budget.used.contains(Cost.SURGE) ? "Action Surge action: "+availability(budget.available(Cost.SURGE_ACTION))+". " : "")
+            : "Wait for your Crownfall turn. ")
+            +"Reaction: "+availability(budget.available(Cost.REACTION))+".";
+    }
+
+    private static String availability(final boolean available)
+    {
+        return available ? "available" : "spent";
+    }
+
+    static synchronized void activateDodge(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        if(encounter!=null && encounter.owner.mob==mob)
+            encounter.owner.budget.dodging=true;
+    }
+
+    static synchronized boolean dodging(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        return encounter!=null && entry(encounter,mob).budget.dodging;
+    }
+
+    public static String dodge(final MOB mob)
+    {
+        try(final Use use=reserve(mob,Cost.ACTION,true))
+        {
+            if(use==null) return null;
+            if(!use.managed()) return "Join Crownfall initiative to take the Dodge action.";
+            if(com.planet_ink.coffee_mud.Abilities.Misc.Crownfall5eSlowEffect2024.speed(mob)<=0)
+                return "You need movement speed above zero to Dodge.";
+            activateDodge(mob);
+            use.spend();
+            return "You Dodge until the start of your next turn.";
+        }
+    }
+
+    public static boolean invokeSpell(final MOB mob, final BooleanSupplier invoke)
+    {
+        final MOB previous=CASTING.get();
+        CASTING.set(mob);
+        try { return invoke.getAsBoolean(); }
+        finally
+        {
+            if(previous==null) CASTING.remove();
+            else CASTING.set(previous);
+        }
+    }
+
+    public static boolean allowSpellMessage(final MOB mob)
+    {
+        if(!enrolled(mob) || CASTING.get()==mob) return true;
+        mob.tell("Use 5E CAST to cast spells in Crownfall initiative.");
+        return false;
+    }
+
     public static boolean allowAttack(final MOB actor, final MOB target)
     {
         final String error;
@@ -193,6 +368,7 @@ public final class Crownfall5eInitiative
             final Encounter encounter=MEMBERS.get(mob);
             if(encounter==null) return "You are not in Crownfall initiative.";
             if(encounter.owner.mob!=mob || encounter.npcActing) return "Only the current combatant can end their turn.";
+            if(!encounter.owner.budget.pending.isEmpty()) return "Wait for your current action to resolve.";
             advance(encounter,encounter.order.indexOf(encounter.owner)+1);
             if(!MEMBERS.containsKey(mob)) return "The initiative encounter ended.";
             next=encounter.owner.mob;

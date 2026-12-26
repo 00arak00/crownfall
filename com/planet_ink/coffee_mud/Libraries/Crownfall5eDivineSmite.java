@@ -83,7 +83,12 @@ public final class Crownfall5eDivineSmite
             try { slotLevel=Integer.parseInt(t.getTattooName().substring(READY.length())); }
             catch(final NumberFormatException e) { cancel(mob); return 0; }
             final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
-            result=Crownfall5eSpellSlots.castWithSlot(mob,"PALADIN",r.level,slotLevel,()->true);
+            try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(mob,Crownfall5eInitiative.Cost.BONUS,true))
+            {
+                if(use==null) return 0;
+                result=Crownfall5eSpellSlots.castWithSlot(mob,"PALADIN",r.level,slotLevel,()->true);
+                if(result==CastResult.CAST || result==CastResult.SPEND_FAILED) use.spend();
+            }
             if(result!=CastResult.TURN_LIMIT && result!=CastResult.NOT_YOUR_TURN) cancel(mob);
         }
         if(result==CastResult.TURN_LIMIT)

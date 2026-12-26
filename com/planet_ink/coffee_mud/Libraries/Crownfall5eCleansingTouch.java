@@ -52,14 +52,18 @@ public final class Crownfall5eCleansingTouch
         if(!isSpellLike(effect.classificationCode()))
             return abilityID+" is not classified as a spell, prayer, or chant effect.";
         final int charisma=paladin.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CHARISMA);
-        if(!Crownfall5eFeatureData.spend(paladin,record.characterClass.name(),record.level,charisma,"Cleansing Touch",1))
-            return "You have no Cleansing Touch uses remaining.";
-        effect.unInvoke();
-        if(target.fetchEffect(abilityID.trim())!=null)
+        try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(paladin,Crownfall5eInitiative.Cost.ACTION,true))
         {
-            // A native effect that refuses to unInvoke must not consume the feature.
-            Crownfall5eFeatureData.restore(paladin,record.characterClass.name(),record.level,charisma,"Cleansing Touch",1);
-            return "That effect could not be ended by the native ability system.";
+            if(use==null) return "Cleansing Touch was not used.";
+            if(!Crownfall5eFeatureData.spend(paladin,record.characterClass.name(),record.level,charisma,"Cleansing Touch",1))
+                return "You have no Cleansing Touch uses remaining.";
+            effect.unInvoke();
+            if(target.fetchEffect(abilityID.trim())!=null)
+            {
+                Crownfall5eFeatureData.restore(paladin,record.characterClass.name(),record.level,charisma,"Cleansing Touch",1);
+                return "That effect could not be ended by the native ability system.";
+            }
+            use.spend();
         }
         target.tell("A cleansing touch ends the effect of "+abilityID+".");
         return "You end "+abilityID+" on "+(target==paladin?"yourself":target.name())+".";

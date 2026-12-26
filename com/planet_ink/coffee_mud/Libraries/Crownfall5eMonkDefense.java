@@ -34,7 +34,8 @@ public final class Crownfall5eMonkDefense
         if(mob.findTattoo(DEFLECT_READY)!=null)
             return "Deflect Missiles is already readied.";
         mob.addTattoo(DEFLECT_READY);
-        return "You ready Deflect Missiles. Your next visible ranged weapon attack will be reduced by 1d10 + your Dexterity modifier + Monk level. This reaction is consumed when used; ready it again for another attack.";
+        final String trigger=Crownfall5eInitiative.enrolled(mob) ? "physical weapon hit" : "visible ranged weapon hit";
+        return "You ready Deflect. Your next "+trigger+" will be reduced by 1d10 + your Dexterity modifier + Monk level. Ready it again after it is used.";
     }
 
     public static void cancelDeflectMissiles(final MOB mob)
@@ -49,6 +50,13 @@ public final class Crownfall5eMonkDefense
         return (weapon!=null)
             &&((weapon.weaponClassification()==Weapon.CLASS_RANGED)
                ||(weapon.weaponClassification()==Weapon.CLASS_THROWN));
+    }
+
+    private static boolean physicalWeaponHit(final Weapon weapon)
+    {
+        if(weapon==null) return false;
+        final int type=weapon.weaponDamageType();
+        return type==Weapon.TYPE_BASHING || type==Weapon.TYPE_PIERCING || type==Weapon.TYPE_SLASHING || type==Weapon.TYPE_SHOOT;
     }
 
     /** Pure 5e damage reduction calculation. A zero result means the missile is caught. */
@@ -70,33 +78,40 @@ public final class Crownfall5eMonkDefense
                                            final Weapon weapon, final int damage)
     {
         if((defender==null)||(attacker==null)||(defender==attacker)||(damage<=0)) return damage;
-        if(!hasDeflectMissiles(defender)||!isRangedWeaponAttack(weapon)) return damage;
+        final boolean managed=Crownfall5eInitiative.enrolled(defender);
+        if(!hasDeflectMissiles(defender) || !(managed ? physicalWeaponHit(weapon) : isRangedWeaponAttack(weapon))) return damage;
         final Tattoo ready=defender.findTattoo(DEFLECT_READY);
         if(ready==null) return damage;
-        if(!CMLib.flags().canBeSeenBy(attacker,defender)) return damage;
+        if(!managed && !CMLib.flags().canBeSeenBy(attacker,defender)) return damage;
 
-        final String tick=String.valueOf(defender.lastTickedDateTime());
-        final Tattoo used=defender.findTattooStartsWith(DEFLECT_USED);
-        if((used!=null)&&(used.getTattooName().substring(DEFLECT_USED.length()).equals(tick)))
-            return damage;
-
-        defender.delTattoo(ready.getTattooName());
-        Tattoo old=defender.findTattooStartsWith(DEFLECT_USED);
-        while(old!=null)
+        try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(defender,Crownfall5eInitiative.Cost.REACTION,false))
         {
-            defender.delTattoo(old.getTattooName());
-            old=defender.findTattooStartsWith(DEFLECT_USED);
+            if(use==null) return damage;
+            if(!use.managed())
+            {
+                final String tick=String.valueOf(defender.lastTickedDateTime());
+                final Tattoo used=defender.findTattooStartsWith(DEFLECT_USED);
+                if(used!=null && used.getTattooName().substring(DEFLECT_USED.length()).equals(tick)) return damage;
+                Tattoo old=defender.findTattooStartsWith(DEFLECT_USED);
+                while(old!=null)
+                {
+                    defender.delTattoo(old.getTattooName());
+                    old=defender.findTattooStartsWith(DEFLECT_USED);
+                }
+                defender.addTattoo(DEFLECT_USED+tick);
+            }
+            defender.delTattoo(ready.getTattooName());
+            use.spend();
         }
-        defender.addTattoo(DEFLECT_USED+tick);
 
         final int die=CMLib.dice().roll(1,10,0);
         final int dex=Crownfall5eCombat.abilityModifier(defender.charStats().getStat(CharStats.STAT_DEXTERITY));
         final Crownfall5eCharacterData.Record r=record(defender);
         final int after=deflectDamage(damage,die,dex,r.level);
         if(after==0)
-            defender.tell("You deflect and catch the missile before it can harm you.");
+            defender.tell(managed ? "You deflect the attack before it can harm you." : "You deflect and catch the missile before it can harm you.");
         else
-            defender.tell("You deflect the missile, reducing its damage by "+(damage-after)+".");
+            defender.tell("You deflect the "+(managed?"attack":"missile")+", reducing its damage by "+(damage-after)+".");
         return after;
     }
 

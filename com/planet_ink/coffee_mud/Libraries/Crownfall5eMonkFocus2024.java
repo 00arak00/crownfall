@@ -96,12 +96,20 @@ public final class Crownfall5eMonkFocus2024 {
             if(level(mob)!=lv || lv<1 || (lv<2 && (paid||dodge))) return "Monk feature unavailable.";
             long now=Crownfall5eActiveFeatures.round();
             Crownfall5eActionTiming2024.State timing=Crownfall5eActiveFeatures.timing(mob);
-            if(!timing.bonusAvailable(now)) return "You already used your bonus action this window.";
-            if(paid && Crownfall5eResourceLedger2024.current(mob,"Monk",POOL,lv)<1) return "No Focus Points remaining.";
-            int temporary=dodge && lv>=10?CMLib.dice().roll(2,Crownfall5eMonkRules2024.die(lv),0):0;
-            if(paid && !Crownfall5eResourceLedger2024.spend(mob,"Monk",POOL,lv,1)) return "No Focus Points remaining.";
-            timing.spendBonus(now);
-            if(dodge) state(mob,true).defense.activate(now,temporary);
+            try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(mob,Crownfall5eInitiative.Cost.BONUS,true))
+            {
+                if(use==null) return "Monk feature was not used.";
+                if(!use.managed() && !timing.bonusAvailable(now)) return "You already used your bonus action this window.";
+                if(paid && !Crownfall5eResourceLedger2024.spend(mob,"Monk",POOL,lv,1)) return "No Focus Points remaining.";
+                final int temporary=dodge && lv>=10?CMLib.dice().roll(2,Crownfall5eMonkRules2024.die(lv),0):0;
+                if(use.managed())
+                {
+                    if(dodge) Crownfall5eInitiative.activateDodge(mob);
+                }
+                else timing.spendBonus(now);
+                if(dodge) state(mob,true).defense.activate(now,temporary);
+                use.spend();
+            }
             return null;
         }
     }
@@ -110,7 +118,9 @@ public final class Crownfall5eMonkFocus2024 {
     }
     static boolean dodging(MOB defender,long window) {
         State s=state(defender,false);
-        return s!=null && s.defense.dodging(window) && !defender.amDead() && !defender.amDestroyed()
+        final boolean active=Crownfall5eInitiative.enrolled(defender) ? Crownfall5eInitiative.dodging(defender)
+            : s!=null && s.defense.dodging(window);
+        return active && !defender.amDead() && !defender.amDestroyed()
             && CMLib.flags().isAliveAwakeMobile(defender,true)
             && com.planet_ink.coffee_mud.Abilities.Misc.Crownfall5eSlowEffect2024.speed(defender)>0;
     }

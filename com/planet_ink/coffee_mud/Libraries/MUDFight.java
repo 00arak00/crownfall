@@ -694,15 +694,21 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		}
 		final Set<MOB> activeActions=CROWNfall5E_ATTACK_ACTIONS.get();
 		final boolean rootAttackAction=activeActions.add(attacker);
-		try
+		try(final Crownfall5eInitiative.Use action=rootAttackAction
+			? Crownfall5eInitiative.reserve(attacker,Crownfall5eInitiative.Cost.ACTION,true) : null)
 		{
+			if(rootAttackAction && action==null)
+				return false;
 			final CMMsg msg=CMClass.getMsg(attacker,target,weapon,CMMsg.MSG_WEAPONATTACK,null);
 			final Room R=target.location();
 			if(R==null)
 				return false;
 			if(!R.okMessage(attacker,msg))
 				return false;
+			final boolean weaponAttack=msg.targetMinor()==CMMsg.TYP_WEAPONATTACK;
 			R.send(attacker,msg);
+			if(action!=null && weaponAttack)
+				action.spend();
 
 			/*
 			 * CoffeeMud's current combat scheduler exposes a postAttack request,
@@ -719,7 +725,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				Crownfall5eBardFeatures.onCombatStarted(attacker);
 				Crownfall5eBardFeatures.onCombatStarted(target);
 			}
-			if(rootAttackAction && (attacker.playerStats()!=null)
+			if(rootAttackAction && (weaponAttack || !action.managed()) && (attacker.playerStats()!=null)
 			&&(attacker.location()==R)&&(target.location()==R)
 			&&(!attacker.amDead())&&(!target.amDead()))
 			{

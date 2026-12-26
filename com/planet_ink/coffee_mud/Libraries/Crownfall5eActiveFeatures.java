@@ -79,10 +79,15 @@ public final class Crownfall5eActiveFeatures
             final long now=round();
             final Crownfall5eActionTiming2024.State s=timing(mob);
             if(checkRage(mob,s,now)) return "You are already raging. Use 5E RAGE EXTEND if needed.";
-            if(!s.bonusAvailable(now)) return "You have already used your bonus action this round.";
-            if(!Crownfall5eResourceLedger2024.spend(mob,"Barbarian","Rage",r.level,1))
-                return "You have no Rage uses remaining.";
-            s.startRage(now,r.level);
+            try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(mob,Crownfall5eInitiative.Cost.BONUS,true))
+            {
+                if(use==null) return "Rage was not activated.";
+                if(!use.managed() && !s.bonusAvailable(now)) return "You have already used your bonus action this round.";
+                if(!Crownfall5eResourceLedger2024.spend(mob,"Barbarian","Rage",r.level,1))
+                    return "You have no Rage uses remaining.";
+                s.startRage(now,r.level,use.managed());
+                use.spend();
+            }
             clearLegacyRage(mob);
             return "You enter a Rage. Strength-based melee attacks gain +"+Crownfall5eFeatures.rageDamage(r.level)
                 +" damage. Maintain your Rage by attacking or using 5E RAGE EXTEND.";
@@ -97,7 +102,13 @@ public final class Crownfall5eActiveFeatures
             if(!canAct(mob)) return "You cannot act right now.";
             if(s.persistent()) return "Persistent Rage does not require extension.";
             if(!s.canExtend(now)) return "Rage cannot be extended again this round.";
-            if(!s.extendByBonus(now)) return "You have already used your bonus action this round.";
+            try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(mob,Crownfall5eInitiative.Cost.BONUS,true))
+            {
+                if(use==null) return "Rage was not extended.";
+                if(!(use.managed()?s.extendByAttackOrSave(now):s.extendByBonus(now)))
+                    return "You have already used your bonus action this round.";
+                use.spend();
+            }
             return "You extend your Rage for another round.";
         }
     }
@@ -252,10 +263,15 @@ public final class Crownfall5eActiveFeatures
         if(target.findTattooStartsWith(BARDIC_INSPIRATION)!=null)
             return target.name()+" already has an unused Bardic Inspiration die.";
         final int cha=bard.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CHARISMA);
-        if(!Crownfall5eFeatureData.spend(bard,r.characterClass.name(),r.level,cha,"Bardic Inspiration",1))
-            return "You have no Bardic Inspiration uses remaining.";
         final String die=Crownfall5eFeatures.bardicDie(r.level);
-        target.addTattoo(BARDIC_INSPIRATION+die);
+        try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(bard,Crownfall5eInitiative.Cost.BONUS,true))
+        {
+            if(use==null) return "Bardic Inspiration was not granted.";
+            if(!Crownfall5eFeatureData.spend(bard,r.characterClass.name(),r.level,cha,"Bardic Inspiration",1))
+                return "You have no Bardic Inspiration uses remaining.";
+            target.addTattoo(BARDIC_INSPIRATION+die);
+            use.spend();
+        }
         target.tell(bard.name()+" inspires you. Your next attack roll can add "+die+".");
         return "You grant "+target.name()+" Bardic Inspiration ("+die+"). It applies to their next attack roll.";
     }
@@ -318,9 +334,14 @@ public final class Crownfall5eActiveFeatures
             if(shiftSteps!=0 && !Crownfall5eMobMovementMastery2024.canShift(mob,r.level,shiftSteps)) return -4;
             final long now=round();
             final Crownfall5eActionTiming2024.State s=timing(mob);
-            if(!s.bonusAvailable(now)) return -2;
-            if(!Crownfall5eResourceLedger2024.spend(mob,"Fighter","Second Wind",r.level,1)) return 0;
-            s.spendBonus(now);
+            try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(mob,Crownfall5eInitiative.Cost.BONUS,true))
+            {
+                if(use==null) return -6;
+                if(!use.managed() && !s.bonusAvailable(now)) return -2;
+                if(!Crownfall5eResourceLedger2024.spend(mob,"Fighter","Second Wind",r.level,1)) return 0;
+                if(!use.managed()) s.spendBonus(now);
+                use.spend();
+            }
             final int roll=CMLib.dice().roll(1,10,0)+r.level;
             final int healed=Math.min(missing,roll);
             if(healed>0) mob.curState().adjHitPoints(healed,mob.maxState());
@@ -339,9 +360,14 @@ public final class Crownfall5eActiveFeatures
         final int missing=Math.max(0,target.maxState().getHitPoints()-target.curState().getHitPoints());
         if(missing<=0) return -5;
         if(amount>missing) return -3;
-        if(!Crownfall5eFeatureData.spend(paladin,r.characterClass.name(),r.level,
-                paladin.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CHARISMA),"Lay on Hands",amount)) return 0;
-        target.curState().adjHitPoints(amount,target.maxState());
+        try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(paladin,Crownfall5eInitiative.Cost.BONUS,true))
+        {
+            if(use==null) return -6;
+            if(!Crownfall5eFeatureData.spend(paladin,r.characterClass.name(),r.level,
+                    paladin.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CHARISMA),"Lay on Hands",amount)) return 0;
+            target.curState().adjHitPoints(amount,target.maxState());
+            use.spend();
+        }
         return amount;
     }
 

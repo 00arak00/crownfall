@@ -32,6 +32,8 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots.CastResult;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.Cost;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.Use;
 import com.planet_ink.coffee_mud.Abilities.Prayers.Prayer_CureLight;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_BurningHands;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_ShockingGrasp;
@@ -132,6 +134,8 @@ public class Crownfall5e extends StdCommand
                 + "  5E RESOURCES           Show legacy class resource pools\n"
                 + "  5E INITIATIVE [opponent|LEAVE]  Show, enter, or leave a managed combat\n"
                 + "  5E END TURN            Hand off your current combat turn\n"
+                + "  5E ACTIONS             Show your action, bonus action, and reaction\n"
+                + "  5E DODGE               Take the Dodge action during initiative\n"
                 + "  5E STAND             Stand from Crownfall Prone (costs movement)\n"
                 + "  5E WEAPONMASTERY [LEARN weapon|SWAP old new|TACTICAL PUSH/SAP/SLOW/OFF]  Manage 2024 weapon choices (quote names with spaces)\n"
                 + "  5E 2024 RESOURCES      Inspect the separate 2024 resource ledger (read-only)\n"
@@ -363,6 +367,17 @@ public class Crownfall5e extends StdCommand
             mob.tell(Crownfall5eInitiative.endTurn(mob));
             return false;
         }
+        if(sub.equals("ACTIONS"))
+        {
+            mob.tell(Crownfall5eInitiative.economy(mob));
+            return false;
+        }
+        if(sub.equals("DODGE"))
+        {
+            final String result=Crownfall5eInitiative.dodge(mob);
+            if(result!=null) mob.tell(result);
+            return false;
+        }
         if(sub.equals("CONCENTRATION"))
         {
             if(commands.size()==2) mob.tell(Crownfall5eConcentration.status(mob));
@@ -495,6 +510,20 @@ public class Crownfall5e extends StdCommand
         {
             final Record r=requireCharacter(mob);
             if(r.characterClass==null) return false;
+            if(Crownfall5eInitiative.enrolled(mob))
+            {
+                if(r.characterClass!=Crownfall5eCombat.CoreClass.FIGHTER || r.level<2)
+                { mob.tell("Action Surge requires Fighter level 2."); return false; }
+                try(final Use surge=Crownfall5eInitiative.reserve(mob,Cost.SURGE,true))
+                {
+                    if(surge==null) return false;
+                    if(!Crownfall5eFighterFeatures.spendActionSurge(mob))
+                    { mob.tell("You have no Action Surge use remaining."); return false; }
+                    surge.spend();
+                    mob.tell("Action Surge grants an extra action this turn. Use it for a non-Magic action.");
+                }
+                return false;
+            }
             final MOB target=mob.getVictim();
             if(!Crownfall5eFighterFeatures.eligibleForActionSurge(r.characterClass.name(),r.level,
                     (target!=null)&&mob.isInCombat()))
@@ -549,6 +578,7 @@ public class Crownfall5e extends StdCommand
                 if(shift==0){mob.tell("Choose a nonzero shift.");return false;}
             }
             final int healed=Crownfall5eActiveFeatures.useSecondWind(mob,shift);
+            if(healed==-6) return false;
             if(healed==-4){mob.tell("Tactical Shift is unavailable at that distance or in this encounter.");return false;}
             if(healed==-5){mob.tell("You use Second Wind at full HP.");return false;}
             if(healed==-2) mob.tell("You have already used your bonus action this round.");
@@ -605,7 +635,7 @@ public class Crownfall5e extends StdCommand
             else if(r.level<5)
                 mob.tell("Uncanny Dodge unlocks at Rogue level 5. Your current level is "+r.level+".");
             else
-                mob.tell("Uncanny Dodge is active: when an attacker you can see hits you, the next weapon attack damage event in the current CoffeeMud MOB tick is halved (round down). This tick boundary approximates the 5e reaction/round boundary.");
+                mob.tell("Uncanny Dodge halves a visible attacker's weapon damage using your reaction. In initiative, it refreshes at the start of your next turn.");
             return false;
         }
         if(sub.equals("EMPTYBODY") || sub.equals("STILLNESS"))
@@ -668,6 +698,7 @@ public class Crownfall5e extends StdCommand
             try { amount=Integer.parseInt(amountText); }
             catch(final NumberFormatException e) { mob.tell("Enter a whole-number amount of HP to restore."); return false; }
             final int healed=Crownfall5eActiveFeatures.useLayOnHands(mob,target,amount);
+            if(healed==-6) return false;
             if(healed==-1) mob.tell("Lay on Hands is available only to Paladins.");
             else if(healed==-2) mob.tell("The amount must be greater than zero.");
             else if(healed==-3) mob.tell("You cannot spend more Lay on Hands points than the target's missing HP.");
@@ -1076,8 +1107,14 @@ public class Crownfall5e extends StdCommand
             { mob.tell("You no longer know the recorded native ability "+abilityID+". Ask a DM to restore it."); return; }
             final List<String> spellArgs=new ArrayList<String>();
             for(int i=4;i<commands.size();i++) spellArgs.add(commands.get(i));
-            if(!selected.invoke(mob,spellArgs,null,false,0))
-            { mob.tell("The native ability did not successfully invoke; Mystic Arcanum was not expended."); return; }
+            final Ability arcanum=selected;
+            try(final Use use=Crownfall5eInitiative.reserve(mob,Cost.MAGIC,true))
+            {
+                if(use==null) return;
+                if(!Crownfall5eInitiative.invokeSpell(mob,()->arcanum.invoke(mob,spellArgs,null,false,0)))
+                { mob.tell("The native ability did not successfully invoke; Mystic Arcanum was not expended."); return; }
+                use.spend();
+            }
             if(!Crownfall5eMysticArcanum.markUsed(mob,r.level,arcanumLevel,abilityID))
                 mob.tell("WARNING: the ability invoked, but Mystic Arcanum usage could not be recorded. Contact an administrator.");
             else mob.tell("Mystic Arcanum level "+arcanumLevel+" expended. This feature recharges on a long rest.");
@@ -1262,6 +1299,8 @@ public class Crownfall5e extends StdCommand
         final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(requested);
         if(spell==null)
         { mob.tell("That ability is not yet in the Crownfall 5e spell catalog. Use 5E SPELL LIST to see supported spells."); return; }
+        if(spell.castingTime.equals("Reaction") && Crownfall5eInitiative.enrolled(mob))
+        { mob.tell(spell.name+" needs a reaction trigger. Its trigger is not connected in Crownfall initiative."); return; }
         if(!spell.availableTo(r.characterClass.name()))
         { mob.tell("Your 5e class does not have access to "+spell.name+"."); return; }
         if(Crownfall5eKnownSpells.isKnownCaster(r.characterClass.name()) && !Crownfall5eKnownSpells.knows(mob,spell.id))
@@ -1314,9 +1353,17 @@ public class Crownfall5e extends StdCommand
                 return ((Spell_ShockingGrasp)castingAbility).invokeCrownfall(mob,spellArgs,r.level,
                     Crownfall5eSpellcasting.spellAttackBonus(className,r.level,score));
             });
-        final CastResult result=usesSlot
-            ? Crownfall5eSpellSlots.castWithSlot(mob,r.characterClass.name(),r.level,slotLevel,invoke)
-            : (invoke.getAsBoolean() ? CastResult.CAST : CastResult.INVOKE_FAILED);
+        final CastResult result;
+        final Cost cost=spell.castingTime.equals("Bonus action") ? Cost.BONUS : Cost.MAGIC;
+        try(final Use use=Crownfall5eInitiative.reserve(mob,cost,true))
+        {
+            if(use==null) return;
+            final java.util.function.BooleanSupplier authorized=()->Crownfall5eInitiative.invokeSpell(mob,invoke);
+            result=usesSlot
+                ? Crownfall5eSpellSlots.castWithSlot(mob,r.characterClass.name(),r.level,slotLevel,authorized)
+                : (authorized.getAsBoolean() ? CastResult.CAST : CastResult.INVOKE_FAILED);
+            if(result==CastResult.CAST || result==CastResult.SPEND_FAILED) use.spend();
+        }
         if(result==CastResult.NOT_YOUR_TURN)
         { mob.tell("Wait for your Crownfall turn."); return; }
         if(result==CastResult.TURN_LIMIT)

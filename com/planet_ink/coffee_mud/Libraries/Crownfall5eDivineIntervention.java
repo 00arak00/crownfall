@@ -76,7 +76,13 @@ public final class Crownfall5eDivineIntervention
         if(mob.findTattoo(FAILED)!=null)
             return "Your previous request was not answered. Finish a long rest before trying Divine Intervention again.";
 
-        final int roll=(record.level>=20)?1:CMLib.dice().roll(1,100,0);
+        final int roll;
+        try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(mob,Crownfall5eInitiative.Cost.MAGIC,true))
+        {
+            if(use==null) return "Divine Intervention was not attempted.";
+            roll=(record.level>=20)?1:CMLib.dice().roll(1,100,0);
+            use.spend();
+        }
         if(!succeeds(record.level,roll))
         {
             mob.addTattoo(FAILED);

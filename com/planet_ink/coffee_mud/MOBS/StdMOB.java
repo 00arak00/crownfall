@@ -32,6 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.AchievementLibrary.Event;
 import com.planet_ink.coffee_mud.Libraries.interfaces.ChannelsLibrary.CMChannel;
@@ -2451,6 +2452,12 @@ public class StdMOB implements MOB
 			&& msg.targetMinor()!=CMMsg.TYP_HEALING
 			&& !(msg.targetMajor(CMMsg.MASK_MALICIOUS) && msg.target() instanceof MOB
 				? Crownfall5eInitiative.allowAttack(this,(MOB)msg.target()) : Crownfall5eInitiative.allowAction(this)))
+				return false;
+			if(msg.sourceMinor()==CMMsg.TYP_CAST_SPELL && msg.targetMinor()!=CMMsg.TYP_DAMAGE
+			&& msg.targetMinor()!=CMMsg.TYP_HEALING && msg.tool() instanceof Ability
+			&& ((Ability)msg.tool()).affecting()==null
+			&& Crownfall5eSpellcasting.isSpellAbility((Ability)msg.tool())
+			&& !Crownfall5eInitiative.allowSpellMessage(this))
 				return false;
 		}
 		if(msg.amISource(this) && msg.sourceMinor()==CMMsg.TYP_CAST_SPELL
