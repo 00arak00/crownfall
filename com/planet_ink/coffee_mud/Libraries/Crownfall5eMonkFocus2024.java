@@ -104,7 +104,11 @@ public final class Crownfall5eMonkFocus2024 {
                 final int temporary=dodge && lv>=10?CMLib.dice().roll(2,Crownfall5eMonkRules2024.die(lv),0):0;
                 if(use.managed())
                 {
-                    if(dodge) Crownfall5eInitiative.activateDodge(mob);
+                    if(dodge)
+                    {
+                        Crownfall5eInitiative.activateDodge(mob);
+                        Crownfall5eMovement.addAction(mob,false);
+                    }
                 }
                 else timing.spendBonus(now);
                 if(dodge) state(mob,true).defense.activate(now,temporary);
@@ -204,8 +208,23 @@ public final class Crownfall5eMonkFocus2024 {
         if(action.equals("PATIENT") || action.equals("DEFENSE")) {
             boolean dodge=legacy || action.equals("DEFENSE") || (args.size()>1 && args.get(1).equalsIgnoreCase("DODGE"));
             int pos=args.size()>1 && args.get(1).equalsIgnoreCase("DODGE")?2:1;
+            if(Crownfall5eInitiative.enrolled(mob) && args.size()==pos) {
+                if(!dodge) return Crownfall5eMovement.action(mob,false,true);
+                final String error=pay(mob,lv,true,true);
+                return error==null?"Patient Defense: you Disengage and Dodge.":error;
+            }
             if(args.size()>pos+1 || (!dodge && args.size()==1)) return "Use 5E FOCUS PATIENT <direction> or PATIENT DODGE [direction].";
             return move(mob,lv,args.size()>pos?args.get(pos):null,false,dodge,flags);
+        }
+        if(action.equals("STEP") && Crownfall5eInitiative.enrolled(mob)
+            && (args.size()==1 || (args.size()==2 && args.get(1).equalsIgnoreCase("DISENGAGE")))) {
+            final boolean paid=args.size()==2;
+            final String error=pay(mob,lv,paid,false);
+            if(error!=null) return error;
+            Crownfall5eMovement.addAction(mob,true);
+            if(paid) Crownfall5eMovement.addAction(mob,false);
+            return (paid?"Step of the Wind: you Dash and Disengage. ":"Step of the Wind: you Dash. ")
+                +Crownfall5eMovement.status(mob);
         }
         if(action.equals("STEP") && (args.size()==2 || (args.size()==3 && args.get(2).equalsIgnoreCase("DISENGAGE"))))
             return move(mob,lv,args.get(1),true,args.size()==3,flags);
@@ -236,6 +255,10 @@ public final class Crownfall5eMonkFocus2024 {
             return "The native movement command is unavailable.";
         String error=pay(mob,lv,paid,!dash&&paid);
         if(error!=null) return error;
+        if(Crownfall5eInitiative.enrolled(mob)) {
+            if(dash) Crownfall5eMovement.addAction(mob,true);
+            if(!dash || paid) Crownfall5eMovement.addAction(mob,false);
+        }
         int moved=0;
         try {
             Room from=mob.location();

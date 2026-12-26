@@ -132,7 +132,9 @@ public class MUDFight extends StdLibrary implements CombatLibrary
              Crownfall5eMobMastery2024.selected(source,second)==Crownfall5eWeaponMastery2024.Mastery.NICK,false))return;
         final Crownfall5eNick2024.Gate gate;
         synchronized(NICK_GATES){gate=NICK_GATES.computeIfAbsent(source,k->new Crownfall5eNick2024.Gate());}
-        if(!gate.claim(Crownfall5eActiveFeatures.round()))return;
+        if(!(Crownfall5eInitiative.enrolled(source)
+            ? Crownfall5eInitiative.claimMastery(source,Crownfall5eWeaponMastery2024.Mastery.NICK)
+            : gate.claim(Crownfall5eActiveFeatures.round())))return;
         NICK_ATTACK.set(new MOB[]{source,target});
         try{postAttack(source,target,second);}finally{NICK_ATTACK.remove();}
     }
@@ -155,9 +157,12 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             if(other==null || other==source || other==primary || group.contains(other) || other.amDead() || other.amDestroyed()
             || other.riding()!=null || other.getVictim()!=source || other.rangeToTarget()!=0 || other.location()!=room
             || !source.mayPhysicallyAttack(other) || !source.mayIFight(other)) continue;
+            if(Crownfall5eInitiative.enrolled(source) && !Crownfall5eInitiative.enrolled(other)) continue;
             final Crownfall5eCleave2024.Gate gate;
             synchronized(CLEAVE_GATES){gate=CLEAVE_GATES.computeIfAbsent(source,k->new Crownfall5eCleave2024.Gate());}
-            if(!gate.claim(Crownfall5eActiveFeatures.round())) return;
+            if(!(Crownfall5eInitiative.enrolled(source)
+                ? Crownfall5eInitiative.claimMastery(source,Crownfall5eWeaponMastery2024.Mastery.CLEAVE)
+                : gate.claim(Crownfall5eActiveFeatures.round()))) return;
             CLEAVE_ATTACK.set(new MOB[]{source,other});
             try { postAttack(source,other,weapon); }
             finally { CLEAVE_ATTACK.remove(); }
@@ -3279,6 +3284,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		int max = 0;
 		if (tool != null)
 			max = tool.maxRange();
+		if(Crownfall5eInitiative.enrolled(mob) && tool instanceof Weapon && Crownfall5eMovement.melee((Weapon)tool))
+			max=Math.max(max,Crownfall5eMovement.reach((Weapon)tool));
 		if (mob.maxRange() < max)
 			max = mob.maxRange();
 		return max;

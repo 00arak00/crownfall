@@ -1,4 +1,5 @@
 package com.planet_ink.coffee_mud.Commands;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.core.interfaces.*;
 import com.planet_ink.coffee_mud.core.*;
 import com.planet_ink.coffee_mud.core.collections.*;
@@ -85,6 +86,12 @@ public class Flee extends Go
 			}
 		}
 
+		if(Crownfall5eInitiative.enrolled(mob) && (!Crownfall5eInitiative.allowAction(mob) || "NOWHERE".equalsIgnoreCase(direction)))
+		{
+			if("NOWHERE".equalsIgnoreCase(direction)) mob.tell(L("Choose a real exit to flee during initiative."));
+			return false;
+		}
+
 		if(direction.length()==0)
 		{
 			if(XPloss)
@@ -101,6 +108,7 @@ public class Flee extends Go
 				}
 			}
 			else
+			if(!Crownfall5eInitiative.enrolled(mob))
 			{
 				mob.tell(L("You stop fighting."));
 				direction="NOWHERE";

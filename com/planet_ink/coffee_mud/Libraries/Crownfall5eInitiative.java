@@ -1,5 +1,6 @@
 package com.planet_ink.coffee_mud.Libraries;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -29,6 +30,8 @@ public final class Crownfall5eInitiative
         private final EnumSet<Cost> used=EnumSet.noneOf(Cost.class);
         private final EnumSet<Cost> pending=EnumSet.noneOf(Cost.class);
         private boolean dodging;
+        final Crownfall5eMovement.Allowance movement=new Crownfall5eMovement.Allowance();
+        final Crownfall5eMasteryTurn2024 mastery=new Crownfall5eMasteryTurn2024();
 
         boolean available(final Cost cost)
         {
@@ -93,6 +96,10 @@ public final class Crownfall5eInitiative
         final int initiative;
         final int joinsRound;
         Budget budget=new Budget();
+        long started, ended;
+        boolean active=true;
+        boolean autoOpportunity=true;
+        BooleanSupplier opportunityBlock;
 
         Entry(final MOB mob, final int roll, final int joinsRound)
         {
@@ -163,12 +170,14 @@ public final class Crownfall5eInitiative
     {
         encounter.owner=owner;
         owner.budget=new Budget();
+        owner.started++;
         encounter.turn=++nextTurn;
         encounter.npcActing=false;
     }
 
     private static void advance(final Encounter encounter, final int start)
     {
+        encounter.owner.ended++;
         for(int i=start;i<encounter.order.size();i++)
         {
             final Entry candidate=encounter.order.get(i);
@@ -191,7 +200,11 @@ public final class Crownfall5eInitiative
     private static void close(final Encounter encounter)
     {
         ENCOUNTERS.remove(encounter.room);
-        for(final Entry entry:encounter.order) MEMBERS.remove(entry.mob);
+        for(final Entry entry:encounter.order)
+        {
+            entry.active=false;
+            MEMBERS.remove(entry.mob);
+        }
     }
 
     public static synchronized boolean enrolled(final MOB mob)
@@ -205,6 +218,78 @@ public final class Crownfall5eInitiative
         final Encounter encounter=MEMBERS.get(mob);
         if(encounter==null) return 0;
         return encounter.owner.mob==mob ? encounter.turn : -1;
+    }
+
+    static synchronized BooleanSupplier masteryBoundary(final MOB mob, final boolean throughNextTurn)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        if(encounter==null) return null;
+        final Entry entry=entry(encounter,mob);
+        final long turn=entry.started;
+        final WeakReference<Entry> subject=new WeakReference<Entry>(entry);
+        return ()->{
+            synchronized(Crownfall5eInitiative.class)
+            {
+                final Entry owner=subject.get();
+                return owner!=null && owner.active && (throughNextTurn ? owner.ended<=turn : owner.started==turn);
+            }
+        };
+    }
+
+    static synchronized boolean claimMastery(final MOB mob, final Crownfall5eWeaponMastery2024.Mastery mastery)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        return encounter!=null && encounter.owner.mob==mob && encounter.owner.budget.mastery.attempt(mastery,
+            Crownfall5eWeaponMastery2024.Trigger.HIT,true,0,false,null,true,true).allowed;
+    }
+
+    static synchronized Crownfall5eMovement.Allowance movement(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        return encounter!=null && encounter.owner.mob==mob ? encounter.owner.budget.movement : null;
+    }
+
+    static synchronized List<MOB> opponentsInRoom(final MOB mob)
+    {
+        final List<MOB> candidates=new ArrayList<MOB>();
+        final Encounter encounter=MEMBERS.get(mob);
+        if(encounter!=null)
+            for(final Entry entry:encounter.order)
+                if(entry.mob!=mob && entry.joinsRound<=encounter.round) candidates.add(entry.mob);
+        return candidates;
+    }
+
+    public static synchronized void suppressOpportunity(final MOB target)
+    {
+        suppressOpportunity(target,target);
+    }
+
+    static synchronized void suppressOpportunity(final MOB target, final MOB untilNextTurnOf)
+    {
+        final Encounter encounter=MEMBERS.get(target);
+        final BooleanSupplier next=masteryBoundary(untilNextTurnOf,false);
+        if(encounter==null || next==null) return;
+        final Entry entry=entry(encounter,target);
+        final BooleanSupplier existing=entry.opportunityBlock;
+        entry.opportunityBlock=existing!=null && existing.getAsBoolean()
+            ? ()->existing.getAsBoolean() || next.getAsBoolean() : next;
+    }
+
+    static synchronized boolean opportunitySuppressed(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        if(encounter==null) return false;
+        final Entry entry=entry(encounter,mob);
+        return !entry.autoOpportunity || (entry.opportunityBlock!=null && entry.opportunityBlock.getAsBoolean());
+    }
+
+    public static synchronized String opportunityMode(final MOB mob, final Boolean enabled)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        if(encounter==null) return "Join initiative to configure opportunity attacks.";
+        final Entry entry=entry(encounter,mob);
+        if(enabled!=null) entry.autoOpportunity=enabled.booleanValue();
+        return "Automatic opportunity attacks: "+(entry.autoOpportunity?"on.":"off.");
     }
 
     public static boolean allowAction(final MOB actor)
@@ -330,7 +415,7 @@ public final class Crownfall5eInitiative
             final Encounter destination=MEMBERS.get(target);
             if(source==null && destination==null) return true;
             if(source==null) error="Join initiative before attacking that participant.";
-            else if(source.owner.mob!=actor) error="Wait for your Crownfall turn.";
+            else if(source.owner.mob!=actor && !Crownfall5eMovement.isOpportunity(actor,target)) error="Wait for your Crownfall turn.";
             else if(source!=destination) error="Choose a target in your initiative encounter.";
             else return true;
         }
@@ -387,6 +472,7 @@ public final class Crownfall5eInitiative
         {
             final Entry entry=encounter.order.get(i);
             if(entry.mob!=mob) continue;
+            entry.active=false;
             encounter.order.remove(i);
             if(encounter.order.size()<2) close(encounter);
             else if(entry==encounter.owner) advance(encounter,i);
@@ -422,7 +508,10 @@ public final class Crownfall5eInitiative
         try
         {
             if(target!=null && CMLib.flags().isAliveAwakeMobile(mob,true))
+            {
+                if(Crownfall5eMobTopple2024.prone(mob)) Crownfall5eMobTopple2024.stand(mob);
                 CMLib.combat().postAttack(mob,target,mob.fetchWieldedItem());
+            }
         }
         finally
         {

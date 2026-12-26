@@ -1,5 +1,9 @@
 package com.planet_ink.coffee_mud.Libraries;
+import java.lang.reflect.Proxy;
 import java.util.*;
+import com.planet_ink.coffee_mud.Common.DefaultTattoo;
+import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
+import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWeaponMastery2024.Mastery;
 public final class Crownfall5eMasteryIntegration2024Test {
  private static int checks;
@@ -64,6 +68,17 @@ public final class Crownfall5eMasteryIntegration2024Test {
   effects.onHit("c","b",Mastery.SAP,true,20);
   check(effects.consume("b","a",20).disadvantage);
   check(!effects.consume("b","c",20).disadvantage);
+  final List<Tattoo> saved=Arrays.asList(new DefaultTattoo().set("CROWNFALL5E_CLASS:FIGHTER"),
+    new DefaultTattoo().set("CROWNfall5E_2024_MASTERY:WARHAMMER"),
+    new DefaultTattoo().set("CROWNfall5E_2024_MASTERY:CLUB"));
+  final MOB fighter=(MOB)Proxy.newProxyInstance(MOB.class.getClassLoader(),new Class<?>[]{MOB.class},
+   (proxy,method,arguments)->{
+    if(method.getName().equals("tattoos"))return Collections.enumeration(saved);
+    if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);
+    if(method.getName().equals("findTattooStartsWith"))return null; // Native prefix search misses DefaultTattoo IDs.
+    throw new AssertionError(method.getName());
+   });
+  check(Crownfall5eMobMastery2024.status(fighter).contains("chosen: [WARHAMMER, CLUB]"));
   System.out.println("Stage 85 checks passed: "+checks);
  }
 }

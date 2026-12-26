@@ -1795,6 +1795,10 @@ public class MUDTracker extends StdLibrary implements TrackingLibrary
 			}
 		}
 
+		// Teleports, falling and forced moves do not spend the creature's movement.
+		if(!always && Crownfall5eInitiative.enrolled(mob) && !CMLib.flags().isFalling(mob)
+		&& !Crownfall5eMovement.moveStep(mob,false,true))
+			return false;
 		List<Rider> riders;
 		if(!noriders)
 		{

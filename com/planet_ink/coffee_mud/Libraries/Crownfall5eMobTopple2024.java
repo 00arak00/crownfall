@@ -24,7 +24,7 @@ public final class Crownfall5eMobTopple2024 {
   if(a>=0&&b>=0&&a!=b)return -1;
   return a>=0?a:b;
  }
- private static boolean present(MOB s,MOB t,Room room){return room!=null&&s!=null&&t!=null&&s!=t&&!s.amDead()&&!t.amDead()&&!s.amDestroyed()&&!t.amDestroyed()&&s.location()==room&&t.location()==room&&s.mayIFight(t)&&t.riding()==null&&t.findTattooStartsWith("CROWNFALL5E_IMMUNE:PRONE")==null;}
+ private static boolean present(MOB s,MOB t,Room room){return room!=null&&s!=null&&t!=null&&s!=t&&!s.amDead()&&!t.amDead()&&!s.amDestroyed()&&!t.amDestroyed()&&s.location()==room&&t.location()==room&&s.mayIFight(t)&&t.riding()==null&&Crownfall5eCharacterData.findByName(t,"CROWNFALL5E_IMMUNE:PRONE")==null;}
  public static void onHit(MOB source,MOB target,Weapon weapon,int attackModifier){
   Room room=source==null?null:source.location();
   if(!present(source,target,room)||weapon==null||prone(target))return;

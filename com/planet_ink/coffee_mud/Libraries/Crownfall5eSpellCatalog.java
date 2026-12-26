@@ -57,7 +57,7 @@ public final class Crownfall5eSpellCatalog
         new Spell("Spell_Prestidigitation", "Prestidigitation", 0, "BARD|SORCERER|WARLOCK|WIZARD",
             "Action", "10 feet", "Up to 1 hour", "Uses CoffeeMud's native effects and commands."),
         new Spell("Spell_ShockingGrasp", "Shocking Grasp", 0, "SORCERER|WIZARD",
-            "Action", "Touch", "Instantaneous", "Crownfall resolves the melee spell attack and scaled lightning damage. The opportunity-attack restriction awaits reaction tracking."),
+            "Action", "Touch", "Instantaneous", "Crownfall resolves the melee spell attack and scaled lightning damage. A hit blocks opportunity attacks until the target's next turn."),
         new Spell("Spell_ProduceFlame", "Produce Flame", 0, "DRUID",
             "Bonus action", "Self", "10 minutes", "Uses the native flame and attack effects. Casting uses a bonus action in initiative."),
         new Spell("Spell_DetectMagic", "Detect Magic", 1, "BARD|CLERIC|DRUID|PALADIN|RANGER|SORCERER|WARLOCK|WIZARD",

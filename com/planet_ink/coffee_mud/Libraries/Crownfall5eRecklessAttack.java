@@ -80,7 +80,10 @@ public final class Crownfall5eRecklessAttack {
         effects.hit(source,target,choice,now);
         if(choice.has(Blow.HAMSTRING)) Crownfall5eMobMovementMastery2024.hamstring(source,target,now);
         if(choice.has(Blow.FORCEFUL)) Crownfall5eMobMovementMastery2024.forceful(source,target,choice.followSteps);
-        if(choice.has(Blow.STAGGERING)) target.tell("Staggering Blow: your next saving throw has disadvantage.");
+        if(choice.has(Blow.STAGGERING)) {
+            Crownfall5eInitiative.suppressOpportunity(target,source);
+            target.tell("Staggering Blow: your next saving throw has disadvantage.");
+        }
         if(choice.has(Blow.SUNDERING)) target.tell("Sundering Blow: the next attack against you by another creature gains +5 this window.");
     }
     public static int advantage(int first,int second) {

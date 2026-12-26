@@ -100,6 +100,7 @@ public class Spell_ShockingGrasp extends Spell
 			hit?(natural==20?L("Critical hit."):L("Hit.")):L("Miss.")));
 		if(hit)
 		{
+			com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.suppressOpportunity(target);
 			invoker=mob;
 			final int damage=Crownfall5eSpellcasting.shockingGraspDamage(level,natural==20,CMLib.dice());
 			CMLib.combat().postDamage(mob,target,this,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_ELECTRIC,

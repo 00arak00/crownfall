@@ -17,7 +17,7 @@ public final class Crownfall5eMobMovementMastery2024 {
    &&!source.amDestroyed()&&!target.amDestroyed()&&source.location()==r&&target.location()==r&&source.mayIFight(target);
  }
  private static boolean sizeEligible(MOB target){
-  Tattoo t=target.findTattooStartsWith(SIZE);
+  Tattoo t=Crownfall5eCharacterData.findByName(target,SIZE);
   String size=t==null?null:t.getTattooName().substring(SIZE.length());
   return Crownfall5eMovementMastery2024.eligibleTarget(size,target.charStats().getMyRace().ID(),target.isMonster());
  }
@@ -72,10 +72,11 @@ public final class Crownfall5eMobMovementMastery2024 {
    Ability existing=target.fetchEffect("Crownfall5eSlowEffect2024");
    if(existing!=null && !(existing instanceof Crownfall5eSlowEffect2024))return;
    Crownfall5eSlowEffect2024 effect=existing==null?new Crownfall5eSlowEffect2024():(Crownfall5eSlowEffect2024)existing;
-   if(hamstringWindow>=0)effect.hamstring(hamstringWindow);else effect.refresh();
+   if(hamstringWindow>=0)effect.hamstring(hamstringWindow);
+   else effect.refresh(Crownfall5eInitiative.masteryBoundary(source,false));
    if(existing==null){
     effect.setSavable(false);
-    effect.startTickDown(source,target,100);
+    effect.startTickDown(source,target,hamstringWindow<0 && Crownfall5eInitiative.enrolled(source)?Integer.MAX_VALUE:100);
    }
    if(target.fetchEffect(effect.ID())!=null)
     target.tell(hamstringWindow>=0?"Hamstring Blow reduces your speed by 15 feet.":"Weapon mastery Slow limits your movement.");

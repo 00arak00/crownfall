@@ -1,6 +1,7 @@
 package com.planet_ink.coffee_mud.Libraries;
 
 import java.lang.reflect.Proxy;
+import java.util.function.BooleanSupplier;
 
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.Budget;
@@ -43,6 +44,19 @@ public final class Crownfall5eInitiativeTest
 
     public static void main(final String[] args)
     {
+        final Crownfall5eMovement.Allowance movement=new Crownfall5eMovement.Allowance();
+        check(movement.spend(30,15) && movement.spend(30,10) && !movement.spend(30,10),
+            "standing and crawling share movement with other steps");
+        movement.dash();
+        check(movement.remaining(30)==35 && movement.remaining(20)==15,"Dash and current Speed share one allowance");
+        movement.disengage();
+        check(movement.disengaged() && !new Crownfall5eMovement.Allowance().disengaged(),"Disengage expires with the turn");
+        check(Crownfall5eMovement.crossesReach(0,0,false) && !Crownfall5eMovement.crossesReach(1,0,false),
+            "a normal melee threat provokes only when a step leaves its reach");
+        check(!Crownfall5eMovement.crossesReach(0,1,false) && Crownfall5eMovement.crossesReach(1,1,false)
+            && Crownfall5eMovement.crossesReach(0,1,true) && !Crownfall5eMovement.crossesReach(-1,1,true),
+            "extended reach and room exits use the last known distance");
+
         final Budget budget=new Budget();
         check(budget.reserve(Cost.MAGIC)==Cost.ACTION && budget.reserve(Cost.ACTION)==null,
             "Magic and Attack reserve the same regular action");
@@ -76,6 +90,11 @@ public final class Crownfall5eInitiativeTest
         check(opening.contains("Round 1. Turn: First") && opening.contains("First (13), Second (13)"),
             "Dexterity contributes to initiative and ties follow enrollment order");
         final long firstTurn=Crownfall5eInitiative.ownedTurn(first);
+        final BooleanSupplier untilStart=Crownfall5eInitiative.masteryBoundary(first,false);
+        final BooleanSupplier untilEnd=Crownfall5eInitiative.masteryBoundary(first,true);
+        check(Crownfall5eInitiative.claimMastery(first,Crownfall5eWeaponMastery2024.Mastery.NICK)
+            && !Crownfall5eInitiative.claimMastery(first,Crownfall5eWeaponMastery2024.Mastery.NICK),
+            "Nick can trigger only once in the owner's turn");
         check(firstTurn>0 && Crownfall5eInitiative.ownedTurn(second)<0,"only the current combatant owns the turn");
         Crownfall5eInitiative.activateDodge(first);
         check(Crownfall5eInitiative.allowAttack(first,second),"the current combatant can attack an enrolled target");
@@ -94,13 +113,19 @@ public final class Crownfall5eInitiativeTest
         check(!timing.beginSlotCast(10,firstTurn),"passing wall-clock time does not reopen the same turn");
         check(Crownfall5eInitiative.endTurn(first).contains("Round 1. Turn: Second"),"end turn advances within the round");
         check(Crownfall5eInitiative.dodging(first),"Dodge lasts through another combatant's turn");
+        check(untilStart.getAsBoolean() && untilEnd.getAsBoolean(),"mastery tokens survive the source's current turn");
         check(!timing.beginSlotCast(10,Crownfall5eInitiative.ownedTurn(first)),"off-turn casts remain blocked");
         check(Crownfall5eInitiative.endTurn(second).contains("Round 2. Turn: Late"),"round wraps to highest initiative");
         check(Crownfall5eInitiative.leave(late) && Crownfall5eInitiative.ownedTurn(first)>firstTurn,
             "removing the active combatant advances to the next valid entry");
         check(!Crownfall5eInitiative.dodging(first),"Dodge expires at the start of the dodging creature's next turn");
+        check(!untilStart.getAsBoolean() && untilEnd.getAsBoolean(),"Sap expires at the start and Vex lasts through the next turn");
+        check(Crownfall5eInitiative.claimMastery(first,Crownfall5eWeaponMastery2024.Mastery.NICK),
+            "Nick refreshes at the explicit turn boundary");
         check(timing.beginSlotCast(1,Crownfall5eInitiative.ownedTurn(first)),
             "a new explicit turn reopens slotted casting in the same wall-clock window");
+        Crownfall5eInitiative.endTurn(first);
+        check(!untilEnd.getAsBoolean(),"Vex expires at the end of the source's next turn");
         Crownfall5eInitiative.leave(second);
         check(Crownfall5eInitiative.ownedTurn(first)==0,"initiative closes when fewer than two combatants remain");
         System.out.println("Crownfall5eInitiativeTest passed");

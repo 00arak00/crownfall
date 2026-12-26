@@ -32,6 +32,8 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots.CastResult;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
+import com.planet_ink.coffee_mud.core.CMath;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.Cost;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.Use;
 import com.planet_ink.coffee_mud.Abilities.Prayers.Prayer_CureLight;
@@ -136,6 +138,9 @@ public class Crownfall5e extends StdCommand
                 + "  5E END TURN            Hand off your current combat turn\n"
                 + "  5E ACTIONS             Show your action, bonus action, and reaction\n"
                 + "  5E DODGE               Take the Dodge action during initiative\n"
+                + "  5E MOVE [ADVANCE|RETREAT [steps]]  View or spend your initiative movement\n"
+                + "  5E DASH / 5E DISENGAGE  Use an action to extend or protect your movement\n"
+                + "  5E OPPORTUNITY [ON|OFF]  Automatically take opportunity attacks\n"
                 + "  5E STAND             Stand from Crownfall Prone (costs movement)\n"
                 + "  5E WEAPONMASTERY [LEARN weapon|SWAP old new|TACTICAL PUSH/SAP/SLOW/OFF]  Manage 2024 weapon choices (quote names with spaces)\n"
                 + "  5E 2024 RESOURCES      Inspect the separate 2024 resource ledger (read-only)\n"
@@ -378,6 +383,38 @@ public class Crownfall5e extends StdCommand
             if(result!=null) mob.tell(result);
             return false;
         }
+        if(sub.equals("MOVE"))
+        {
+            if(commands.size()==2) mob.tell(Crownfall5eMovement.status(mob));
+            else
+            {
+                final String direction=commands.get(2);
+                final int steps=commands.size()==4?CMath.s_int(commands.get(3)):1;
+                if(commands.size()>4 || steps<1 || (!direction.equalsIgnoreCase("ADVANCE") && !direction.equalsIgnoreCase("RETREAT")))
+                    mob.tell("Use 5E MOVE ADVANCE or RETREAT, followed by an optional positive number of five-foot steps.");
+                else
+                {
+                    final String result=Crownfall5eMovement.changeRange(mob,direction.equalsIgnoreCase("RETREAT"),steps);
+                    if(result!=null) mob.tell(result);
+                }
+            }
+            return false;
+        }
+        if(sub.equals("DASH") || sub.equals("DISENGAGE"))
+        {
+            final String result=Crownfall5eMovement.action(mob,sub.equals("DASH"),false);
+            if(result!=null) mob.tell(result);
+            return false;
+        }
+        if(sub.equals("OPPORTUNITY"))
+        {
+            if(commands.size()==2)
+                mob.tell(Crownfall5eInitiative.opportunityMode(mob,null));
+            else if(commands.size()==3 && (commands.get(2).equalsIgnoreCase("ON") || commands.get(2).equalsIgnoreCase("OFF")))
+                mob.tell(Crownfall5eInitiative.opportunityMode(mob,Boolean.valueOf(commands.get(2).equalsIgnoreCase("ON"))));
+            else mob.tell("Use 5E OPPORTUNITY [ON|OFF].");
+            return false;
+        }
         if(sub.equals("CONCENTRATION"))
         {
             if(commands.size()==2) mob.tell(Crownfall5eConcentration.status(mob));
@@ -600,6 +637,18 @@ public class Crownfall5e extends StdCommand
         }
         if(sub.equals("CUNNING"))
         {
+            if(commands.size()==3 && Crownfall5eInitiative.enrolled(mob)
+            && (commands.get(2).equalsIgnoreCase("DASH") || commands.get(2).equalsIgnoreCase("DISENGAGE")))
+            {
+                if(!Crownfall5eRogueFeatures.isRogueAtLeast(mob,2))
+                    mob.tell("Cunning Action requires Rogue level 2.");
+                else
+                {
+                    final String result=Crownfall5eMovement.action(mob,commands.get(2).equalsIgnoreCase("DASH"),true);
+                    if(result!=null) mob.tell(result);
+                }
+                return false;
+            }
             if((commands.size()<4)||(!commands.get(2).equalsIgnoreCase("DASH")))
             {
                 mob.tell("Usage: 5E CUNNING DASH <direction>. Cunning Action requires Rogue level 2+. Hide and Disengage adapters are not yet connected.");
@@ -669,7 +718,8 @@ public class Crownfall5e extends StdCommand
         }
         if(sub.equals("FOCUS") || sub.equals("KI"))
         {
-            mob.tell(Crownfall5eMonkFocus2024.command(mob,commands.subList(2,commands.size()),sub.equals("KI"),metaFlags));
+            final String result=Crownfall5eMonkFocus2024.command(mob,commands.subList(2,commands.size()),sub.equals("KI"),metaFlags);
+            if(result!=null) mob.tell(result);
             return false;
         }
         if(sub.equals("LAYONHANDS"))

@@ -18,6 +18,7 @@ public final class Crownfall5eTopple2024 {
   private void update(long round){if(window!=round){window=round;spent=0;}}
   public synchronized void fall(long round){update(round);if(!prone){prone=true;fellAt=round;}}
   public synchronized boolean prone(){return prone;}
+  public synchronized void rise(){prone=false;}
   public synchronized boolean npcMayStand(long round){return prone&&round>fellAt;}
   public synchronized boolean allowsStep(long round,int speed){if(expired(round))return true;update(round);return speed>0&&spent+(prone?10:5)<=speed;}
   public synchronized void recordStep(long round){if(expired(round))return;update(round);spent+=prone?10:5;}

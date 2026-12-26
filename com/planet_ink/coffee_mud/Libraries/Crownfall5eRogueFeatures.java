@@ -151,9 +151,9 @@ public final class Crownfall5eRogueFeatures
         try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(mob,Crownfall5eInitiative.Cost.BONUS,true))
         {
             if(use==null) return "Cunning Action was not used.";
-            final com.planet_ink.coffee_mud.Locales.interfaces.Room from=mob.location();
+            if(use.managed())
+                return "Use 5E CUNNING DASH to add movement, then choose how to move.";
             run.execute(mob,commands,metaFlags);
-            if(use.managed() && mob.location()==from) return "Cunning Dash did not move you.";
             use.spend();
             return "You use Cunning Action to move quickly with CoffeeMud RUN.";
         }

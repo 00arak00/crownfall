@@ -32,6 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.AchievementLibrary.Event;
@@ -2445,6 +2446,10 @@ public class StdMOB implements MOB
 	{
 		if(msg.amISource(this) && !msg.sourceMajor(CMMsg.MASK_ALWAYS))
 		{
+			if((msg.sourceMinor()==CMMsg.TYP_ADVANCE || msg.sourceMinor()==CMMsg.TYP_RETREAT)
+			&& Crownfall5eInitiative.enrolled(this)
+			&& !Crownfall5eMovement.canChangeRange(this,msg.sourceMinor()==CMMsg.TYP_RETREAT))
+				return false;
 			if(msg.targetMinor()==CMMsg.TYP_WEAPONATTACK && msg.target() instanceof MOB
 			&& !Crownfall5eInitiative.allowAttack(this,(MOB)msg.target()))
 				return false;
@@ -2851,6 +2856,7 @@ public class StdMOB implements MOB
 					break;
 				case CMMsg.TYP_RETREAT:
 				{
+					if(Crownfall5eInitiative.enrolled(this)) break;
 					final int retreatCost;
 					if(location() != null)
 					{
@@ -3046,8 +3052,13 @@ public class StdMOB implements MOB
 				&& (location() == ((MOB) msg.target()).location()))
 				{
 					// and now, the consequences of range
+					final boolean opportunity=Crownfall5eMovement.isOpportunity(this,(MOB)msg.target());
+					final int maxRange=Crownfall5eInitiative.enrolled(this) && msg.tool() instanceof Weapon
+						&& Crownfall5eMovement.melee((Weapon)msg.tool())
+						? Math.max(maxRangeWith(msg.tool()),Crownfall5eMovement.reach((Weapon)msg.tool()))
+						: maxRangeWith(msg.tool());
 					if(((msg.targetMinor() == CMMsg.TYP_WEAPONATTACK)
-						&& (rangeToTarget() > maxRangeWith(msg.tool())))
+						&& !opportunity && (rangeToTarget() > maxRange))
 					|| ((msg.sourceMinor() == CMMsg.TYP_THROW)
 						&& (rangeToTarget() > 2)
 						&& (maxRangeWith(msg.tool()) <= 0)))
@@ -3086,14 +3097,14 @@ public class StdMOB implements MOB
 										useRange = maxRangeWith(tool);
 								}
 							}
-							if((useRange >= 0) && (maxRangeWith(tool) < useRange))
+							if(!opportunity && (useRange >= 0) && (maxRange < useRange))
 							{
 								final MOB trgM = (MOB) msg.target();
 								srcM.tell(L("You are too far away from @x1 to use @x2.", trgM.name(srcM), tool.name()));
 								return false;
 							}
 							else
-							if((useRange >= 0) && (minRangeWith(tool) > useRange))
+							if(!opportunity && (useRange >= 0) && (minRangeWith(tool) > useRange))
 							{
 								final MOB trgM = (MOB) msg.target();
 								srcM.tell(L("You are too close to @x1 to use @x2.", trgM.name(srcM), tool.name()));
@@ -3555,6 +3566,7 @@ public class StdMOB implements MOB
 					break;
 				case CMMsg.TYP_RETREAT:
 					{
+						if(!msg.sourceMajor(CMMsg.MASK_ALWAYS) && !Crownfall5eMovement.moveStep(this,true,false)) break;
 						setRangeToTarget(rangeToTarget() + 1);
 						if(victim != null)
 						{
@@ -3571,6 +3583,7 @@ public class StdMOB implements MOB
 				case CMMsg.TYP_ADVANCE:
 					if(rangeToTarget()>=1)
 					{
+						if(!msg.sourceMajor(CMMsg.MASK_ALWAYS) && !Crownfall5eMovement.moveStep(this,false,false)) break;
 						setRangeToTarget(rangeToTarget() - 1);
 						if(victim != null)
 						{
