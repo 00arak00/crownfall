@@ -684,6 +684,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	{
 		if((attacker==null)||(!attacker.mayPhysicallyAttack(target)))
 			return false;
+		if(!Crownfall5eInitiative.allowAttack(attacker,target))
+			return false;
 		if((weapon==null)
 		&&(attacker.isAttributeSet(MOB.Attrib.AUTODRAW)))
 		{
@@ -2856,6 +2858,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	public void handleDeath(final CMMsg msg)
 	{
 		final MOB deadmob=msg.source();
+		Crownfall5eInitiative.leave(deadmob);
 		Crownfall5eConcentration.end(deadmob);
         Crownfall5eMonkFocus2024.death(deadmob);
 		if(!deadmob.amDead())
@@ -3582,6 +3585,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		final CombatSystem combatSystem=CombatSystem.values()[CMProps.getIntVar(CMProps.Int.COMBATSYSTEM) % CombatSystem.values().length];
 
 		subtickBeforeAttack(fighter, combatSystem);
+		if(Crownfall5eInitiative.enrolled(fighter)) return;
 
 		final int folrange=(fighter.isAttributeSet(MOB.Attrib.AUTOMELEE)
 						&&(fighter.amFollowing()!=null)

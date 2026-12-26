@@ -1,4 +1,6 @@
 package com.planet_ink.coffee_mud.Commands;
+
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.core.interfaces.*;
 import com.planet_ink.coffee_mud.core.*;
 import com.planet_ink.coffee_mud.core.collections.*;
@@ -70,7 +72,8 @@ public class Kill extends StdCommand
 				return false;
 			}
 			else
-			if(CMProps.getIntVar(CMProps.Int.COMBATSYSTEM)==CombatLibrary.CombatSystem.DEFAULT.ordinal())
+			if(!Crownfall5eInitiative.enrolled(mob)
+			&& CMProps.getIntVar(CMProps.Int.COMBATSYSTEM)==CombatLibrary.CombatSystem.DEFAULT.ordinal())
 				return false;
 			else
 				target=mob.getVictim();
@@ -152,7 +155,10 @@ public class Kill extends StdCommand
 			return false;
 		}
 
-		if(mob.isInCombat())
+		if(!Crownfall5eInitiative.allowAttack(mob,target))
+			return false;
+
+		if(mob.isInCombat() && !Crownfall5eInitiative.enrolled(mob))
 		{
 			final MOB oldVictim=mob.getVictim();
 			if(((oldVictim!=null)&&(oldVictim==target)

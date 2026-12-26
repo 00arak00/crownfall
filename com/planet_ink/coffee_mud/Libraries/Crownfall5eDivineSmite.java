@@ -84,7 +84,7 @@ public final class Crownfall5eDivineSmite
             catch(final NumberFormatException e) { cancel(mob); return 0; }
             final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
             result=Crownfall5eSpellSlots.castWithSlot(mob,"PALADIN",r.level,slotLevel,()->true);
-            if(result!=CastResult.TURN_LIMIT) cancel(mob);
+            if(result!=CastResult.TURN_LIMIT && result!=CastResult.NOT_YOUR_TURN) cancel(mob);
         }
         if(result==CastResult.TURN_LIMIT)
             mob.tell("Divine Smite remains readied. Only one spell can expend a slot per turn.");

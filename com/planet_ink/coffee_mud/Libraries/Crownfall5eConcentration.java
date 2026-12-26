@@ -153,7 +153,7 @@ public final class Crownfall5eConcentration
         if(cast==null) return false;
         if(cast.ritualArgs!=null)
         {
-            if(canConcentrate(caster) && !caster.isInCombat() && caster.location()!=null
+            if(canConcentrate(caster) && !caster.isInCombat() && !Crownfall5eInitiative.enrolled(caster) && caster.location()!=null
                 && caster.location()==cast.ritualRoom.get()) return true;
             if(end(caster,cast)) caster.tell("Your ritual was interrupted.");
             return false;
@@ -226,7 +226,7 @@ public final class Crownfall5eConcentration
             return "Choose a mapped ritual from your prepared list or your Wizard spellbook.";
         if(nativeAbility(caster,spell.id)==null)
             return "You must also know the mapped CoffeeMud ability "+spell.id+".";
-        if(!canConcentrate(caster) || caster.isInCombat() || caster.location()==null)
+        if(!canConcentrate(caster) || caster.isInCombat() || Crownfall5eInitiative.enrolled(caster) || caster.location()==null)
             return "Start your ritual while able to concentrate and outside combat.";
         final Cast previous;
         synchronized(ACTIVE)

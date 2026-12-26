@@ -35,6 +35,7 @@ com.planet_ink.coffee_mud.Libraries.Crownfall5eFoeSlayerTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eGraze2024Test
 com.planet_ink.coffee_mud.Libraries.Crownfall5eImprovedDivineSmiteTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eIndomitableTest
+com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiativeTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eKnownSpellsTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eLayOnHandsTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eMasteryIntegration2024Test

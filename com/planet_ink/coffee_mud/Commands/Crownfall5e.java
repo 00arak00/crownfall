@@ -31,6 +31,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eArchdruid;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots.CastResult;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Abilities.Prayers.Prayer_CureLight;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_BurningHands;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_ShockingGrasp;
@@ -129,6 +130,8 @@ public class Crownfall5e extends StdCommand
                 + "  5E AWARD <amount>     Award 5e XP to yourself (SysOp only)\n"
                 + "  5E FEATURES           List class features unlocked at your level\n"
                 + "  5E RESOURCES           Show legacy class resource pools\n"
+                + "  5E INITIATIVE [opponent|LEAVE]  Show, enter, or leave a managed combat\n"
+                + "  5E END TURN            Hand off your current combat turn\n"
                 + "  5E STAND             Stand from Crownfall Prone (costs movement)\n"
                 + "  5E WEAPONMASTERY [LEARN weapon|SWAP old new|TACTICAL PUSH/SAP/SLOW/OFF]  Manage 2024 weapon choices (quote names with spaces)\n"
                 + "  5E 2024 RESOURCES      Inspect the separate 2024 resource ledger (read-only)\n"
@@ -336,6 +339,28 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("CAST"))
         {
             castSpell(mob,commands);
+            return false;
+        }
+        if(sub.equals("INITIATIVE"))
+        {
+            if(commands.size()==2) mob.tell(Crownfall5eInitiative.status(mob));
+            else if(commands.size()==3 && commands.get(2).equalsIgnoreCase("LEAVE"))
+            {
+                if(mob.isInCombat()) mob.tell("Exit native combat before leaving initiative.");
+                else mob.tell(Crownfall5eInitiative.leave(mob)?"You left initiative.":"You are not in Crownfall initiative.");
+            }
+            else
+            {
+                final Record record=requireCharacter(mob);
+                if(record.characterClass==null) return false;
+                final String opponent=String.join(" ",commands.subList(2,commands.size()));
+                mob.tell(Crownfall5eInitiative.enter(mob,mob.location()==null?null:mob.location().fetchInhabitant(opponent)));
+            }
+            return false;
+        }
+        if(sub.equals("ENDTURN") || (sub.equals("END") && commands.size()==3 && commands.get(2).equalsIgnoreCase("TURN")))
+        {
+            mob.tell(Crownfall5eInitiative.endTurn(mob));
             return false;
         }
         if(sub.equals("CONCENTRATION"))
@@ -1027,6 +1052,7 @@ public class Crownfall5e extends StdCommand
         }
         if(action.equals("CAST"))
         {
+            if(!Crownfall5eInitiative.allowAction(mob)) return;
             if(Crownfall5eConcentration.isCastingRitual(mob))
             { mob.tell("Finish or cancel your ritual before casting another spell."); return; }
             if(commands.size()<4)
@@ -1220,6 +1246,7 @@ public class Crownfall5e extends StdCommand
 
     private void castSpell(final MOB mob, final List<String> commands)
     {
+        if(!Crownfall5eInitiative.allowAction(mob)) return;
         if(Crownfall5eConcentration.isCastingRitual(mob))
         { mob.tell("Finish or cancel your ritual before casting another spell."); return; }
         final Record r=requireCharacter(mob);
@@ -1290,8 +1317,14 @@ public class Crownfall5e extends StdCommand
         final CastResult result=usesSlot
             ? Crownfall5eSpellSlots.castWithSlot(mob,r.characterClass.name(),r.level,slotLevel,invoke)
             : (invoke.getAsBoolean() ? CastResult.CAST : CastResult.INVOKE_FAILED);
+        if(result==CastResult.NOT_YOUR_TURN)
+        { mob.tell("Wait for your Crownfall turn."); return; }
         if(result==CastResult.TURN_LIMIT)
-        { mob.tell("You can expend only one spell slot to cast a spell per turn. Wait for the next six-second window."); return; }
+        {
+            mob.tell("You can expend only one spell slot to cast a spell per turn. "
+                +(Crownfall5eInitiative.enrolled(mob) ? "Wait for your next turn." : "Wait for the next six-second window."));
+            return;
+        }
         if(result==CastResult.NO_SLOT)
         {
             if(pact) mob.tell("You have no Pact Magic slots remaining. Recover them with a short or long rest.");

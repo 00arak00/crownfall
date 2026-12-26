@@ -11,7 +11,7 @@ public final class Crownfall5eSpellSlots
 {
     private static final String PREFIX="CROWNfall5E_SLOT:";
     private static final String PACT_PREFIX="CROWNfall5E_PACT_SLOT:";
-    public enum CastResult { CAST, TURN_LIMIT, NO_SLOT, INVOKE_FAILED, SPEND_FAILED }
+    public enum CastResult { CAST, NOT_YOUR_TURN, TURN_LIMIT, NO_SLOT, INVOKE_FAILED, SPEND_FAILED }
     public static final class Slot
     {
         public final int level,maximum,current;
@@ -99,8 +99,11 @@ public final class Crownfall5eSpellSlots
         final boolean pact="WARLOCK".equalsIgnoreCase(className);
         final Crownfall5eActionTiming2024.State timing;
         final long round;
+        final long turn;
         synchronized(mob)
         {
+            turn=Crownfall5eInitiative.ownedTurn(mob);
+            if(turn<0) return CastResult.NOT_YOUR_TURN;
             if(pact)
             {
                 if(slotLevel!=warlockPactSlotLevel(level) || currentPactSlots(mob,className,level)<1)
@@ -114,7 +117,7 @@ public final class Crownfall5eSpellSlots
             }
             timing=Crownfall5eActiveFeatures.timing(mob);
             round=Crownfall5eActiveFeatures.round();
-            if(!timing.beginSlotCast(round)) return CastResult.TURN_LIMIT;
+            if(!timing.beginSlotCast(round,turn)) return CastResult.TURN_LIMIT;
         }
 
         boolean invoked=false;
@@ -127,7 +130,7 @@ public final class Crownfall5eSpellSlots
         {
             synchronized(mob)
             {
-                timing.finishSlotCast(round,invoked);
+                timing.finishSlotCast(round,turn,invoked);
                 if(invoked)
                     spent=pact ? spendPactSlot(mob,className,level) : spend(mob,className,level,slotLevel);
             }

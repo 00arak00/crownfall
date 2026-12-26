@@ -11,20 +11,26 @@ public final class Crownfall5eActionTiming2024 {
     public static final class State {
         private long bonusRound=-1, slotCastRound=-1, start=-1, expiry=-1;
         private boolean slotCastPending;
+        private long slotCastTurn=-1;
         private boolean persistent;
         public boolean bonusAvailable(long round) { return round>=0 && round>bonusRound; }
         public boolean spendBonus(long round) {
             if(!bonusAvailable(round)) return false;
             bonusRound=round; return true;
         }
-        boolean beginSlotCast(long round) {
-            if(round<0 || round<=slotCastRound || slotCastPending) return false;
+        boolean beginSlotCast(long round, long turn) {
+            if(turn<0 || slotCastPending || (turn>0 ? turn<=slotCastTurn : round<0 || round<=slotCastRound))
+                return false;
             slotCastPending=true;
             return true;
         }
         boolean slotCastPending() { return slotCastPending; }
-        void finishSlotCast(long round, boolean invoked) {
-            if(invoked) slotCastRound=round;
+        void finishSlotCast(long round, long turn, boolean invoked) {
+            if(invoked)
+            {
+                if(turn>0) slotCastTurn=turn;
+                else slotCastRound=round;
+            }
             slotCastPending=false;
         }
         public boolean raging(long round) { return start>=0 && round>=start && round<expiry; }

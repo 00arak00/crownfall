@@ -31,6 +31,7 @@ import java.util.Map.Entry;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.AchievementLibrary.Event;
 import com.planet_ink.coffee_mud.Libraries.interfaces.ChannelsLibrary.CMChannel;
@@ -1172,6 +1173,7 @@ public class StdMOB implements MOB
 	public void removeFromGame(final boolean preserveFollowers, final boolean killSession)
 	{
 		removeFromGame = true;
+		Crownfall5eInitiative.leave(this);
 		Crownfall5eConcentration.end(this);
 		final PlayerStats pStats = playerStats;
 		if((location != null)
@@ -1766,6 +1768,7 @@ public class StdMOB implements MOB
 	@Override
 	public void setLocation(final Room newRoom)
 	{
+		if(location!=newRoom) Crownfall5eInitiative.leave(this);
 		lastLocation = location;
 		location = newRoom;
 		if((playerStats != null) && (lastLocation != newRoom))
@@ -2439,6 +2442,17 @@ public class StdMOB implements MOB
 	@Override
 	public boolean okMessage(final Environmental myHost, final CMMsg msg)
 	{
+		if(msg.amISource(this) && !msg.sourceMajor(CMMsg.MASK_ALWAYS))
+		{
+			if(msg.targetMinor()==CMMsg.TYP_WEAPONATTACK && msg.target() instanceof MOB
+			&& !Crownfall5eInitiative.allowAttack(this,(MOB)msg.target()))
+				return false;
+			if(msg.sourceMinor()==CMMsg.TYP_CAST_SPELL && msg.targetMinor()!=CMMsg.TYP_DAMAGE
+			&& msg.targetMinor()!=CMMsg.TYP_HEALING
+			&& !(msg.targetMajor(CMMsg.MASK_MALICIOUS) && msg.target() instanceof MOB
+				? Crownfall5eInitiative.allowAttack(this,(MOB)msg.target()) : Crownfall5eInitiative.allowAction(this)))
+				return false;
+		}
 		if(msg.amISource(this) && msg.sourceMinor()==CMMsg.TYP_CAST_SPELL
 		&& Crownfall5eConcentration.isCastingRitual(this))
 		{
@@ -4001,6 +4015,7 @@ public class StdMOB implements MOB
 		if(tickID == Tickable.TICKID_MOB)
 		{
 			Crownfall5eConcentration.tick(this);
+			Crownfall5eInitiative.tick(this);
 			final boolean isMonster = isMonster();
 			if(amDead)
 			{
