@@ -49,6 +49,15 @@ public class Crownfall5eKnownSpellsTest
         check(Crownfall5eKnownSpells.canLearn(warlock.mob,"WARLOCK",1,"Spell_DetectMagic"),"Warlock can learn first-level spell");
         check(!Crownfall5eKnownSpells.canLearn(warlock.mob,"WARLOCK",1,"Spell_DispelMagic"),"Warlock cannot learn third-level spell before Pact slot level 3");
         check(Crownfall5eKnownSpells.canLearn(warlock.mob,"WARLOCK",5,"Spell_DispelMagic"),"Warlock can learn third-level spell when Pact slots reach level 3");
+        warlock.tattoos.add(Crownfall5eKnownSpells.PREFIX+"Spell_MageArmor");
+        warlock.tattoos.add(Crownfall5eKnownSpells.PREFIX+"Spell_Sleep");
+        check(Crownfall5eKnownSpells.knows(warlock.mob,"Spell_MageArmor"),"existing Warlock records are retained");
+        check(Crownfall5eKnownSpells.canLearn(warlock.mob,"WARLOCK",1,"Spell_DetectMagic"),"retired records do not consume capacity");
+        final String warlockList=Crownfall5eKnownSpells.summary(warlock.mob,"WARLOCK",1);
+        check(warlockList.contains("leveled 0/2") && warlockList.contains("[Legacy record outside your 2024 class list]"),
+            "retired records are visible outside the active count");
+        check(!Crownfall5eKnownSpells.canReplace(warlock.mob,"WARLOCK",2,"Spell_Sleep","Spell_DetectMagic"),
+            "legacy records are filled through learning without using the level-up replacement");
         final FakeMob replacement=new FakeMob();
         check(Crownfall5eKnownSpells.learn(replacement.mob,"SORCERER",5,"Spell_MagicMissile"),"learn original Sorcerer spell");
         check(Crownfall5eKnownSpells.canReplace(replacement.mob,"SORCERER",6,"Spell_MagicMissile","Spell_Shield"),"can replace a known spell with a currently available class spell");

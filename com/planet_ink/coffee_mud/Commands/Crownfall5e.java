@@ -144,6 +144,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E SAVE <STR|DEX|CON|INT|WIS|CHA> <DC> [ADV|DIS] [INDOMITABLE|SURVIVOR] [DAMAGE <amount>] Roll a save; resolve rerolls/Evasion\n"
                 + "  5E CHECK <STR|DEX|CON|INT|WIS|CHA> <DC> [PROF] [EXPERTISE] [ADV|DIS] [STROKE|TACTICAL] Roll a 5e ability check; Reliable Talent at Rogue 11\n"
                 + "  5E SPELL LIST         Show currently mapped 5e spells for your class\n"
+                + "  5E SPELL INFO <ability ID>  Show 2024 spell details and Crownfall behavior\n"
                 + "  5E SPELLBOOK           Show your Wizard spellbook\n"
                 + "  5E LEARN <ability ID>  Record a DM-awarded known spell or Wizard spellbook entry\n"
                 + "  5E KNOWN               Show Bard/Sorcerer/Ranger/Warlock known spells\n"
@@ -362,7 +363,13 @@ public class Crownfall5e extends StdCommand
         {
             if(commands.size()>2 && commands.get(2).equalsIgnoreCase("STATS")) showSpellStats(mob);
             else if(commands.size()>2 && commands.get(2).equalsIgnoreCase("LIST")) showSpellList(mob);
-            else mob.tell("Usage: 5E SPELL STATS or 5E SPELL LIST");
+            else if(commands.size()==4 && commands.get(2).equalsIgnoreCase("INFO"))
+            {
+                final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(commands.get(3));
+                mob.tell(spell==null ? "That ability is outside the mapped catalog. Use 5E SPELL LIST."
+                    : Crownfall5eSpellCatalog.info(spell));
+            }
+            else mob.tell("Usage: 5E SPELL STATS, 5E SPELL LIST, or 5E SPELL INFO <ability ID>");
             return false;
         }
         if(sub.equals("SPELLBOOK"))

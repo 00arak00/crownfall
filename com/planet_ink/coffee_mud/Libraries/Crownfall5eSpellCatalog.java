@@ -3,8 +3,9 @@ package com.planet_ink.coffee_mud.Libraries;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
-/** Small, explicit 2014-5e spell registry. Only mapped CoffeeMud abilities are accepted. */
+/** 2024 base-class spell reference for the mapped CoffeeMud spell catalog. */
 public final class Crownfall5eSpellCatalog
 {
     public static final class Spell
@@ -15,42 +16,84 @@ public final class Crownfall5eSpellCatalog
         public final String classes;
         public final int concentrationSeconds;
         public final boolean ritual;
-        private Spell(final String i, final String n, final int l, final String c)
-        { this(i,n,l,c,0); }
-        private Spell(final String i, final String n, final int l, final String c, final int concentrationSeconds)
-        { this(i,n,l,c,concentrationSeconds,false); }
-        private Spell(final String i, final String n, final int l, final String c, final int concentrationSeconds, final boolean ritual)
-        { id=i; name=n; level=l; classes=c; this.concentrationSeconds=concentrationSeconds; this.ritual=ritual; }
+        public final String castingTime;
+        public final String range;
+        public final String duration;
+        public final String implementation;
+
+        private Spell(final String id, final String name, final int level, final String classes,
+                      final String castingTime, final String range, final String duration, final String implementation)
+        {
+            this(id,name,level,classes,castingTime,range,duration,implementation,0,false);
+        }
+
+        private Spell(final String id, final String name, final int level, final String classes,
+                      final String castingTime, final String range, final String duration, final String implementation,
+                      final int concentrationSeconds, final boolean ritual)
+        {
+            this.id=id;
+            this.name=name;
+            this.level=level;
+            this.classes=classes;
+            this.castingTime=castingTime;
+            this.range=range;
+            this.duration=duration;
+            this.implementation=implementation;
+            this.concentrationSeconds=concentrationSeconds;
+            this.ritual=ritual;
+        }
+
         public boolean availableTo(final String className)
         {
             if(className==null) return false;
-            final String c="|"+className.toUpperCase()+"|";
-            return ("|"+classes.toUpperCase()+"|").contains(c);
+            final String c="|"+className.toUpperCase(Locale.ROOT)+"|";
+            return ("|"+classes+"|").contains(c);
         }
     }
 
-    private static final Spell[] SPELLS = new Spell[] {
-        new Spell("Spell_Light", "Light", 0, "BARD|CLERIC|DRUID|SORCERER|WIZARD"),
-        new Spell("Spell_Prestidigitation", "Prestidigitation", 0, "BARD|SORCERER|WARLOCK|WIZARD"),
-        new Spell("Spell_ShockingGrasp", "Shocking Grasp", 0, "SORCERER|WIZARD"),
-        new Spell("Spell_ProduceFlame", "Produce Flame", 0, "DRUID"),
-        new Spell("Spell_DetectMagic", "Detect Magic", 1, "BARD|CLERIC|DRUID|PALADIN|RANGER|SORCERER|WARLOCK|WIZARD", 600, true),
-        new Spell("Spell_MagicMissile", "Magic Missile", 1, "SORCERER|WIZARD"),
-        new Spell("Spell_Shield", "Shield", 1, "SORCERER|WIZARD"),
-        new Spell("Spell_BurningHands", "Burning Hands", 1, "SORCERER|WIZARD"),
-        new Spell("Spell_FeatherFall", "Feather Fall", 1, "BARD|SORCERER|WIZARD"),
-        new Spell("Spell_MageArmor", "Mage Armor", 1, "SORCERER|WARLOCK|WIZARD"),
-        new Spell("Spell_Sleep", "Sleep", 1, "BARD|SORCERER|WARLOCK|WIZARD", 60),
-        new Spell("Spell_Invisibility", "Invisibility", 2, "BARD|SORCERER|WARLOCK|WIZARD", 3600),
-        new Spell("Spell_MirrorImage", "Mirror Image", 2, "SORCERER|WARLOCK|WIZARD"),
-        new Spell("Spell_Fireball", "Fireball", 3, "SORCERER|WIZARD"),
-        new Spell("Spell_Fly", "Fly", 3, "SORCERER|WIZARD", 600),
-        new Spell("Spell_Haste", "Haste", 3, "SORCERER|WIZARD", 60),
-        new Spell("Prayer_CureLight", "Cure Wounds", 1, "BARD|CLERIC|DRUID|PALADIN|RANGER"),
-        new Spell("Prayer_Bless", "Bless", 1, "CLERIC|PALADIN", 60),
-        new Spell("Chant_Goodberry", "Goodberry", 1, "DRUID|RANGER"),
-        new Spell("Chant_Barkskin", "Barkskin", 2, "DRUID|RANGER"),
-        new Spell("Spell_DispelMagic", "Dispel Magic", 3, "BARD|CLERIC|DRUID|PALADIN|SORCERER|WARLOCK|WIZARD")
+    private static final Spell[] SPELLS = {
+        new Spell("Spell_Light", "Light", 0, "BARD|CLERIC|SORCERER|WIZARD",
+            "Action", "Touch", "1 hour", "The native spell lights a creature for its native duration."),
+        new Spell("Spell_Prestidigitation", "Prestidigitation", 0, "BARD|SORCERER|WARLOCK|WIZARD",
+            "Action", "10 feet", "Up to 1 hour", "Uses CoffeeMud's native effects and commands."),
+        new Spell("Spell_ShockingGrasp", "Shocking Grasp", 0, "SORCERER|WIZARD",
+            "Action", "Touch", "Instantaneous", "Crownfall resolves the melee spell attack and scaled lightning damage. The opportunity-attack restriction awaits reaction tracking."),
+        new Spell("Spell_ProduceFlame", "Produce Flame", 0, "DRUID",
+            "Bonus action", "Self", "10 minutes", "Uses the native flame and attack effects. Bonus-action timing is reference only."),
+        new Spell("Spell_DetectMagic", "Detect Magic", 1, "BARD|CLERIC|DRUID|PALADIN|RANGER|SORCERER|WARLOCK|WIZARD",
+            "Action or ritual", "Self", "Up to 10 minutes", "Native detection with a Crownfall concentration cap.",600,true),
+        new Spell("Spell_MagicMissile", "Magic Missile", 1, "SORCERER|WIZARD",
+            "Action", "120 feet", "Instantaneous", "Native missile timing, targeting, and damage. Higher slots are tracked without scaling the spell."),
+        new Spell("Spell_Shield", "Shield", 1, "SORCERER|WIZARD",
+            "Reaction", "Self", "1 round", "Manually cast native shield effect. The hit or Magic Missile trigger awaits reaction tracking."),
+        new Spell("Spell_BurningHands", "Burning Hands", 1, "SORCERER|WIZARD",
+            "Action", "Self (15-foot cone)", "Instantaneous", "Separate nearby targets with + to approximate the cone. Crownfall resolves Dexterity saves and upcast fire damage."),
+        new Spell("Spell_FeatherFall", "Feather Fall", 1, "BARD|SORCERER|WIZARD",
+            "Reaction", "60 feet", "1 minute", "Manually cast native feather fall. The fall trigger awaits reaction tracking."),
+        new Spell("Spell_MageArmor", "Mage Armor", 1, "SORCERER|WIZARD",
+            "Action", "Touch", "8 hours", "The native spell creates torso armor and uses its native duration."),
+        new Spell("Spell_Sleep", "Sleep", 1, "BARD|SORCERER|WIZARD",
+            "Action", "60 feet", "Up to 1 minute", "Native single-target sleep with a Crownfall concentration cap.",60,false),
+        new Spell("Spell_Invisibility", "Invisibility", 2, "BARD|SORCERER|WARLOCK|WIZARD",
+            "Action", "Touch", "Up to 1 hour", "Native invisibility with a Crownfall concentration cap. Higher slots do not add targets.",3600,false),
+        new Spell("Spell_MirrorImage", "Mirror Image", 2, "BARD|SORCERER|WARLOCK|WIZARD",
+            "Action", "Self", "1 minute", "Uses native image count, defense triggers, and duration."),
+        new Spell("Spell_Fireball", "Fireball", 3, "SORCERER|WIZARD",
+            "Action", "150 feet (20-foot-radius sphere)", "Instantaneous", "Native single-target damage and resistance. Area targeting and upcast damage are pending."),
+        new Spell("Spell_Fly", "Fly", 3, "SORCERER|WARLOCK|WIZARD",
+            "Action", "Touch", "Up to 10 minutes", "Native flight with a Crownfall concentration cap. Higher slots do not add targets.",600,false),
+        new Spell("Spell_Haste", "Haste", 3, "SORCERER|WIZARD",
+            "Action", "30 feet", "Up to 1 minute", "Native speed effect with a Crownfall concentration cap.",60,false),
+        new Spell("Prayer_CureLight", "Cure Wounds", 1, "BARD|CLERIC|DRUID|PALADIN|RANGER",
+            "Action", "Touch", "Instantaneous", "Crownfall resolves healing and upcasting using the caster's spellcasting ability."),
+        new Spell("Prayer_Bless", "Bless", 1, "CLERIC|PALADIN",
+            "Action", "30 feet", "Up to 1 minute", "Native single-target blessing with a Crownfall concentration cap. Higher slots do not add targets.",60,false),
+        new Spell("Chant_Goodberry", "Goodberry", 1, "DRUID|RANGER",
+            "Action", "Self", "24 hours", "The native chant enchants existing berries and uses native healing and item rules."),
+        new Spell("Chant_Barkskin", "Barkskin", 2, "DRUID|RANGER",
+            "Bonus action", "Touch", "1 hour", "Uses the native armor effect without a Crownfall concentration requirement. Bonus-action timing is reference only."),
+        new Spell("Spell_DispelMagic", "Dispel Magic", 3, "BARD|CLERIC|DRUID|PALADIN|RANGER|SORCERER|WARLOCK|WIZARD",
+            "Action", "120 feet", "Instantaneous", "Uses native dispelling rules. The slot level does not change the dispel threshold.")
     };
 
     private Crownfall5eSpellCatalog() {}
@@ -76,6 +119,26 @@ public final class Crownfall5eSpellCatalog
         return s!=null && s.availableTo(className) && slotLevel<=9 && (s.level==0 ? slotLevel==0 : slotLevel>=s.level && slotLevel>=1);
     }
 
+    public static String info(final Spell spell)
+    {
+        final StringBuilder b=new StringBuilder(spell.name).append(" (").append(levelLabel(spell)).append(") - ")
+            .append(spell.id).append('\n');
+        b.append("2024 base classes: ").append(spell.classes.replace("|",", ")).append('\n');
+        b.append("2024 casting time: ").append(spell.castingTime).append(" | Range: ").append(spell.range)
+            .append(" | Duration: ").append(spell.duration);
+        if(spell.concentrationSeconds>0) b.append(" (concentration)");
+        b.append("\nCrownfall: ").append(spell.implementation);
+        if(spell.ritual)
+            b.append(" 5E RITUAL ").append(spell.id).append(" takes ")
+                .append(Crownfall5eConcentration.RITUAL_SECONDS).append(" real-time seconds and spends no spell slot.");
+        return b.toString();
+    }
+
+    private static String levelLabel(final Spell spell)
+    {
+        return spell.level==0 ? "Cantrip" : "Level "+spell.level;
+    }
+
     public static String listFor(final String className)
     {
         final StringBuilder b=new StringBuilder("Crownfall 5e mapped spells for ").append(className).append(":\n");
@@ -84,8 +147,9 @@ public final class Crownfall5eSpellCatalog
             if(s.availableTo(className))
             {
                 any=true;
-                b.append("  ").append(s.name).append(" (level ").append(s.level==0?"Cantrip":Integer.toString(s.level))
-                 .append(") - ").append(s.id).append(s.ritual?" [Ritual]":"").append('\n');
+                b.append("  ").append(s.name).append(" (").append(levelLabel(s))
+                 .append(") - ").append(s.id).append(s.ritual?" [Ritual]":"")
+                 .append(s.concentrationSeconds>0?" [Concentration]":"").append('\n');
             }
         if(!any) b.append("  No mapped spells for this class yet.\n");
         return b.toString();

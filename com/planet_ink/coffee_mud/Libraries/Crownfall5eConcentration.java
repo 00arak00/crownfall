@@ -23,7 +23,8 @@ public final class Crownfall5eConcentration
 {
     private static final Map<MOB,Cast> ACTIVE=Collections.synchronizedMap(new WeakHashMap<MOB,Cast>());
     private static final ThreadLocal<Cast> INVOKING=new ThreadLocal<Cast>();
-    private static final long RITUAL_NANOS=TimeUnit.MINUTES.toNanos(1);
+    static final int RITUAL_SECONDS=60;
+    private static final long RITUAL_NANOS=TimeUnit.SECONDS.toNanos(RITUAL_SECONDS);
 
     private static final class Cast
     {

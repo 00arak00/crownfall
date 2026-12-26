@@ -42,10 +42,15 @@ public final class Crownfall5eKnownSpells
 
     public static int count(final MOB mob, final boolean cantrip)
     {
+        return count(mob,null,cantrip);
+    }
+
+    private static int count(final MOB mob, final String className, final boolean cantrip)
+    {
         if(mob==null) return 0;
         int n=0;
         for(final Crownfall5eSpellCatalog.Spell s:Crownfall5eSpellCatalog.all())
-            if((s.level==0)==cantrip && knows(mob,s.id)) n++;
+            if((s.level==0)==cantrip && (className==null || s.availableTo(className)) && knows(mob,s.id)) n++;
         return n;
     }
 
@@ -53,9 +58,9 @@ public final class Crownfall5eKnownSpells
     {
         final Crownfall5eSpellCatalog.Spell s=Crownfall5eSpellCatalog.find(abilityID);
         if(mob==null || !isKnownCaster(c) || s==null || !s.availableTo(c) || knows(mob,abilityID)) return false;
-        if(s.level==0) return cantripCapacity(c,level)>count(mob,true);
+        if(s.level==0) return cantripCapacity(c,level)>count(mob,c,true);
         return Crownfall5eSpellPreparation2024.canSelectLeveledSpell(c,level,s)
-            && leveledCapacity(c,level)>count(mob,false);
+            && leveledCapacity(c,level)>count(mob,c,false);
     }
 
     public static boolean learn(final MOB mob, final String c, final int level, final String abilityID)
@@ -80,7 +85,7 @@ public final class Crownfall5eKnownSpells
         final Crownfall5eSpellCatalog.Spell oldSpell=Crownfall5eSpellCatalog.find(oldAbilityID);
         final Crownfall5eSpellCatalog.Spell newSpell=Crownfall5eSpellCatalog.find(newAbilityID);
         if(mob==null || !isKnownCaster(c) || "RANGER".equalsIgnoreCase(c) || level<2 || oldSpell==null || newSpell==null
-            || oldSpell.level==0 || newSpell.level==0 || !knows(mob,oldAbilityID)
+            || oldSpell.level==0 || !oldSpell.availableTo(c) || newSpell.level==0 || !knows(mob,oldAbilityID)
             || knows(mob,newAbilityID) || !newSpell.availableTo(c)) return false;
         final com.planet_ink.coffee_mud.Common.interfaces.Tattoo previous=mob.findTattooStartsWith(REPLACED_LEVEL);
         if(previous!=null)
@@ -113,10 +118,15 @@ public final class Crownfall5eKnownSpells
 
     public static String summary(final MOB mob, final String c, final int level)
     {
-        final StringBuilder b=new StringBuilder("Known spells for "+c+": leveled "+count(mob,false)+"/"+leveledCapacity(c,level)+", cantrips "+count(mob,true)+"/"+cantripCapacity(c,level)+"\n");
+        final StringBuilder b=new StringBuilder("Known spells for "+c+": leveled "+count(mob,c,false)+"/"+leveledCapacity(c,level)+", cantrips "+count(mob,c,true)+"/"+cantripCapacity(c,level)+"\n");
         final List<Crownfall5eSpellCatalog.Spell> list=spells(mob);
         if(list.isEmpty()) b.append("  None recorded. Use 5E LEARN <ability ID> when the DM awards a spell.\n");
-        else for(final Crownfall5eSpellCatalog.Spell s:list) b.append("  ").append(s.name).append(" (level ").append(s.level).append(") - ").append(s.id).append('\n');
+        else for(final Crownfall5eSpellCatalog.Spell s:list)
+        {
+            b.append("  ").append(s.name).append(" (level ").append(s.level).append(") - ").append(s.id);
+            if(!s.availableTo(c)) b.append(" [Legacy record outside your 2024 class list]");
+            b.append('\n');
+        }
         if(c.equalsIgnoreCase("WARLOCK")) b.append("Warlock spells use Pact Magic: all leveled spells consume a slot of your current Pact Magic level, recovered on a short or long rest. ");
         if(c.equalsIgnoreCase("RANGER"))
             b.append("Use 5E REST LONG SWAP <old ID> <new ID> to replace one leveled spell during a long rest.");

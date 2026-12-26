@@ -41,12 +41,27 @@ public class Crownfall5eSpellCatalogTest
         check(!Crownfall5eSpellCatalog.canCast("Chant_Barkskin","DRUID",1),"Barkskin requires second-level slot");
         check(Crownfall5eSpellCatalog.canCast("Spell_DispelMagic","WARLOCK",3),"Dispel Magic Warlock mapping");
         check(Crownfall5eSpellCatalog.canCast("Spell_DetectMagic","WARLOCK",1),"Detect Magic Warlock mapping");
-        check(Crownfall5eSpellCatalog.canCast("Spell_MageArmor","WARLOCK",1),"Mage Armor Warlock mapping");
-        check(Crownfall5eSpellCatalog.canCast("Spell_Sleep","WARLOCK",1),"Sleep Warlock mapping");
+        check(!Crownfall5eSpellCatalog.canCast("Spell_Light","DRUID",0),"Light is outside the Druid base list");
+        check(!Crownfall5eSpellCatalog.canCast("Spell_MageArmor","WARLOCK",1),"Mage Armor is outside the Warlock base list");
+        check(!Crownfall5eSpellCatalog.canCast("Spell_Sleep","WARLOCK",1),"Sleep is outside the Warlock base list");
+        check(Crownfall5eSpellCatalog.canCast("Spell_MirrorImage","BARD",2),"Bard Mirror Image access");
+        check(Crownfall5eSpellCatalog.canCast("Spell_Fly","WARLOCK",3),"Warlock Fly access");
+        check(Crownfall5eSpellCatalog.canCast("Spell_DispelMagic","RANGER",3),"Ranger Dispel Magic access");
         check(Crownfall5eSpellCatalog.canCast("Spell_Invisibility","WARLOCK",2),"Invisibility Warlock mapping");
         check(Crownfall5eSpellCatalog.canCast("Spell_MirrorImage","WARLOCK",2),"Mirror Image Warlock mapping");
         check(Crownfall5eSpellCatalog.all().size()==21,"catalog contains twenty-one mapped spells");
-        System.out.println("PASS: mapped spell levels, cantrip usage, expanded class lists, and slot validation.");
+        for(final Crownfall5eSpellCatalog.Spell spell:Crownfall5eSpellCatalog.all())
+            check(!spell.castingTime.isEmpty() && !spell.range.isEmpty() && !spell.duration.isEmpty()
+                && !spell.implementation.isEmpty(),"reference and runtime details exist for "+spell.id);
+        final String detect=Crownfall5eSpellCatalog.info(Crownfall5eSpellCatalog.find("Spell_DetectMagic"));
+        check(detect.contains("Up to 10 minutes (concentration)") && detect.contains("60 real-time seconds"),
+            "Detect Magic shows its spell duration and Crownfall's ritual duration separately");
+        final String shield=Crownfall5eSpellCatalog.info(Crownfall5eSpellCatalog.find("Spell_Shield"));
+        check(shield.contains("Reaction") && shield.contains("Manually cast native shield"),"Shield separates reference and runtime");
+        final Crownfall5eSpellCatalog.Spell barkskin=Crownfall5eSpellCatalog.find("Chant_Barkskin");
+        check(barkskin.concentrationSeconds==0 && barkskin.castingTime.equals("Bonus action"),"2024 Barkskin reference");
+        check(Crownfall5eSpellCatalog.listFor("CLERIC").contains("Spell_DetectMagic [Ritual] [Concentration]"),"spell list shows both tags");
+        System.out.println("PASS: mapped spell rules, 2024 base-class access, and reference display.");
     }
     private static void check(final boolean ok, final String label)
     { if(!ok) throw new RuntimeException("FAIL: "+label); }
