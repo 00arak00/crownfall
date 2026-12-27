@@ -314,19 +314,23 @@ public final class Crownfall5eActiveFeatures
     public static int useLayOnHands(final MOB paladin, final MOB target, final int amount)
     {
         if(amount<=0) return -2;
-        if((paladin==null)||(target==null)||(paladin.location()==null)||(paladin.location()!=target.location())) return -4;
+        if(paladin==null || !Crownfall5ePaladin2024.canTouch(paladin,target)) return -4;
         final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(paladin);
         if(r.characterClass!=Crownfall5eCombat.CoreClass.PALADIN) return -1;
+        if(Crownfall5eConditions.incapacitated(paladin)) return -6;
         final int missing=Math.max(0,target.maxState().getHitPoints()-target.curState().getHitPoints());
         if(missing<=0) return -5;
         if(amount>missing) return -3;
         try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(paladin,Crownfall5eInitiative.Cost.BONUS,true))
         {
-            if(use==null) return -6;
+            synchronized(paladin)
+            {
+            if(!Crownfall5eClassSpell.bonusAvailable(paladin,use)) return -6;
             if(!Crownfall5eFeatureData.spend(paladin,r.characterClass.name(),r.level,
                     paladin.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CHARISMA),"Lay on Hands",amount)) return 0;
             Crownfall5eConditions.heal(target,amount);
-            use.spend();
+            Crownfall5eClassSpell.spendBonus(paladin,use);
+            }
         }
         return amount;
     }

@@ -52,6 +52,12 @@ public final class Crownfall5eSpellCatalog
     }
 
     private static final Spell[] SPELLS = {
+        new Spell("Spell_CrownfallHuntersMark","Hunter's Mark",1,"RANGER",
+            "Bonus action","90 feet","Up to 1 hour","Favored Enemy always prepares this spell. Higher slots extend concentration.",3600,false),
+        new Spell("Spell_CrownfallDivineSmite","Divine Smite",1,"PALADIN",
+            "Bonus action","Self","Instantaneous","Use 5E SMITE to cast on the next qualifying hit."),
+        new Spell("Spell_CrownfallFindSteed","Find Steed",2,"PALADIN",
+            "Action","30 feet","Instantaneous","Faithful Steed always prepares this spell at Paladin level 5."),
         new Spell("Spell_Light", "Light", 0, "BARD|CLERIC|SORCERER|WIZARD",
             "Action", "Touch", "1 hour", "The native spell lights a creature for its native duration."),
         new Spell("Spell_Prestidigitation", "Prestidigitation", 0, "BARD|SORCERER|WARLOCK|WIZARD",

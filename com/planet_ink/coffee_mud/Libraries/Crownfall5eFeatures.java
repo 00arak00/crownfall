@@ -188,7 +188,7 @@ public final class Crownfall5eFeatures
         { r.add(new ResourceProfile("Second Wind",1,RestType.SHORT)); r.add(new ResourceProfile("Action Surge",lv>=17?2:1,RestType.SHORT));
           if(lv>=9) r.add(new ResourceProfile("Indomitable",lv>=17?3:(lv>=13?2:1),RestType.LONG)); }
         else if(c.equals("MONK") && lv>=2) r.add(new ResourceProfile("Focus Points",lv,RestType.SHORT));
-        else if(c.equals("PALADIN")) { r.add(new ResourceProfile("Divine Sense",Math.max(1,1+(charismaScore-10)/2),RestType.LONG)); r.add(new ResourceProfile("Lay on Hands",5*lv,RestType.LONG)); if(lv>=14) r.add(new ResourceProfile("Cleansing Touch",Math.max(1,(charismaScore-10)/2),RestType.LONG)); }
+        else if(c.equals("PALADIN")) r.add(new ResourceProfile("Lay on Hands",5*lv,RestType.LONG));
         else if(c.equals("SORCERER")) r.add(new ResourceProfile("Sorcery Points",lv,RestType.LONG));
         else if(c.equals("WARLOCK")) r.add(new ResourceProfile("Pact Magic Slots",lv>=2?(lv>=11?3:2):1,RestType.SHORT));
         return Collections.unmodifiableList(r);

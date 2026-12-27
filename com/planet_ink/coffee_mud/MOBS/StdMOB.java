@@ -2485,6 +2485,13 @@ public class StdMOB implements MOB
 			&& !Crownfall5eInitiative.allowSpellMessage(this))
 				return false;
 		}
+        if(msg.amITarget(this) && msg.targetMajor(CMMsg.MASK_MALICIOUS) && msg.tool() instanceof Ability
+        && ((((Ability)msg.tool()).flags()&Ability.FLAG_FEARING)!=0)
+        && com.planet_ink.coffee_mud.Libraries.Crownfall5eAuraOfProtection.fearImmunity(this))
+        {
+            tell("Aura of Courage protects you from fear.");
+            return false;
+        }
 		if(msg.amISource(this) && msg.sourceMinor()==CMMsg.TYP_CAST_SPELL
 		&& Crownfall5eConcentration.isCastingRitual(this))
 		{

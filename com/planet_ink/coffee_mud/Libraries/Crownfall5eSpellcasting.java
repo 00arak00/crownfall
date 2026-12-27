@@ -80,8 +80,8 @@ public final class Crownfall5eSpellcasting
         final boolean aim=Crownfall5eInitiative.consumeAim(caster);
         final boolean conditionAdvantage=Crownfall5eMartialConditions.grantsAttackAdvantage(target);
         final boolean advantage=!Crownfall5eRogueFeatures.suppressesAttackAdvantage(target)
-            && (aim || conditionAdvantage || prone || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
-        final boolean disadvantage=Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
+            && (aim || conditionAdvantage || Crownfall5eRanger2024.precise(caster,target) || Crownfall5eRanger2024.unseenInCombat(caster,target) || prone || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
+        final boolean disadvantage=Crownfall5eRanger2024.unseenInCombat(target,caster) || Crownfall5ePaladin2024.seesFearSource(caster) || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
             || (Crownfall5eMonkFocus2024.dodgeActive(target) && CMLib.flags().canBeSeenBy(caster,target));
         return Crownfall5eCombat.rollD20(advantage,disadvantage);
     }

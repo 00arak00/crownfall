@@ -1,11 +1,12 @@
 package com.planet_ink.coffee_mud.Libraries;
 
 import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
+import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots.CastResult;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.core.CMLib;
 
-/** Stage 38: ready-on-hit Paladin Divine Smite using existing spell-slot ledger. */
+/** Paladin Divine Smite with a free long-rest use or a selected spell slot. */
 public final class Crownfall5eDivineSmite
 {
     private static final String READY="CROWNfall5E_DIVINE_SMITE_SLOT:";
@@ -19,13 +20,13 @@ public final class Crownfall5eDivineSmite
     }
 
     public static int diceCount(final int slotLevel)
-    { return Math.min(5,Math.max(0,slotLevel)+1); }
+    { return Math.max(1,Math.min(9,slotLevel))+1; }
 
-    /** 2014 5e adds one radiant d8 against undead or fiends. */
+    /** The spell adds one radiant d8 against undead or fiends. */
     public static int diceCount(final int slotLevel, final boolean undeadOrFiend)
     { return diceCount(slotLevel)+(undeadOrFiend?1:0); }
 
-    private static boolean isFiend(final MOB target)
+    static boolean isFiend(final MOB target)
     {
         if(target==null || target.charStats()==null || target.charStats().getMyRace()==null)
             return false;
@@ -45,14 +46,20 @@ public final class Crownfall5eDivineSmite
         if(!eligible(mob)) return "Divine Smite requires a Paladin of level 2 or higher.";
         final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
         final java.util.List<Crownfall5eSpellSlots.Slot> slots=Crownfall5eSpellSlots.load(mob,"PALADIN",r.level);
-        if(slotLevel<1 || slotLevel>slots.size() || slots.get(slotLevel-1).current<1)
+        if(slotLevel==0)
+        {
+            if(Crownfall5eResourceLedger2024.current(mob,Crownfall5ePaladin2024.CLASS,Crownfall5ePaladin2024.SMITE,r.level)<1)
+                return "Your free Divine Smite returns after a long rest.";
+        }
+        else if(slotLevel<1 || slotLevel>slots.size() || slots.get(slotLevel-1).current<1)
             return "You do not have a spell slot of that level available.";
         synchronized(mob)
         {
             cancel(mob);
             mob.addTattoo(READY+slotLevel);
         }
-        return "Divine Smite readied at spell slot level "+slotLevel+". The slot is spent only when your next melee weapon hit lands.";
+        return slotLevel==0?"Free Divine Smite readied for your next melee or unarmed hit."
+            :"Divine Smite readied at spell slot level "+slotLevel+". The slot is spent on a qualifying hit.";
     }
 
     public static String cancel(final MOB mob)
@@ -73,7 +80,7 @@ public final class Crownfall5eDivineSmite
     /** Returns bonus radiant damage, consuming the reserved slot only on a hit. */
     public static int consumeOnHit(final MOB mob, final MOB target, final boolean meleeWeapon, final boolean critical)
     {
-        if(!meleeWeapon || !eligible(mob)) return 0;
+        if(!meleeWeapon || !eligible(mob) || Crownfall5eConcentration.isCastingRitual(mob)) return 0;
         final int slotLevel;
         final CastResult result;
         synchronized(mob)
@@ -85,9 +92,13 @@ public final class Crownfall5eDivineSmite
             final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
             try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(mob,Crownfall5eInitiative.Cost.BONUS,true))
             {
-                if(use==null) return 0;
-                result=Crownfall5eSpellSlots.castWithSlot(mob,"PALADIN",r.level,slotLevel,()->true);
-                if(result==CastResult.CAST || result==CastResult.SPEND_FAILED) use.spend();
+                if(!Crownfall5eClassSpell.bonusAvailable(mob,use)) return 0;
+                result=Crownfall5eClassSpell.resolve(mob,Crownfall5ePaladin2024.CLASS,r.level,slotLevel,Crownfall5ePaladin2024.SMITE,()->true);
+                if(Crownfall5eClassSpell.occurred(result))
+                {
+                    Crownfall5eClassSpell.spendBonus(mob,use);
+                    Crownfall5eRest.cast(mob,null);
+                }
             }
             if(result!=CastResult.TURN_LIMIT && result!=CastResult.NOT_YOUR_TURN) cancel(mob);
         }
@@ -96,9 +107,10 @@ public final class Crownfall5eDivineSmite
         if(result!=CastResult.CAST) return 0;
         final boolean bonusTarget=(target!=null)
             &&(CMLib.flags().isUndead(target)||isFiend(target));
-        final int baseDice=diceCount(slotLevel,bonusTarget);
+        final int baseDice=diceCount(Math.max(1,slotLevel),bonusTarget);
         final int dice=baseDice*(critical?2:1);
         final int damage=CMLib.dice().roll(dice,8,0);
+        if(slotLevel==0) mob.tell("Divine Smite was cast without expending a spell slot.");
         mob.tell("Divine Smite deals "+damage+" radiant damage ("+dice+"d8)"+
             (bonusTarget?" against an undead or fiend.":"."));
         return damage;

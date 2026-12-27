@@ -397,7 +397,7 @@ public final class Crownfall5eInitiative
             return null;
         }
         if(!enrolled(mob)) return new Use(null,null);
-        final boolean dazed=Crownfall5eMartialConditions.dazedThisTurn(mob);
+        final boolean dazed=Crownfall5eMartialConditions.dazedThisTurn(mob) || Crownfall5ePaladin2024.abjured(mob);
         final String error;
         if(Crownfall5eConditions.incapacitated(mob) || !CMLib.flags().isAliveAwakeMobile(mob,true))
             error="You cannot act right now.";
@@ -627,6 +627,7 @@ public final class Crownfall5eInitiative
     {
         final long owned=ownedTurn(mob);
         Crownfall5eMartialConditions.tick(mob,owned);
+        Crownfall5ePaladin2024.senseTick(mob);
         Crownfall5eConditions.tick(mob,owned);
         if(owned>0 && Crownfall5eConditions.incapacitated(mob))
         {

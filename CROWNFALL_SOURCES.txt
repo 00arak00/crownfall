@@ -38,8 +38,8 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eBrutalStrike2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eBrutalStrike2024Test.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eCharacterData.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eCharacterDataTest.java
-com/planet_ink/coffee_mud/Libraries/Crownfall5eCleansingTouch.java
-com/planet_ink/coffee_mud/Libraries/Crownfall5eCleansingTouchTest.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eClassSpell.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5ePaladinRanger2024Test.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eCleave2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eCleave2024Test.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eCombat.java
@@ -114,6 +114,7 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eNick2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eNick2024Test.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5ePaladinAuras.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5ePaladinAurasTest.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5ePaladin2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5ePerfectSelfTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5ePreparedSpells.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5ePreparedSpellsTest.java
@@ -166,3 +167,4 @@ com/planet_ink/coffee_mud/Libraries/MUDFight.java
 com/planet_ink/coffee_mud/Libraries/MUDTracker.java
 com/planet_ink/coffee_mud/MOBS/StdMOB.java
 com/planet_ink/coffee_mud/core/database/MOBloader.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eRanger2024.java

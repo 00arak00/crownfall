@@ -304,6 +304,10 @@ public final class Crownfall5eRest
         }
         if(r.characterClass==Crownfall5eCombat.CoreClass.FIGHTER)
             Crownfall5eResourceLedger2024.rest(mob,"Fighter","Second Wind",r.level,ledgerRest);
+        if(r.characterClass==Crownfall5eCombat.CoreClass.PALADIN)
+            Crownfall5ePaladin2024.rest(mob,r.level,ledgerRest);
+        if(r.characterClass==Crownfall5eCombat.CoreClass.RANGER)
+            Crownfall5eRanger2024.rest(mob,r.level,ledgerRest);
         Crownfall5eActiveFeatures.clearRage(mob);
         Crownfall5eBattleMaster.restoreOnRest(mob);
         Crownfall5eStrokeOfLuck.restoreOnRest(mob);

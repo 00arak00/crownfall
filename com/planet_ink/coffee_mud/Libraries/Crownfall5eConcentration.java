@@ -35,18 +35,13 @@ public final class Crownfall5eConcentration
         boolean complete;
         boolean ended;
 
-        Cast(final MOB mob, final Crownfall5eSpellCatalog.Spell spell)
-        {
-            this(mob,spell,null,System.nanoTime());
-        }
-
-        Cast(final MOB mob, final Crownfall5eSpellCatalog.Spell spell, final List<String> ritualArgs, final long now)
+        Cast(final MOB mob, final Crownfall5eSpellCatalog.Spell spell, final List<String> ritualArgs, final long now, final int seconds)
         {
             this.caster=new WeakReference<MOB>(mob);
             this.spell=spell;
             this.ritualArgs=ritualArgs;
             ritualRoom=ritualArgs==null ? null : new WeakReference<Room>(mob.location());
-            deadline=now+(ritualArgs==null ? TimeUnit.SECONDS.toNanos(spell.concentrationSeconds) : RITUAL_NANOS);
+            deadline=now+(ritualArgs==null ? TimeUnit.SECONDS.toNanos(seconds) : RITUAL_NANOS);
         }
     }
 
@@ -61,7 +56,13 @@ public final class Crownfall5eConcentration
                                  final BooleanSupplier nativeCast)
     {
         if(spell==null || spell.concentrationSeconds==0) return nativeCast.getAsBoolean();
-        final Cast cast=new Cast(caster,spell);
+        return invokeTimed(caster,spell,spell.concentrationSeconds,nativeCast);
+    }
+
+    static boolean invokeTimed(final MOB caster, final Crownfall5eSpellCatalog.Spell spell, final int seconds,
+                               final BooleanSupplier nativeCast)
+    {
+        final Cast cast=new Cast(caster,spell,null,System.nanoTime(),seconds);
         return invoke(caster,cast,ACTIVE.put(caster,cast),nativeCast);
     }
 
@@ -234,7 +235,7 @@ public final class Crownfall5eConcentration
         {
             previous=ACTIVE.get(caster);
             if(previous!=null && previous.ritualArgs!=null) return "You are already casting a ritual.";
-            ACTIVE.put(caster,new Cast(caster,spell,new ArrayList<String>(args),now));
+            ACTIVE.put(caster,new Cast(caster,spell,new ArrayList<String>(args),now,0));
         }
         endEffects(previous);
         Crownfall5eRest.interrupt(caster,"starting a ritual");
@@ -259,7 +260,7 @@ public final class Crownfall5eConcentration
         final boolean success;
         if(cast.spell.concentrationSeconds>0)
         {
-            final Cast effect=new Cast(caster,cast.spell);
+            final Cast effect=new Cast(caster,cast.spell,null,System.nanoTime(),cast.spell.concentrationSeconds);
             if(!ACTIVE.replace(caster,cast,effect)) return;
             success=invoke(caster,effect,cast,()->ability.invoke(caster,cast.ritualArgs,null,false,0));
         }
@@ -285,6 +286,7 @@ public final class Crownfall5eConcentration
     {
         final Cast cast=ACTIVE.get(caster);
         if(damage<=0 || !refresh(caster,cast)) return;
+        if(cast.spell.id.equals(Crownfall5eRanger2024.MARK) && Crownfall5eRanger2024.level(caster)>=13) return;
         final int dc=damageSaveDC(damage);
         final int total=Crownfall5eSpellcasting.rollSpellSave(caster,Crownfall5eCombat.SavingThrow.CONSTITUTION,dc);
         if(total>=dc)

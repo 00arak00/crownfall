@@ -1047,9 +1047,16 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 
         if(attacker==target && weapon instanceof Ability && weapon.ID().equals("Falling"))
             damage=Crownfall5eMonkDefense.slowFall(target,damage);
+        int markDamage=0;
         if(attackRoll)
-            damage=reduceAttackDamage(attacker,target,damageType,force,false,damage);
-		damage=resistDamage(target,damageType,force,damage);
+        {
+            markDamage=Crownfall5eRanger2024.extraDamage(attacker,target,critical);
+            final int total=damage+markDamage;
+            final int remaining=reduceAttackDamage(attacker,target,damageType,force,false,total);
+            markDamage=Math.min(markDamage,remaining);
+            damage=remaining-markDamage;
+        }
+		damage=resistDamage(target,damageType,force,damage)+markDamage;
 		final CMMsg msg=CMClass.getMsg(attacker,target,weapon,srcMsgCode,srcMsgStr,
 															  damageTypeMsg,allDisplayMessage,
 															  messageCode,allDisplayMessage);
@@ -1350,12 +1357,12 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	@Override
 	public CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, final int damageInt)
 	{
-		return postWeaponDamage(source,target,item,damageInt,false,false,false);
+		return postWeaponDamage(source,target,item,damageInt,false,false,false,0,0);
 	}
 
 	/** Graze delivers weapon-type damage without counting as a hit. */
 	private CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, int damageInt,
-								   final boolean graze, final boolean critical, final boolean force)
+								   final boolean graze, final boolean critical, final boolean force, int radiant, int extraForce)
 	{
 		if(graze && (source==null || target==null || source==target || source.amDead() || target.amDead()
 		|| source.amDestroyed() || target.amDestroyed() || source.location()==null
@@ -1369,9 +1376,23 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			damageType=weapon.weaponDamageType();
 		}
         if(force) damageType=Weapon.TYPE_BURSTING;
-        if(!graze && weapon!=null && target!=null && source!=null)
-            damageInt=reduceAttackDamage(source,target,damageType,force,Crownfall5eMonkDefense.isRangedWeaponAttack(weapon),damageInt);
-        if(weapon!=null && target!=null) damageInt=resistDamage(target,damageType,force,damageInt);
+        if(weapon!=null && target!=null)
+        {
+            if(!graze && source!=null)
+            {
+                final int total=damageInt+radiant+extraForce;
+                final int remaining=reduceAttackDamage(source,target,damageType,force,Crownfall5eMonkDefense.isRangedWeaponAttack(weapon),total);
+                int reduction=Math.max(0,total-remaining);
+                final int weaponReduction=Math.min(damageInt,reduction);
+                damageInt-=weaponReduction;
+                reduction-=weaponReduction;
+                final int radiantReduction=Math.min(radiant,reduction);
+                radiant-=radiantReduction;
+                extraForce=Math.max(0,extraForce-(reduction-radiantReduction));
+            }
+            damageInt=resistDamage(target,damageType,force,damageInt)
+                +resistDamage(target,Weapon.TYPE_LASERING,false,radiant)+extraForce;
+        }
 		final int grazeLimit=damageInt; // Preserve any resistance reduction before room processing.
 		if(graze && damageInt<=0) return null;
 		final String oldHitString="^F^<FIGHT^>"+(force?
@@ -1470,6 +1491,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             : null)
         {
 		int damageInt = 0;
+        int radiant=0;
 		boolean criticalHit=false;
 		if(item instanceof Weapon)
 		{
@@ -1488,8 +1510,10 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			{
 				damageInt += Crownfall5eActiveFeatures.rageDamageBonus(sourceM,weapon);
 				if(sneak!=null) damageInt+=sneak.damage(criticalHit);
-				damageInt += Crownfall5eDivineSmite.consumeOnHit(sourceM,targetM,weapon.weaponClassification()!=Weapon.CLASS_RANGED,criticalHit);
-				damageInt += Crownfall5eImprovedDivineSmite.damage(sourceM,weapon.weaponClassification()!=Weapon.CLASS_RANGED,criticalHit);
+                final boolean melee=Crownfall5eMovement.melee(weapon)
+                    && (sourceM.getVictim()!=targetM || sourceM.rangeToTarget()<=Crownfall5eMovement.reach(weapon));
+                radiant=Crownfall5eDivineSmite.consumeOnHit(sourceM,targetM,melee,criticalHit)
+                    +Crownfall5eImprovedDivineSmite.damage(sourceM,melee,criticalHit);
 				if(rolledAttack) damageInt+=attack.brutalDamage();
 			}
 			if(damageInt > 0)
@@ -1504,7 +1528,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				sourceM.playerStats().bumpLevelCombatStat(PlayerCombatStat.HITS_DONE, sourceM.basePhyStats().level(), 1);
 			if(targetM.playerStats()!=null)
 				targetM.playerStats().bumpLevelCombatStat(PlayerCombatStat.HITS_TAKEN, targetM.basePhyStats().level(), 1);
-            final CMMsg delivered=postWeaponDamage(sourceM,targetM,item,damageInt,false,criticalHit,force);
+            final int marked=rolledAttack?Crownfall5eRanger2024.extraDamage(sourceM,targetM,criticalHit):0;
+            final CMMsg delivered=postWeaponDamage(sourceM,targetM,item,damageInt,false,criticalHit,force,radiant,marked);
             if(delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE)
             {
                 if(sneak!=null && delivered.value()>0) sneak.delivered(sourceM,targetM,weapon);
@@ -1540,7 +1565,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				R.send(sourceM,msg);
 				// Only real, delivered misses can Graze. No hit-only riders, bonus damage or hit counters.
 				if(grazeDamage>0 && sourceM.location()==R && targetM.location()==R)
-					postWeaponDamage(sourceM,targetM,item,grazeDamage,true,false,false);
+					postWeaponDamage(sourceM,targetM,item,grazeDamage,true,false,false,0,0);
 				return msg;
 			}
 		}

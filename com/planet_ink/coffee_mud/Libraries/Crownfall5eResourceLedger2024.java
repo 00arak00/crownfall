@@ -22,9 +22,16 @@ public final class Crownfall5eResourceLedger2024 {
         return PREFIX+className.trim().toUpperCase(java.util.Locale.ROOT).replace(' ','_')+":"+
             resource.trim().toUpperCase(java.util.Locale.ROOT).replace(' ','_')+":";
     }
+    private static int wisdom(MOB mob,String className,String resource) {
+        return "RANGER".equalsIgnoreCase(className) && !"Favored Enemy".equalsIgnoreCase(resource)
+            ? mob.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_WISDOM) : 10;
+    }
+    static int maximum(MOB mob,String className,String resource,int level) {
+        return Crownfall5eResources2024.maximum(className,resource,level,wisdom(mob,className,resource));
+    }
     public static int current(MOB mob,String className,String resource,int level) {
         if(mob==null) throw new IllegalArgumentException("MOB required");
-        int max=Crownfall5eResources2024.maximum(className,resource,level);
+        int max=maximum(mob,className,resource,level);
         Tattoo t=Crownfall5eCharacterData.findByName(mob,key(className,resource));
         if(t==null) return max;
         String value=t.getTattooName().substring(key(className,resource).length());
@@ -44,7 +51,7 @@ public final class Crownfall5eResourceLedger2024 {
     public static boolean spend(MOB mob,String className,String resource,int level,int amount) {
         if(mob==null) throw new IllegalArgumentException("MOB required");
         synchronized(mob) {
-            int max=Crownfall5eResources2024.maximum(className,resource,level);
+            int max=maximum(mob,className,resource,level);
             int next=spendAmount(current(mob,className,resource,level),max,amount);
             if(next<0) return false;
             write(mob,className,resource,next);
@@ -57,7 +64,7 @@ public final class Crownfall5eResourceLedger2024 {
         if(mob==null || amount<0) throw new IllegalArgumentException("Invalid recovery");
         synchronized(mob) {
             int now=current(mob,className,resource,level);
-            int gained=Math.min(amount,Crownfall5eResources2024.maximum(className,resource,level)-now);
+            int gained=Math.min(amount,maximum(mob,className,resource,level)-now);
             if(gained>0) write(mob,className,resource,now+gained);
             return gained;
         }
@@ -67,7 +74,7 @@ public final class Crownfall5eResourceLedger2024 {
         if(mob==null) throw new IllegalArgumentException("MOB required");
         synchronized(mob) {
             int now=current(mob,className,resource,level);
-            int gained=Crownfall5eResources2024.recovered(className,resource,level,now,type);
+            int gained=Crownfall5eResources2024.recovered(className,resource,level,now,type,wisdom(mob,className,resource));
             if(gained>0) write(mob,className,resource,now+gained);
             return gained;
         }

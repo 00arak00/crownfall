@@ -128,8 +128,11 @@ public final class Crownfall5eMartialConditions
 
     static void damaged(final MOB target)
     {
-        remove(target,Kind.UNCONSCIOUS,get(target,Kind.UNCONSCIOUS));
+        clear(target,Kind.UNCONSCIOUS);
+        Crownfall5ePaladin2024.damaged(target);
     }
+
+    static void clear(final MOB target, final Kind kind) { remove(target,kind,get(target,kind)); }
 
     static boolean endPoison(final MOB target)
     {
@@ -142,6 +145,7 @@ public final class Crownfall5eMartialConditions
     static void endTurn(final MOB mob)
     {
         Crownfall5eMonk2024.restore(mob);
+        Crownfall5eRanger2024.updateVeil(mob);
         repeatSave(mob,Kind.POISONED);
         repeatSave(mob,Kind.UNCONSCIOUS);
     }

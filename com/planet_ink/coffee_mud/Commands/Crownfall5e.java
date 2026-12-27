@@ -27,7 +27,8 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eStrokeOfLuck;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5ePrimalChampion;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eBardFeatures;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eDivineIntervention;
-import com.planet_ink.coffee_mud.Libraries.Crownfall5eCleansingTouch;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5ePaladin2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eRanger2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSorcerousRestoration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eArchdruid;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots;
@@ -81,6 +82,8 @@ public class Crownfall5e extends StdCommand
         }
         final String cls=r.characterClass.name();
         final String resource;
+        if(cls.equalsIgnoreCase("Paladin")) { mob.tell(Crownfall5ePaladin2024.status(mob)); return; }
+        if(cls.equalsIgnoreCase("Ranger")) { mob.tell(Crownfall5eRanger2024.status(mob)); return; }
         if(cls.equalsIgnoreCase("Barbarian")) resource="Rage";
         else if(cls.equalsIgnoreCase("Fighter")) resource="Second Wind";
         else if(cls.equalsIgnoreCase("Monk")) resource="Focus Points";
@@ -181,7 +184,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E MANEUVER PRECISION|OFF  Battle Master: ready/cancel Precision Attack\n"
                 + "  5E BRUTAL <blow> [second]  Barbarian 9+: FORCEFUL[:0-3], HAMSTRING; 13+: STAGGERING, SUNDERING; 17+: two blows, or OFF\n"
                 + "  5E RECKLESS [OFF]       Barbarian level 2+: Reckless Attack\n"
-                + "  5E SMITE <slot level|OFF> Paladin level 2+: ready Divine Smite for next melee hit\n"
+                + "  5E SMITE <FREE|slot level|OFF> Paladin level 2+: ready Divine Smite for next melee hit\n"
                 + "  5E LAYONHANDS <HP>    Heal yourself; or <target> <HP> to heal an adjacent creature\n"
                 + "  5E SNEAKATTACK       Show Rogue Sneak Attack damage and conditions\n"
                 + "  5E CUNNING DASH | DISENGAGE | HIDE  Rogue bonus action\n"
@@ -196,7 +199,10 @@ public class Crownfall5e extends StdCommand
                 + "  5E SIGNATURE <3rd ID> <3rd ID> Set Wizard level-20 Signature Spells\n"
                 + "  5E WIZARD FEATURES    Show Wizard capstone selections\n"
                 + "  5E DIVINE             Cleric level 10+: attempt Divine Intervention (level 20 automatic)\n"
-                + "  5E CLEANSE [target] <ability ID> Paladin level 14+: end one spell effect (CHA uses/long rest)\n"
+                + "  5E PALADIN [SENSE|ABJURE foes|STEED FREE/slot]  Paladin resource and Channel Divinity commands\n"
+                + "  5E CLEANSE <SELF|target> <conditions joined by +> [HP]  Lay on Hands conditions and optional healing\n"
+                + "  5E RANGER [TIRELESS|VEIL|PROFICIENCY/EXPERTISE skill|LANGUAGE ID|CLIMB/SWIM dir]  Ranger features\n"
+                + "  5E MARK <FREE|slot|MOVE> <target>  Cast or transfer Hunter's Mark\n"
                 + "  5E FOCUS [STRIKE|FLURRY]  Monk: show points or attack your adjacent opponent (KI is an alias)\n"
                 + "  5E FOCUS PATIENT <dir> | PATIENT DODGE [dir]  Withdraw or spend 1 point for Dodge\n"
                 + "  5E FOCUS STEP <dir> [DISENGAGE]  Dash; spend 1 point to withdraw from combat\n"
@@ -298,9 +304,14 @@ public class Crownfall5e extends StdCommand
             mob.tell(Crownfall5eDivineIntervention.attempt(mob));
             return false;
         }
+        if(sub.equals("PALADIN") || sub.equals("RANGER") || sub.equals("MARK"))
+        {
+            classFeatures(mob,sub,commands);
+            return false;
+        }
         if(sub.equals("CLEANSE"))
         {
-            cleanseTouch(mob,commands);
+            restoringTouch(mob,commands);
             return false;
         }
         if(sub.equals("ASI"))
@@ -577,8 +588,10 @@ public class Crownfall5e extends StdCommand
         {
             if(commands.size()>2 && commands.get(2).equalsIgnoreCase("OFF"))
                 mob.tell(Crownfall5eDivineSmite.cancel(mob));
-            else if(commands.size()<3)
-                mob.tell("Usage: 5E SMITE <spell slot level> or 5E SMITE OFF");
+            else if(commands.size()==3 && commands.get(2).equalsIgnoreCase("FREE"))
+                mob.tell(Crownfall5eDivineSmite.ready(mob,0));
+            else if(commands.size()!=3)
+                mob.tell("Use 5E SMITE <FREE|slot level|OFF>.");
             else
             {
                 try { mob.tell(Crownfall5eDivineSmite.ready(mob,Integer.parseInt(commands.get(2)))); }
@@ -1022,38 +1035,70 @@ public class Crownfall5e extends StdCommand
         return mob.charStats().getStat(CharStats.STAT_CHARISMA);
     }
 
-    private void cleanseTouch(final MOB mob, final List<String> commands)
+    private static MOB classTarget(final MOB mob, final String name)
     {
-        if(commands.size()<3)
+        if(name.equalsIgnoreCase("SELF")) return mob;
+        return mob.location()==null?null:mob.location().fetchInhabitant(name);
+    }
+
+    private static int featureSlot(final String option)
+    {
+        if(option.equalsIgnoreCase("FREE")) return 0;
+        try { return Math.max(-1,Integer.parseInt(option)); }
+        catch(final NumberFormatException invalid) { return -1; }
+    }
+
+    private void restoringTouch(final MOB mob, final List<String> commands)
+    {
+        if(commands.size()!=4 && commands.size()!=5)
         {
-            mob.tell("Usage: 5E CLEANSE [target] <ability ID>; omit target to cleanse yourself. Use 5E CLEANSE STATUS to check uses.");
+            mob.tell("Use 5E CLEANSE <SELF|target> <conditions separated by +> [HP].");
             return;
         }
-        if((commands.size()==3)&&(commands.get(2).equalsIgnoreCase("STATUS")))
+        final int heal;
+        try { heal=commands.size()==5?Integer.parseInt(commands.get(4)):0; }
+        catch(final NumberFormatException invalid) { mob.tell("Choose a whole-number healing amount."); return; }
+        final String result=Crownfall5ePaladin2024.restorativeHands(mob,classTarget(mob,commands.get(2)),heal,
+            java.util.Arrays.asList(commands.get(3).split("\\+")));
+        if(result!=null) mob.tell(result);
+    }
+
+    private void classFeatures(final MOB mob, final String sub, final List<String> commands)
+    {
+        final String option=commands.size()>2?commands.get(2).toUpperCase(java.util.Locale.ROOT):"STATUS";
+        final String result;
+        switch(sub)
         {
-            mob.tell(Crownfall5eCleansingTouch.status(mob));
-            return;
+        case "PALADIN":
+            if(option.equals("STATUS")) result=Crownfall5ePaladin2024.status(mob);
+            else if(option.equals("SENSE") && commands.size()==3) result=Crownfall5ePaladin2024.divineSense(mob);
+            else if(option.equals("STEED") && commands.size()==4)
+                result=Crownfall5ePaladin2024.findSteed(mob,featureSlot(commands.get(3)));
+            else if(option.equals("ABJURE") && commands.size()>3)
+                result=Crownfall5ePaladin2024.abjure(mob,java.util.Arrays.asList(String.join(" ",commands.subList(3,commands.size())).split("\\+")));
+            else result="Use 5E PALADIN [SENSE|ABJURE <foes separated by +>|STEED <FREE|slot>].";
+            break;
+        case "RANGER":
+            if(option.equals("STATUS")) result=Crownfall5eRanger2024.status(mob);
+            else if(option.equals("TIRELESS") && commands.size()==3) result=Crownfall5eRanger2024.defensiveFeature(mob,false);
+            else if(option.equals("VEIL") && commands.size()==3) result=Crownfall5eRanger2024.defensiveFeature(mob,true);
+            else if(option.equals("PROFICIENCY") && commands.size()>3)
+                result=Crownfall5eRanger2024.chooseProficiency(mob,String.join(" ",commands.subList(3,commands.size())));
+            else if(option.equals("EXPERTISE") && commands.size()>3)
+                result=Crownfall5eRanger2024.chooseExpertise(mob,String.join(" ",commands.subList(3,commands.size())));
+            else if(option.equals("LANGUAGE") && commands.size()==4)
+                result=Crownfall5eRanger2024.chooseLanguage(mob,commands.get(3));
+            else if((option.equals("CLIMB") || option.equals("SWIM")) && commands.size()==4)
+                result=Crownfall5eRanger2024.rove(mob,option.equals("SWIM"),commands.get(3));
+            else result="Use 5E RANGER [TIRELESS|VEIL|EXPERTISE <skill>|LANGUAGE <ID>|CLIMB/SWIM <direction>].";
+            break;
+        default:
+            if(commands.size()<4) result="Use 5E MARK <FREE|slot|MOVE> <target>.";
+            else result=Crownfall5eRanger2024.castMark(mob,classTarget(mob,String.join(" ",commands.subList(3,commands.size()))),
+                option.equals("MOVE")?0:featureSlot(option),option.equals("MOVE"));
+            break;
         }
-        if(mob.location()==null)
-        {
-            mob.tell("You must be in a room to use Cleansing Touch.");
-            return;
-        }
-        final String abilityID=commands.get(commands.size()-1);
-        MOB target=mob;
-        if(commands.size()>3)
-        {
-            final StringBuilder name=new StringBuilder();
-            for(int i=2;i<commands.size()-1;i++)
-            { if(i>2) name.append(' '); name.append(commands.get(i)); }
-            target=mob.location().fetchInhabitant(name.toString());
-            if(target==null)
-            {
-                mob.tell("No creature named '"+name.toString()+"' is here.");
-                return;
-            }
-        }
-        mob.tell(Crownfall5eCleansingTouch.cleanse(mob,target,abilityID));
+        if(result!=null) mob.tell(result);
     }
 
     private void showFeatures(final MOB mob)
@@ -1075,6 +1120,8 @@ public class Crownfall5e extends StdCommand
     {
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
+        if(r.characterClass==Crownfall5eCombat.CoreClass.PALADIN) mob.tell(Crownfall5ePaladin2024.status(mob));
+        if(r.characterClass==Crownfall5eCombat.CoreClass.RANGER) mob.tell(Crownfall5eRanger2024.status(mob));
         if(r.characterClass==Crownfall5eCombat.CoreClass.MONK)
         {
             mob.tell(Crownfall5eMonkFocus2024.status(mob,r.level));
@@ -1272,6 +1319,9 @@ public class Crownfall5e extends StdCommand
         if(!Crownfall5eSpellcasting.isSpellcastingClass(r.characterClass.name()))
         { mob.tell("Your 5e class does not use spell selection."); return; }
         mob.tell(Crownfall5ePreparedSpells.summary(mob,r.characterClass.name(),r.level));
+        if(r.characterClass==Crownfall5eCombat.CoreClass.PALADIN && r.level>=2)
+            mob.tell("Always prepared: Divine Smite"+(r.level>=5?", Find Steed.":"."));
+        if(r.characterClass==Crownfall5eCombat.CoreClass.RANGER) mob.tell("Always prepared: Hunter's Mark.");
     }
 
     private void prepareSpell(final MOB mob, final List<String> commands)
@@ -1335,6 +1385,7 @@ public class Crownfall5e extends StdCommand
         if(!Crownfall5eKnownSpells.isKnownCaster(c))
         { mob.tell("Known-spell tracking is currently implemented for Bard, Sorcerer, and Ranger."); return; }
         mob.tell(Crownfall5eKnownSpells.summary(mob,c,r.level));
+        if(r.characterClass==Crownfall5eCombat.CoreClass.RANGER) mob.tell("Always prepared: Hunter's Mark.");
     }
 
     private void replaceKnownSpell(final MOB mob, final List<String> commands)
@@ -1399,13 +1450,25 @@ public class Crownfall5e extends StdCommand
         { mob.tell("Your 5e class does not have spellcasting."); return; }
         if(commands.size()<4)
         { mob.tell("Usage: 5E CAST <slot level|0 for cantrip> <ability ID> [target arguments]"); return; }
-        final int slotLevel;
-        try { slotLevel=Integer.parseInt(commands.get(2)); }
-        catch(final NumberFormatException e) { mob.tell("Spell-slot level must be 0 for a cantrip or 1 to 9 for a leveled spell."); return; }
         final String requested=commands.get(3);
         final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(requested);
         if(spell==null)
         { mob.tell("That ability is not yet in the Crownfall 5e spell catalog. Use 5E SPELL LIST to see supported spells."); return; }
+        final int slotLevel=featureSlot(commands.get(2));
+        if(spell.id.equals(Crownfall5eRanger2024.MARK) || spell.id.equals(Crownfall5ePaladin2024.STEED_SPELL)
+        || spell.id.equals(Crownfall5ePaladin2024.SMITE_SPELL))
+        {
+            final String result;
+            if(spell.id.equals(Crownfall5eRanger2024.MARK))
+                result=Crownfall5eRanger2024.castMark(mob,classTarget(mob,String.join(" ",commands.subList(4,commands.size()))),slotLevel,false);
+            else if(spell.id.equals(Crownfall5ePaladin2024.STEED_SPELL))
+                result=Crownfall5ePaladin2024.findSteed(mob,slotLevel);
+            else result=slotLevel<0?"Use a spell slot or FREE.":Crownfall5eDivineSmite.ready(mob,slotLevel);
+            if(result!=null) mob.tell(result);
+            return;
+        }
+        if(slotLevel<0 || commands.get(2).equalsIgnoreCase("FREE"))
+        { mob.tell("Spell-slot level must be 0 for a cantrip or 1 to 9 for a leveled spell."); return; }
         if(spell.castingTime.equals("Reaction") && Crownfall5eInitiative.enrolled(mob))
         { mob.tell(spell.name+" needs a reaction trigger. Its trigger is not connected in Crownfall initiative."); return; }
         if(!spell.availableTo(r.characterClass.name()))
@@ -1728,6 +1791,12 @@ public class Crownfall5e extends StdCommand
                 { mob.tell("PRIMAL requires a supported skill and an active Barbarian Rage."); return; }
                 primal=true;
             }
+            else if(option.equals("TRACKMARK"))
+            {
+                if(!Crownfall5eRanger2024.tracksQuarry(mob,skill))
+                { mob.tell("TRACKMARK requires an active Hunter's Mark and a Perception or Survival check to find its target."); return; }
+                advantage=true;
+            }
             else if(option.equals("TACTICAL"))
             { if(useTactical||useStroke) { mob.tell("Choose one check recovery option."); return; } useTactical=true; }
             else if(option.equals("STROKE"))
@@ -1743,7 +1812,10 @@ public class Crownfall5e extends StdCommand
             else { mob.tell("Unknown check option: "+commands.get(i)+"."); return; }
         }
         if(primal) stat=CharStats.STAT_STRENGTH;
+        expertise|=Crownfall5eRanger2024.expertise(mob,skill);
+        proficient|=expertise || Crownfall5eRanger2024.proficient(mob,skill);
         proficient|=Crownfall5eBarbarian2024.knowsSkill(mob,skill);
+        disadvantage|=Crownfall5ePaladin2024.seesFearSource(mob);
         advantage|=stat==CharStats.STAT_STRENGTH && Crownfall5eActiveFeatures.isRaging(mob);
         final int first=Crownfall5eCombat.rollD20(false,false);
         final int second=(advantage||disadvantage)?Crownfall5eCombat.rollD20(false,false):0;

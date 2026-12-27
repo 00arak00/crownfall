@@ -107,6 +107,11 @@ public final class Crownfall5eMovement
         final MOB opponent=mob.getVictim();
         if(mob.location()==null || opponent==null || opponent.location()!=mob.location()
         || !Crownfall5eInitiative.enrolled(opponent)) return false;
+        if(!retreat && Crownfall5ePaladin2024.cannotApproach(mob,opponent))
+        {
+            mob.tell("You are Frightened and cannot willingly approach that foe.");
+            return false;
+        }
         final int range=mob.rangeToTarget();
         return range>=0 && (retreat ? range<mob.location().maxRange() : range>0) && canStep(mob);
     }
@@ -158,7 +163,7 @@ public final class Crownfall5eMovement
     private static boolean movementAllowed(final MOB mob, final boolean record)
     {
         return !Crownfall5eConditions.incapacitated(mob) && Crownfall5eInitiative.movementAllowed(mob,record,
-            Crownfall5eMartialConditions.dazedThisTurn(mob));
+            Crownfall5eMartialConditions.dazedThisTurn(mob) || Crownfall5ePaladin2024.abjured(mob));
     }
 
     static int withdrawSteps(final MOB mob, final int requested)

@@ -3,7 +3,7 @@ package com.planet_ink.coffee_mud.Libraries;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.core.CMLib;
 
-/** Stage 40: Paladin Improved Divine Smite (2014 5e), automatic at level 11. */
+/** Paladin Radiant Strikes (2024), automatic at level 11. */
 public final class Crownfall5eImprovedDivineSmite
 {
     private Crownfall5eImprovedDivineSmite() {}
@@ -28,7 +28,7 @@ public final class Crownfall5eImprovedDivineSmite
             return 0;
         final int dice = diceCount(critical);
         final int amount = CMLib.dice().roll(dice, 8, 0);
-        attacker.tell("Improved Divine Smite deals " + amount + " additional radiant damage (" + dice + "d8).");
+        attacker.tell("Radiant Strikes deals " + amount + " additional radiant damage (" + dice + "d8).");
         return amount;
     }
 }

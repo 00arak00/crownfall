@@ -117,7 +117,13 @@ public class Kill extends StdCommand
 		if(target==null)
 		{
 			target=getVisibleRoomTarget(mob,whomToKill);
-			if((target==null)||(!CMLib.flags().canBeSeenBy(target,mob)))
+            if(target==null && com.planet_ink.coffee_mud.Libraries.Crownfall5eRanger2024.level(mob)>=18)
+            {
+                final MOB sensed=mob.location().fetchInhabitant(whomToKill);
+                if(com.planet_ink.coffee_mud.Libraries.Crownfall5eRanger2024.seesWithFeralSenses(mob,sensed)) target=sensed;
+            }
+			if(target==null || (!CMLib.flags().canBeSeenBy(target,mob)
+             && !com.planet_ink.coffee_mud.Libraries.Crownfall5eRanger2024.seesWithFeralSenses(mob,target)))
 			{
 				CMLib.commands().postCommandFail(mob,origCmds,L("I don't see '@x1' here.",whomToKill));
 				return false;

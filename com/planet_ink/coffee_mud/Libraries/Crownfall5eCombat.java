@@ -566,6 +566,8 @@ public final class Crownfall5eCombat
         final boolean downed=Crownfall5eConditions.downed(defender) || Crownfall5eMartialConditions.unconscious(defender);
         final boolean studied=Crownfall5eFighterFeatures.studied(attacker,defender);
         final boolean disadvantage=patientDefense||mastery.disadvantage||Crownfall5eMartialConditions.attacksHaveDisadvantage(attacker)
+            || Crownfall5ePaladin2024.seesFearSource(attacker)
+            || Crownfall5eRanger2024.unseenInCombat(defender,attacker)
             ||Crownfall5eTopple2024.attackDisadvantage(
             Crownfall5eMobTopple2024.prone(attacker),proneTarget,proneRange);
         final boolean strength=abilityCode==CharStats.STAT_STRENGTH;
@@ -576,6 +578,8 @@ public final class Crownfall5eCombat
         final boolean aim=Crownfall5eInitiative.consumeAim(attacker);
         final boolean conditionAdvantage=Crownfall5eMartialConditions.grantsAttackAdvantage(defender);
         final boolean advantage=result.strike==null && !elusive && (aim || conditionAdvantage || Crownfall5eMartialConditions.unseen(attacker,defender) || recklessExposure || (reckless!=null && reckless.advantage)
+            || (character.characterClass==CoreClass.RANGER && Crownfall5eRanger2024.precise(attacker,defender))
+            || Crownfall5eRanger2024.unseenInCombat(attacker,defender)
             || mastery.advantage || studied || downed || Crownfall5eTopple2024.attackAdvantage(proneTarget,proneRange));
         final int sundering=Crownfall5eRecklessAttack.sundering(attacker,defender,result.window);
         result.advantage=advantage && !disadvantage;
