@@ -1,4 +1,5 @@
 package com.planet_ink.coffee_mud.Common;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.core.interfaces.*;
 import com.planet_ink.coffee_mud.core.threads.CMRunnable;
 import com.planet_ink.coffee_mud.core.*;
@@ -3044,6 +3045,8 @@ public class DefaultSession implements Session
 			CMLib.threads().executeRunnable(groupName,new LoginLogoutThread(M,CMMsg.MSG_QUIT));
 			if(M.playerStats()!=null)
 				M.playerStats().setLastDateTime(System.currentTimeMillis());
+			if(inTheGame)
+				Crownfall5eConditions.rememberForReconnect(M);
 			Log.sysOut("Logout: "+name+" ("+CMLib.time().date2SmartEllapsedTime(System.currentTimeMillis()-userLoginTime,true)+")");
 			if(inTheGame)
 				CMLib.database().DBUpdateFollowers(M);

@@ -15,6 +15,18 @@ public final class Crownfall5eRestSpellSwaps
     public static int apply(final MOB mob, final String className, final int level,
                             final Crownfall5eFeatures.RestType rest, final List<String> spellIDs)
     {
+        return check(mob,className,level,rest,spellIDs,true);
+    }
+
+    static void validate(final MOB mob, final String className, final int level,
+                         final Crownfall5eFeatures.RestType rest, final List<String> spellIDs)
+    {
+        check(mob,className,level,rest,spellIDs,false);
+    }
+
+    private static int check(final MOB mob, final String className, final int level,
+                             final Crownfall5eFeatures.RestType rest, final List<String> spellIDs, final boolean apply)
+    {
         final boolean ranger="RANGER".equalsIgnoreCase(className);
         final boolean wizard="WIZARD".equalsIgnoreCase(className);
         final boolean shortRest=rest==Crownfall5eFeatures.RestType.SHORT;
@@ -49,7 +61,7 @@ public final class Crownfall5eRestSpellSwaps
                 if(!outgoing.add(prefix+oldSpell.id) || !incoming.add(prefix+newSpell.id))
                     throw new IllegalArgumentException("Each spell can appear only once in the swap pairs.");
             }
-            replace(mob,outgoing,incoming);
+            if(apply) replace(mob,outgoing,incoming);
         }
         return outgoing.size();
     }

@@ -33,6 +33,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots.CastResult;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eRest;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
 import com.planet_ink.coffee_mud.core.CMath;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.Cost;
@@ -46,7 +47,6 @@ import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellCatalog;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5ePreparedSpells;
-import com.planet_ink.coffee_mud.Libraries.Crownfall5eRestSpellSwaps;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWizardSpellbook;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eKnownSpells;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMysticArcanum;
@@ -196,7 +196,9 @@ public class Crownfall5e extends StdCommand
                 + "  5E FOCUS UNCANNY [OFF]  Ready Uncanny Metabolism for the next encounter\n"
                 + "  5E DEFLECT [OFF]     Monk level 3+: ready/cancel Deflect Missiles\n"
                 + "  5E EVASION           Show Rogue/Monk Evasion eligibility\n"
-                + "  5E REST SHORT|LONG    Restore resources (SysOp test command only)\n"
+                + "  5E REST SHORT|LONG    Begin a timed rest\n"
+                + "  5E REST STATUS|RESUME|CANCEL  Manage a rest\n"
+                + "  5E REST SHORT DICE <number>  Spend Hit Point Dice on completion\n"
                 + "  5E REST LONG SWAP <old ID> <new ID> [more pairs]  Replace prepared spells during a long rest\n"
                 + "  5E REST SHORT SWAP <old ID> <new ID>  Memorize Spell (Wizard level 5+)\n"
                 + "Classes: Barbarian, Bard, Cleric, Druid, Fighter, Monk, Paladin, Ranger, Rogue, Sorcerer, Warlock, Wizard.");
@@ -1044,79 +1046,34 @@ public class Crownfall5e extends StdCommand
 
     private void restoreResources(final MOB mob, final List<String> commands)
     {
-        if(Crownfall5eConditions.downed(mob))
-        { mob.tell("You must regain consciousness before resting."); return; }
-        if(!CMSecurity.isASysOp(mob))
+        final String option=commands.size()>2?commands.get(2).toUpperCase(java.util.Locale.ROOT):"STATUS";
+        if(option.equals("STATUS") || option.equals("CANCEL") || option.equals("RESUME"))
         {
-            mob.tell("Rest recovery is a SysOp-only test command until timed in-world rest rules are implemented.");
-            return;
-        }
-        if(Crownfall5eConcentration.isCastingRitual(mob))
-        { mob.tell("Finish or cancel your ritual before resting."); return; }
-        final Record r=requireCharacter(mob);
-        if(r.characterClass==null) return;
-        if(commands.size()<3)
-        {
-            mob.tell("Usage: 5E REST <SHORT|LONG> [SWAP <old ID> <new ID> ...]");
+            if(commands.size()<=3) mob.tell(Crownfall5eRest.control(mob,option));
+            else mob.tell("Use 5E REST STATUS, CANCEL, or RESUME.");
             return;
         }
         final Crownfall5eFeatures.RestType type;
-        if(commands.get(2).equalsIgnoreCase("SHORT")) type=Crownfall5eFeatures.RestType.SHORT;
-        else if(commands.get(2).equalsIgnoreCase("LONG")) type=Crownfall5eFeatures.RestType.LONG;
-        else { mob.tell("Choose SHORT or LONG."); return; }
-        int spellsSwapped=0;
-        if(commands.size()>3)
+        try { type=Crownfall5eFeatures.RestType.valueOf(option); }
+        catch(final IllegalArgumentException badType)
+        { mob.tell("Use 5E REST SHORT [DICE n] or LONG, with optional SWAP pairs."); return; }
+        int index=3, dice=0;
+        if(index<commands.size() && commands.get(index).equalsIgnoreCase("DICE"))
         {
-            if(!commands.get(3).equalsIgnoreCase("SWAP"))
-            {
-                mob.tell("Usage: 5E REST <SHORT|LONG> [SWAP <old ID> <new ID> ...]");
-                return;
-            }
-            try
-            {
-                spellsSwapped=Crownfall5eRestSpellSwaps.apply(mob,r.characterClass.name(),r.level,type,
-                    commands.subList(4,commands.size()));
-            }
-            catch(final IllegalArgumentException | IllegalStateException e)
-            {
-                mob.tell("Rest canceled. "+e.getMessage());
-                return;
-            }
+            if(index+1>=commands.size()) { mob.tell("Choose how many Hit Point Dice to spend."); return; }
+            try { dice=Integer.parseInt(commands.get(index+1)); }
+            catch(final NumberFormatException badCount) { mob.tell("Choose a whole number of Hit Point Dice."); return; }
+            index+=2;
         }
-        if(r.characterClass==Crownfall5eCombat.CoreClass.MONK)
-            Crownfall5eMonkFocus2024.rest(mob,type==Crownfall5eFeatures.RestType.LONG);
-        else
-            Crownfall5eFeatureData.rest(mob,r.characterClass.name(),r.level,charisma(mob),type);
-        // Stage 83: restore the 2024 ledger used by live Rage and Second Wind.
-        // The legacy rest call above remains for other, not-yet-migrated abilities.
-        if(r.characterClass==Crownfall5eCombat.CoreClass.BARBARIAN)
-            Crownfall5eResourceLedger2024.rest(mob,"Barbarian","Rage",r.level,
-                type==Crownfall5eFeatures.RestType.SHORT ? Crownfall5eResources2024.Rest.SHORT : Crownfall5eResources2024.Rest.LONG);
-        if(r.characterClass==Crownfall5eCombat.CoreClass.FIGHTER)
-            Crownfall5eResourceLedger2024.rest(mob,"Fighter","Second Wind",r.level,
-                type==Crownfall5eFeatures.RestType.SHORT ? Crownfall5eResources2024.Rest.SHORT : Crownfall5eResources2024.Rest.LONG);
-        Crownfall5eActiveFeatures.clearRage(mob); // Both completed rests outlast Rage.
-        Crownfall5eBattleMaster.restoreOnRest(mob);
-        Crownfall5eStrokeOfLuck.restoreOnRest(mob);
-        int sorcerousRestored=0;
-        if(type==Crownfall5eFeatures.RestType.SHORT)
+        List<String> swaps=java.util.Collections.emptyList();
+        if(index<commands.size())
         {
-            Crownfall5eSpellSlots.restoreShortRest(mob,r.characterClass.name(),r.level);
-            sorcerousRestored=Crownfall5eSorcerousRestoration.onShortRest(mob);
+            if(!commands.get(index).equalsIgnoreCase("SWAP") || index+1==commands.size())
+            { mob.tell("Supply old and new spell IDs after SWAP."); return; }
+            swaps=commands.subList(index+1,commands.size());
         }
-        Crownfall5eWizardCapstones.restoreOnRest(mob);
-        if(type==Crownfall5eFeatures.RestType.LONG)
-        {
-            Crownfall5eMobMastery2024.onLongRest(mob);
-            Crownfall5eMonkFeatures.clearTemporaryEffects(mob);
-            Crownfall5eSpellSlots.restoreLongRest(mob);
-            Crownfall5eConditions.longRest(mob);
-            Crownfall5eMysticArcanum.restoreLongRest(mob);
-            Crownfall5eDivineIntervention.onLongRest(mob);
-        }
-        mob.tell("Crownfall 5e "+type.name().toLowerCase()+"-rest resource recovery applied. This test command does not advance in-game time or restore HP.");
-        if(spellsSwapped>0) mob.tell("Prepared spell replacements applied: "+spellsSwapped+".");
-        if(sorcerousRestored>0) mob.tell("Sorcerous Restoration returns "+sorcerousRestored+" Sorcery Point(s).");
+        try { mob.tell(Crownfall5eRest.start(mob,type,dice,swaps)); }
+        catch(final IllegalArgumentException | IllegalStateException invalid) { mob.tell(invalid.getMessage()); }
     }
 
     private void useMysticArcanum(final MOB mob, final List<String> commands)
@@ -1217,7 +1174,7 @@ public class Crownfall5e extends StdCommand
         final int max=Crownfall5eSpellSlots.warlockPactSlotCount(r.level);
         final int current=Crownfall5eSpellSlots.currentPactSlots(mob,"WARLOCK",r.level);
         mob.tell("Warlock Pact Magic: "+current+"/"+max+" slot(s), all cast at spell level "+Crownfall5eSpellSlots.warlockPactSlotLevel(r.level)+".");
-        mob.tell("Pact slots recover on a short or long rest. Use 5E REST SHORT (SysOp test command) to verify recovery.");
+        mob.tell("Pact slots recover on a completed short or long rest. Use 5E REST SHORT.");
     }
 
     private void showSpellList(final MOB mob)
@@ -1449,6 +1406,7 @@ public class Crownfall5e extends StdCommand
         }
         if(result==CastResult.INVOKE_FAILED)
         { mob.tell("The ability did not successfully invoke; no 5e spell slot was spent."); return; }
+        if(spell.level>0) Crownfall5eRest.cast(mob,castingAbility);
         if(wizardFreeCast && Crownfall5eWizardCapstones.isSignatureSpell(mob,spell.id))
             Crownfall5eWizardCapstones.consumeSignature(mob,spell.id);
         if(usesSlot)

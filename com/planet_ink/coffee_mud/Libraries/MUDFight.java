@@ -712,6 +712,11 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			if(!R.okMessage(attacker,msg))
 				return false;
 			final boolean weaponAttack=msg.targetMinor()==CMMsg.TYP_WEAPONATTACK;
+			if(weaponAttack)
+			{
+				Crownfall5eRest.combat(attacker);
+				Crownfall5eRest.combat(target);
+			}
 			R.send(attacker,msg);
 			if(action!=null && weaponAttack)
 				action.spend();
@@ -2822,6 +2827,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		final MOB target=(MOB)msg.target();
 		if(target.amDead()) // already dead, don't take more damage.
 			return;
+		if(msg.value()>0) Crownfall5eRest.interrupt(target,"taking damage");
 		final Crownfall5eConditions.Damage damage=Crownfall5eConditions.applyDamage(target,attacker,msg.value(),
 			CRITICAL_DAMAGE.get()==msg);
 		final int dmg=damage.lostHP;
@@ -2894,6 +2900,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	public void handleDeath(final CMMsg msg)
 	{
 		final MOB deadmob=msg.source();
+		Crownfall5eRest.death(deadmob);
 		Crownfall5eConditions.death(deadmob);
 		Crownfall5eInitiative.leave(deadmob);
 		Crownfall5eConcentration.end(deadmob);

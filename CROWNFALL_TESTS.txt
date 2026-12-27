@@ -18,6 +18,7 @@ com.planet_ink.coffee_mud.Libraries.Crownfall5eCleansingTouchTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eCleave2024Test
 com.planet_ink.coffee_mud.Libraries.Crownfall5eCombatTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eConditionsTest
+com.planet_ink.coffee_mud.Libraries.Crownfall5eRestTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eDestroyUndeadTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eDiamondSoulTest
 com.planet_ink.coffee_mud.Libraries.Crownfall5eDivineInterventionTest

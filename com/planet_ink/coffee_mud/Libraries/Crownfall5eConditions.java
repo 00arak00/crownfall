@@ -6,6 +6,7 @@ import java.util.WeakHashMap;
 
 import com.planet_ink.coffee_mud.Common.interfaces.PhyStats;
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
+import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.core.CMLib;
 import com.planet_ink.coffee_mud.core.CMProps;
@@ -14,6 +15,7 @@ import com.planet_ink.coffee_mud.core.CMProps;
 public final class Crownfall5eConditions
 {
     private static final Map<MOB,State> STATES=new WeakHashMap<MOB,State>();
+    private static final String SNAPSHOT="CROWNFALL5E_HEALTH_V1:";
 
     enum Outcome { CONTINUE, STABLE, REVIVED, DEAD }
 
@@ -127,7 +129,96 @@ public final class Crownfall5eConditions
             synchronized(mob.curState()) { state.temporary=0; }
     }
 
-    static synchronized void death(final MOB mob) { STATES.remove(mob); }
+    public static boolean isSnapshot(final Tattoo tattoo)
+    {
+        return tattoo.getTattooName().startsWith(SNAPSHOT);
+    }
+
+    public static String savedHealth(final MOB mob)
+    {
+        if(mob.playerStats()==null) return null;
+        final Tattoo old=Crownfall5eCharacterData.findByName(mob,SNAPSHOT);
+        if(old!=null) return old.getTattooName(); // An offline MOB can be saved before login restores it.
+        if(mob.amDead() || Crownfall5eCharacterData.load(mob).characterClass==null) return null;
+        synchronized(mob.curState())
+        {
+            final State state=state(mob,false);
+            final int hp=mob.curState().getHitPoints();
+            final boolean down=hp==0 && state!=null && state.downed && !state.deathPending;
+            if(hp<=0 && !down) return null; // Let CoffeeMud place players after native death.
+            return SNAPSHOT+hp+":"+(state==null?0:state.temporary)+":"
+                +(down?(state.stable?2:1):0)+":"+(down?state.successes:0)+":"+(down?state.failures:0)
+                +":"+(down && state.stable?state.recoverAt:0);
+        }
+    }
+
+    /** Persist the same health snapshot used by the normal player save. */
+    static void checkpoint(final MOB mob, final boolean leaving)
+    {
+        if(mob.playerStats()==null || !mob.playerStats().isSavable()) return;
+        synchronized(mob)
+        {
+            final String snapshot=savedHealth(mob);
+            final boolean attached=snapshot!=null && Crownfall5eCharacterData.findByName(mob,SNAPSHOT)==null;
+            if(attached) mob.addTattoo(snapshot);
+            try { CMLib.database().DBUpdatePlayerMOBOnly(mob); }
+            finally
+            {
+                if(attached && !leaving) mob.delTattoo(snapshot);
+            }
+        }
+    }
+
+    public static void rememberForReconnect(final MOB mob)
+    {
+        if(mob.playerStats()!=null && mob.session()!=null
+        && Crownfall5eCharacterData.load(mob).characterClass!=null)
+            checkpoint(mob,true);
+    }
+
+    public static void restoreAfterLogin(final MOB mob)
+    {
+        if(mob.playerStats()==null || mob.session()==null) return;
+        final Tattoo tag=Crownfall5eCharacterData.findByName(mob,SNAPSHOT);
+        if(tag==null || !mob.delTattoo(tag.getTattooName())) return;
+        final String[] parts=tag.getTattooName().substring(SNAPSHOT.length()).split(":");
+        if(parts.length!=6) return;
+        try
+        {
+            final int hp=Integer.parseInt(parts[0]), temp=Integer.parseInt(parts[1]), phase=Integer.parseInt(parts[2]);
+            final int successes=Integer.parseInt(parts[3]), failures=Integer.parseInt(parts[4]);
+            final long recoverAt=Long.parseLong(parts[5]);
+            if(hp<0 || temp<0 || phase<0 || phase>2 || (hp==0)!=(phase!=0)
+            || successes<0 || successes>2 || failures<0 || failures>2 || recoverAt<0) return;
+            synchronized(mob.curState())
+            {
+                final State state=state(mob,true);
+                state.regainHP();
+                state.temporary=temp;
+                state.downed=phase!=0;
+                state.stable=phase==2;
+                state.successes=successes;
+                state.failures=failures;
+                state.recoverAt=recoverAt;
+                state.lastTurn=0;
+                state.nextSaveAt=System.nanoTime()+Crownfall5eActionTiming2024.ROUND_NANOS;
+                mob.curState().setHitPoints(Math.min(hp,mob.maxState().getHitPoints()));
+            }
+        }
+        catch(final NumberFormatException ignored) { }
+    }
+
+    static boolean awaitingLoginRestore(final MOB mob)
+    {
+        return Crownfall5eCharacterData.findByName(mob,SNAPSHOT)!=null;
+    }
+
+    static void death(final MOB mob)
+    {
+        synchronized(Crownfall5eConditions.class) { STATES.remove(mob); }
+        final Tattoo tag=Crownfall5eCharacterData.findByName(mob,SNAPSHOT);
+        if(tag!=null) mob.delTattoo(tag.getTattooName());
+    }
 
     static Damage applyDamage(final MOB target, final MOB attacker, final int amount, final boolean critical)
     {
@@ -174,7 +265,7 @@ public final class Crownfall5eConditions
     static void tick(final MOB mob, final long ownedTurn)
     {
         final State state=state(mob,false);
-        if(state==null) return;
+        if(state==null || (mob.playerStats()!=null && awaitingLoginRestore(mob))) return;
         final Outcome outcome;
         final MOB attacker;
         final int die;

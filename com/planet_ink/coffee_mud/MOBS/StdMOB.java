@@ -32,6 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eRest;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
@@ -1365,6 +1366,7 @@ public class StdMOB implements MOB
 		{
 			resetToMaxState();
 		}
+		Crownfall5eConditions.restoreAfterLogin(this);
 
 		if(!confirmLocation(newLocation))
 			return;
@@ -1774,6 +1776,7 @@ public class StdMOB implements MOB
 		if(location!=newRoom) Crownfall5eInitiative.leave(this);
 		lastLocation = location;
 		location = newRoom;
+		Crownfall5eRest.moved(this,lastLocation,newRoom);
 		if((playerStats != null) && (lastLocation != newRoom))
 		{
 			CMLib.players().changePlayersLocation(this, newRoom);
@@ -3440,6 +3443,11 @@ public class StdMOB implements MOB
 	{
 		if(msg.amISource(this) && msg.sourceMinor()==CMMsg.TYP_LEAVE)
 			Crownfall5eConcentration.interruptRitual(this);
+		if(msg.amISource(this) && msg.sourceMinor()==CMMsg.TYP_CAST_SPELL
+		&& !msg.sourceMajor(CMMsg.MASK_ALWAYS) && msg.targetMinor()!=CMMsg.TYP_DAMAGE
+		&& msg.tool() instanceof Ability && ((Ability)msg.tool()).affecting()==null
+		&& Crownfall5eSpellcasting.isSpellAbility((Ability)msg.tool()))
+			Crownfall5eRest.cast(this,msg.tool());
 		final Deity deity = charStats().getMyDeity();
 		if((deity != null) && (deity != this))
 			deity.executeMsg(this, msg);
@@ -4044,6 +4052,7 @@ public class StdMOB implements MOB
 		{
 			Crownfall5eConcentration.tick(this);
 			Crownfall5eInitiative.tick(this);
+			Crownfall5eRest.tick(this);
 			final boolean isMonster = isMonster();
 			if(amDead)
 			{

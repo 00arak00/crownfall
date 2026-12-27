@@ -238,6 +238,7 @@ public final class Crownfall5eConcentration
             ACTIVE.put(caster,new Cast(caster,spell,new ArrayList<String>(args),now));
         }
         endEffects(previous);
+        Crownfall5eRest.interrupt(caster,"starting a ritual");
         return "You began casting "+spell.name+" as a ritual. Remain here and concentrate for one minute.";
     }
 

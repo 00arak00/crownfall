@@ -6,6 +6,7 @@ com/planet_ink/coffee_mud/Abilities/Spells/Spell_ShockingGrasp.java
 com/planet_ink/coffee_mud/Commands/Crownfall5e.java
 com/planet_ink/coffee_mud/Commands/Flee.java
 com/planet_ink/coffee_mud/Commands/Kill.java
+com/planet_ink/coffee_mud/Common/DefaultSession.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eAbilityActivation2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eAbilityActivation2024Test.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eAbilityResources2024.java
@@ -124,6 +125,8 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eResourceLedger2024Test.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eResources2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eResources2024Test.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eRestSpellSwaps.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eRest.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eRestTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eRogueAdvancedFeaturesTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eRogueFeatures.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eRogueFeaturesTest.java
@@ -156,3 +159,4 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eWizardSpellbookTest.java
 com/planet_ink/coffee_mud/Libraries/MUDFight.java
 com/planet_ink/coffee_mud/Libraries/MUDTracker.java
 com/planet_ink/coffee_mud/MOBS/StdMOB.java
+com/planet_ink/coffee_mud/core/database/MOBloader.java

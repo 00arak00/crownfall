@@ -128,6 +128,8 @@ public final class Crownfall5eInitiative
         final boolean starting=!enrolled(actor) && !enrolled(opponent);
         final String result=enter(actor,opponent,Crownfall5eCombat.rollD20(false,Crownfall5eConditions.incapacitated(actor)),
             Crownfall5eCombat.rollD20(false,Crownfall5eConditions.incapacitated(opponent)));
+        if(enrolled(actor)) Crownfall5eRest.combat(actor);
+        if(enrolled(opponent)) Crownfall5eRest.combat(opponent);
         if(starting && !opponent.isMonster() && enrolled(actor) && enrolled(opponent))
             opponent.tell("Crownfall initiative began. "+status(opponent));
         return result;

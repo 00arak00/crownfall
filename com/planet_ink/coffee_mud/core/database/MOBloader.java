@@ -1,4 +1,5 @@
 package com.planet_ink.coffee_mud.core.database;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 
 import com.planet_ink.coffee_mud.core.interfaces.*;
 import com.planet_ink.coffee_mud.core.interfaces.ItemPossessor.Expire;
@@ -2139,15 +2140,25 @@ public class MOBloader
 
 	private String getPlayerStatsXML(final MOB mob)
 	{
+		synchronized(mob) { return buildPlayerStatsXML(mob); }
+	}
+
+	private String buildPlayerStatsXML(final MOB mob)
+	{
 		final PlayerStats pstats=mob.playerStats();
 		if(pstats==null)
 			return "";
 		final StringBuilder pfxml=new StringBuilder(pstats.getXML());
-		if(mob.tattoos().hasMoreElements())
+		final String health=Crownfall5eConditions.savedHealth(mob);
+		if(health!=null || mob.tattoos().hasMoreElements())
 		{
 			pfxml.append("<TATTS>");
 			for(final Enumeration<Tattoo> e=mob.tattoos();e.hasMoreElements();)
-				pfxml.append(e.nextElement().toString()+";");
+			{
+				final Tattoo tattoo=e.nextElement();
+				if(!Crownfall5eConditions.isSnapshot(tattoo)) pfxml.append(tattoo).append(';');
+			}
+			if(health!=null) pfxml.append(health).append(';');
 			pfxml.append("</TATTS>");
 		}
 		if(mob.expertises().hasMoreElements())
