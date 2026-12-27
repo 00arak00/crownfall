@@ -688,6 +688,16 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	@Override
 	public boolean postAttack(final MOB attacker, final MOB target, Item weapon)
 	{
+		return attack(attacker,target,weapon,false);
+	}
+
+	public boolean attemptAttackAction(final MOB attacker, final MOB target, final Item weapon)
+	{
+		return attack(attacker,target,weapon,true);
+	}
+
+	private boolean attack(final MOB attacker, final MOB target, Item weapon, final boolean reportDispatch)
+	{
 		if((attacker==null)||(!attacker.mayPhysicallyAttack(target)))
 			return false;
 		if(!Crownfall5eInitiative.allowAttack(attacker,target))
@@ -754,7 +764,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 					}
 				}
 			}
-			return msg.value()>0;
+			return reportDispatch?weaponAttack:msg.value()>0;
 		}
 		finally
 		{

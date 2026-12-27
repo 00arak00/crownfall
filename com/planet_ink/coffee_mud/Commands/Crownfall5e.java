@@ -33,6 +33,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots.CastResult;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eBarbarian2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eRest;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
 import com.planet_ink.coffee_mud.core.CMath;
@@ -168,10 +169,13 @@ public class Crownfall5e extends StdCommand
                 + "  5E UNPREPARE <ability ID> Remove a preparation when above your class limit\n"
                 + "  5E PREPARED           Show your prepared spells\n"
                 + "  5E SPEND <resource> [amount]  Spend a class resource\n"
-                + "  5E RAGE [OFF|EXTEND]  Activate, end, or maintain Barbarian Rage\n"
+                + "  5E RAGE [OFF|EXTEND|RECOVERY]  Manage Barbarian Rage\n"
+                + "  5E RAGE POUNCE <ADVANCE|RETREAT> <steps>  Move while entering Rage\n"
                 + "  5E INSPIRE <target>   Bard: grant a Bardic Inspiration die for the target next attack roll\n"
                 + "  5E SECONDWIND [SHIFT signed-steps] Fighter self-heal (1d10 + level)\n"
-                + "  5E ACTIONSURGE       Fighter level 2+: spend a use for one immediate extra weapon attack\n"
+                + "  5E ACTIONSURGE       Fighter level 2+: gain an extra non-Magic action in initiative\n"
+                + "  5E INDOMITABLE [ON|OFF]  Choose automatic rerolls for failed live saves\n"
+                + "  5E PRIMALSKILL <skill>   Choose your Barbarian Primal Knowledge proficiency\n"
                 + "  5E MANEUVER PRECISION|OFF  Battle Master: ready/cancel Precision Attack\n"
                 + "  5E BRUTAL <blow> [second]  Barbarian 9+: FORCEFUL[:0-3], HAMSTRING; 13+: STAGGERING, SUNDERING; 17+: two blows, or OFF\n"
                 + "  5E RECKLESS [OFF]       Barbarian level 2+: Reckless Attack\n"
@@ -231,6 +235,19 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("PRIMAL"))
         {
             mob.tell(Crownfall5ePrimalChampion.status(mob));
+            return false;
+        }
+        if(sub.equals("PRIMALSKILL"))
+        {
+            mob.tell(Crownfall5eBarbarian2024.chooseSkill(mob,String.join(" ",commands.subList(2,commands.size()))));
+            return false;
+        }
+        if(sub.equals("INDOMITABLE"))
+        {
+            final String mode=commands.size()>2?commands.get(2).toUpperCase(java.util.Locale.ROOT):"";
+            if(commands.size()>3 || !(mode.isEmpty() || mode.equals("ON") || mode.equals("OFF")))
+                mob.tell("Use 5E INDOMITABLE [ON|OFF].");
+            else mob.tell(Crownfall5eIndomitable.configure(mob,mode.isEmpty()?null:Boolean.valueOf(mode.equals("ON"))));
             return false;
         }
         if(sub.equals("SUPERIOR"))
@@ -510,6 +527,28 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("RAGE"))
         {
             final String option=commands.size()>2?commands.get(2).toUpperCase(java.util.Locale.ROOT):"";
+            if(option.equals("STATUS"))
+            {
+                mob.tell(Crownfall5eActiveFeatures.isRaging(mob)?"Your Rage is active.":"You are not currently raging.");
+                return false;
+            }
+            if(option.equals("POUNCE"))
+            {
+                final String direction=commands.size()>3?commands.get(3):"";
+                final int steps=commands.size()==5?CMath.s_int(commands.get(4)):0;
+                if(steps<1 || !(direction.equalsIgnoreCase("ADVANCE") || direction.equalsIgnoreCase("RETREAT")))
+                    mob.tell("Use 5E RAGE POUNCE <ADVANCE|RETREAT> <steps>.");
+                else mob.tell(Crownfall5eMovement.pounce(mob,direction.equalsIgnoreCase("RETREAT"),steps));
+                return false;
+            }
+            if(option.equals("RECOVERY"))
+            {
+                final String mode=commands.size()>3?commands.get(3).toUpperCase(java.util.Locale.ROOT):"";
+                if(commands.size()>4 || !(mode.isEmpty() || mode.equals("ON") || mode.equals("OFF")))
+                    mob.tell("Use 5E RAGE RECOVERY [ON|OFF].");
+                else mob.tell(Crownfall5eBarbarian2024.recovery(mob,mode.isEmpty()?null:Boolean.valueOf(mode.equals("ON"))));
+                return false;
+            }
             final String result=option.equals("OFF") ? Crownfall5eActiveFeatures.endRage(mob)
                 : option.equals("EXTEND") ? Crownfall5eActiveFeatures.extendRage(mob)
                 : option.isEmpty() ? Crownfall5eActiveFeatures.activateRage(mob) : "Usage: 5E RAGE [OFF|EXTEND]";
@@ -598,7 +637,9 @@ public class Crownfall5e extends StdCommand
                 mob.tell("You have no Action Surge use remaining.");
                 return false;
             }
-            final boolean sent=com.planet_ink.coffee_mud.core.CMLib.combat().postAttack(mob,target,mob.fetchWieldedItem());
+            final com.planet_ink.coffee_mud.Libraries.interfaces.CombatLibrary combat=CMLib.combat();
+            final boolean sent=combat instanceof com.planet_ink.coffee_mud.Libraries.MUDFight
+                && ((com.planet_ink.coffee_mud.Libraries.MUDFight)combat).attemptAttackAction(mob,target,mob.fetchWieldedItem());
             if(!sent)
             {
                 mob.tell("The extra attack could not be started; your Action Surge use was not spent.");
@@ -850,20 +891,29 @@ public class Crownfall5e extends StdCommand
             }
             int slot=1;
             String style=commands.get(2);
+            if(style.equalsIgnoreCase("REPLACE"))
+            {
+                if(record.characterClass==Crownfall5eCombat.CoreClass.FIGHTER && commands.size()>3
+                && Crownfall5eFightingStyles.replaceFighterStyle(mob,record.level,String.join(" ",commands.subList(3,commands.size()))))
+                    mob.tell("Fighting Style replaced.");
+                else mob.tell("Choose an available replacement after gaining a Fighter level, outside combat.");
+                return false;
+            }
             if(style.equalsIgnoreCase("EXTRA"))
             {
                 if(commands.size()<4)
                 {
-                    mob.tell("Usage: 5E STYLE EXTRA <ARCHERY|DEFENSE|DUELING>");
+                    mob.tell("Usage: 5E STYLE EXTRA <style>.");
                     return false;
                 }
                 slot=2;
-                style=commands.get(3);
+                style=String.join(" ",commands.subList(3,commands.size()));
             }
+            else style=String.join(" ",commands.subList(2,commands.size()));
             if(Crownfall5eFightingStyles.choose(mob,record.characterClass.name(),record.level,subclass,slot,style))
                 mob.tell("Fighting Style selected: "+Crownfall5eFightingStyles.normalize(style)+".");
             else
-                mob.tell("That Fighting Style choice is unavailable, already used, or invalid. Available styles: ARCHERY, DEFENSE, DUELING. Champion Fighters gain a second choice at level 10.");
+                mob.tell("That Fighting Style choice is unavailable. Use 5E STYLE to see the supported feats.");
             return false;
         }
         if(sub.equals("SUBCLASS"))
@@ -1618,23 +1668,36 @@ public class Crownfall5e extends StdCommand
         final Record record=Crownfall5eCharacterData.load(mob);
         if(record.characterClass==null) { mob.tell("Choose your 5e class first with 5E CLASS."); return; }
         final String ability=commands.get(2).toUpperCase();
-        final int stat;
+        int stat;
+        Crownfall5eCombat.Skill skill=null;
         if(ability.equals("STR")||ability.equals("STRENGTH")) stat=CharStats.STAT_STRENGTH;
         else if(ability.equals("DEX")||ability.equals("DEXTERITY")) stat=CharStats.STAT_DEXTERITY;
         else if(ability.equals("CON")||ability.equals("CONSTITUTION")) stat=CharStats.STAT_CONSTITUTION;
         else if(ability.equals("INT")||ability.equals("INTELLIGENCE")) stat=CharStats.STAT_INTELLIGENCE;
         else if(ability.equals("WIS")||ability.equals("WISDOM")) stat=CharStats.STAT_WISDOM;
         else if(ability.equals("CHA")||ability.equals("CHARISMA")) stat=CharStats.STAT_CHARISMA;
-        else { mob.tell("Unknown ability. Use STR, DEX, CON, INT, WIS, or CHA."); return; }
+        else
+        {
+            try { skill=Crownfall5eCombat.Skill.valueOf(ability); }
+            catch(final IllegalArgumentException invalid)
+            { mob.tell("Choose STR, DEX, CON, INT, WIS, CHA, or a skill such as ATHLETICS."); return; }
+            stat=skill.abilityCode;
+        }
         final int dc;
         try { dc=Integer.parseInt(commands.get(3)); }
         catch(final NumberFormatException e) { mob.tell("The ability-check DC must be a number."); return; }
         if((dc<1)||(dc>50)) { mob.tell("The DC must be between 1 and 50."); return; }
-        boolean proficient=false, expertise=false, advantage=false, disadvantage=false, useStroke=false, useTactical=false;
+        boolean proficient=false, expertise=false, advantage=false, disadvantage=false, useStroke=false, useTactical=false, primal=false;
         for(int i=4;i<commands.size();i++)
         {
             final String option=commands.get(i).toUpperCase();
-            if(option.equals("TACTICAL"))
+            if(option.equals("PRIMAL"))
+            {
+                if(primal || !Crownfall5eBarbarian2024.primalSkill(mob,skill))
+                { mob.tell("PRIMAL requires a supported skill and an active Barbarian Rage."); return; }
+                primal=true;
+            }
+            else if(option.equals("TACTICAL"))
             { if(useTactical||useStroke) { mob.tell("Choose one check recovery option."); return; } useTactical=true; }
             else if(option.equals("STROKE"))
             { if(useStroke||useTactical) { mob.tell("Choose one check recovery option."); return; } useStroke=true; }
@@ -1648,6 +1711,9 @@ public class Crownfall5e extends StdCommand
             { if(advantage||disadvantage) { mob.tell("Choose ADV or DIS only once."); return; } disadvantage=true; }
             else { mob.tell("Unknown check option: "+commands.get(i)+"."); return; }
         }
+        if(primal) stat=CharStats.STAT_STRENGTH;
+        proficient|=Crownfall5eBarbarian2024.knowsSkill(mob,skill);
+        advantage|=stat==CharStats.STAT_STRENGTH && Crownfall5eActiveFeatures.isRaging(mob);
         final int first=Crownfall5eCombat.rollD20(false,false);
         final int second=(advantage||disadvantage)?Crownfall5eCombat.rollD20(false,false):0;
         final int die=Crownfall5eRogueFeatures.resolveReliableTalentRoll(first,second,advantage,disadvantage,
@@ -1663,10 +1729,11 @@ public class Crownfall5e extends StdCommand
             total=finalDie+bonus;
             stroked=true;
         }
+        if(stat==CharStats.STAT_STRENGTH) total=Crownfall5eBarbarian2024.strengthTotal(mob,total);
         final int tactical=useTactical?Crownfall5eActiveFeatures.tacticalMind(mob,total,dc):0;
         total+=Math.abs(tactical);
         if(useTactical) mob.tell(tactical>0?"Tactical Mind adds "+tactical+"; one Second Wind use spent.":tactical<0?"Tactical Mind adds "+(-tactical)+"; check still fails, no use spent.":"Tactical Mind not used (success or unavailable).");
-        mob.tell("5e "+ability+" ability check: d20 "+first+(second>0?" / "+second:"")
+        mob.tell("5e "+ability+" ability check"+(primal?" (Primal Knowledge, Strength)":"")+": d20 "+first+(second>0?" / "+second:"")
             +(proficient?" (proficient)":"")+(expertise?" (expertise)":"")
             +(Crownfall5eRogueFeatures.hasReliableTalent(record.characterClass.name(),record.level)&&proficient?"; Reliable Talent":"")
             +(stroked?"; Stroke of Luck treats the die as 20":"")
@@ -1759,12 +1826,15 @@ public class Crownfall5e extends StdCommand
             dis=true;
             mob.tell("Staggering Blow applies disadvantage to this save.");
         }
-        if(save==Crownfall5eCombat.SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(mob))
+        if(Crownfall5eBarbarian2024.advantageOnSave(mob,save)
+        || (save==Crownfall5eCombat.SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(mob)))
             adv=true;
         final int natural=Crownfall5eCombat.rollD20(adv,dis);
-        final int total=natural+bonus+aura;
+        final int total=save==Crownfall5eCombat.SavingThrow.STRENGTH
+            ?Crownfall5eBarbarian2024.strengthTotal(mob,natural+bonus+aura):natural+bonus+aura;
         boolean succeeded=total>=dc;
         mob.tell("5e "+save.name()+" save: d20 "+natural+(bonus>=0?" + ":" - ")+Math.abs(bonus)
+            +(adv!=dis?(adv?" (advantage)":" (disadvantage)"):"")
             +(disciplined?" (Disciplined Survivor)":"")
             +(aura>0?" + "+aura+" Aura of Protection":"")+" = "+total+" vs DC "+dc+" — "+(succeeded?"SUCCESS":"FAILURE")+".");
         if(survivor && !succeeded)
@@ -1789,10 +1859,10 @@ public class Crownfall5e extends StdCommand
             else
             {
                 final int reroll=Crownfall5eCombat.rollD20(adv,dis);
-                final int rerollTotal=reroll+bonus+aura;
+                final int rerollTotal=Crownfall5eIndomitable.rerollTotal(reroll,bonus+aura,record.level);
                 succeeded=rerollTotal>=dc;
                 mob.tell("Indomitable spent: reroll d20 "+reroll+(bonus>=0?" + ":" - ")+Math.abs(bonus)
-                    +(aura>0?" + "+aura+" Aura of Protection":"")+" = "+rerollTotal+" vs DC "+dc+" — "+(succeeded?"SUCCESS":"FAILURE")+".");
+                    +" + "+record.level+" Fighter level"+(aura>0?" + "+aura+" Aura of Protection":"")+" = "+rerollTotal+" vs DC "+dc+" — "+(succeeded?"SUCCESS":"FAILURE")+".");
             }
         }
         else if(useIndomitable&&succeeded)

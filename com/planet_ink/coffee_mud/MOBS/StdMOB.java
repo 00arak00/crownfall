@@ -2450,6 +2450,14 @@ public class StdMOB implements MOB
 	{
 		if(msg.amISource(this) && !msg.sourceMajor(CMMsg.MASK_ALWAYS))
 		{
+			if(msg.sourceMinor()==CMMsg.TYP_CAST_SPELL && msg.targetMinor()!=CMMsg.TYP_DAMAGE
+			&& msg.tool() instanceof Ability && ((Ability)msg.tool()).affecting()==null
+			&& Crownfall5eSpellcasting.isSpellAbility((Ability)msg.tool())
+			&& com.planet_ink.coffee_mud.Libraries.Crownfall5eActiveFeatures.isRaging(this))
+			{
+				tell("You cannot cast spells while raging.");
+				return false;
+			}
 			if(Crownfall5eConditions.downed(this)
 			&& (((msg.sourceMajor()&(CMMsg.MASK_HANDS|CMMsg.MASK_MOVE|CMMsg.MASK_MOUTH))!=0)
 				|| msg.sourceMinor()==CMMsg.TYP_WEAPONATTACK || msg.sourceMinor()==CMMsg.TYP_CAST_SPELL))

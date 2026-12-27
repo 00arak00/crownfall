@@ -224,6 +224,7 @@ public final class Crownfall5eConditions
     {
         final long turn=Crownfall5eInitiative.ownedTurn(target);
         final boolean eligible=turn!=0 && !target.isMonster() && Crownfall5eCharacterData.load(target).characterClass!=null;
+        final int relentless=Crownfall5eActiveFeatures.isRaging(target)?Crownfall5eBarbarian2024.level(target):0;
         synchronized(target.curState())
         {
             State state=state(target,false);
@@ -242,6 +243,15 @@ public final class Crownfall5eConditions
                 return new Damage(0,false,state.deathPending,true);
             }
             if(remainder==0) return new Damage(0,false,false,false);
+            if(remainder>=hp && relentless>=11 && !massive(hp,remainder,maximum))
+            {
+                final int recovered=Crownfall5eBarbarian2024.relentlessHP(target,relentless);
+                if(recovered>0)
+                {
+                    target.curState().setHitPoints(recovered);
+                    return new Damage(hp,false,false,false);
+                }
+            }
             target.curState().adjHitPoints(-remainder,target.maxState());
             final int lost=Math.min(hp,remainder);
             if(target.curState().getHitPoints()>0) return new Damage(lost,false,false,false);

@@ -45,6 +45,19 @@ public final class Crownfall5eActionTiming2024Test {
         check(s.beginSlotCast(302,0),"the next turn allows another slotted cast");
         s.finishSlotCast(302,0,true);
         check(s.bonusAvailable(302),"slotted casting does not consume the bonus action");
+        final boolean[] boundary={true};
+        check(s.startRage(303,14,true),"managed Rage starts");
+        s.bindRage(500,()->boundary[0]);
+        check(s.raging(308) && !s.canExtendOnTurn(308,500),"elapsed windows do not end the current initiative Rage");
+        check(s.canExtendOnTurn(308,501),"a new owned turn permits one extension");
+        s.bindRage(501,()->boundary[0]);
+        check(!s.canExtendOnTurn(308,501),"extension is once per owned turn");
+        boundary[0]=false;
+        check(!s.raging(308),"Rage expires at its explicit end-turn boundary");
+        check(Crownfall5eBarbarian2024.relentlessDC(0)==10 && Crownfall5eBarbarian2024.relentlessDC(2)==20,
+            "Relentless Rage starts at DC 10 and escalates by five");
+        check(Crownfall5eBarbarian2024.strengthTotal(18,23,12)==23
+            && Crownfall5eBarbarian2024.strengthTotal(17,23,12)==12,"Indomitable Might applies at Barbarian 18");
         System.out.println("Stage 84 timing: "+checks+" checks passed");
     }
 }

@@ -33,7 +33,7 @@ public final class Crownfall5eBrutalCombat2024Test {
             case "hashCode": return System.identityHashCode(self);
             case "ID": return id;
             case "location": return arena;
-            case "getStat": return score;
+            case "getStat": return id.equals("BARBARIAN") && (Integer)args[0]==CharStats.STAT_DEXTERITY?score+2:score;
             case "weaponClassification": return Weapon.CLASS_SWORD;
             case "items": return Collections.enumeration(Collections.emptyList());
             case "charStats": return actor(CharStats.class,id,score);
@@ -92,6 +92,12 @@ public final class Crownfall5eBrutalCombat2024Test {
         check(miss.brutalDamage()==0,"miss does not add damage");
         dice.source(1,20);
         check(Crownfall5eCombat.resolveAttack(other,enemy,sword,true).strike==null,"miss consumes selection");
+        dice.source(1,20);
+        check(Crownfall5eCombat.resolveAttack(ally,enemy,sword,true).hit && dice.index==2,
+            "Studied Attacks gives advantage against the creature the Fighter just missed");
+        dice.source(1);
+        check(!Crownfall5eCombat.resolveAttack(ally,enemy,sword,true).hit && dice.index==1,
+            "the next roll consumes Studied Attacks");
         System.out.println("Stage 93 combat adapter: 12 checks passed.");
     }
     public static void main(String[] args) throws InterruptedException {

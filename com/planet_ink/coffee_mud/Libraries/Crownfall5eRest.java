@@ -298,7 +298,10 @@ public final class Crownfall5eRest
             Crownfall5eFeatureData.rest(mob,className,r.level,mob.charStats().getStat(CharStats.STAT_CHARISMA),type);
         final Crownfall5eResources2024.Rest ledgerRest=type==RestType.SHORT?Crownfall5eResources2024.Rest.SHORT:Crownfall5eResources2024.Rest.LONG;
         if(r.characterClass==Crownfall5eCombat.CoreClass.BARBARIAN)
+        {
             Crownfall5eResourceLedger2024.rest(mob,"Barbarian","Rage",r.level,ledgerRest);
+            Crownfall5eBarbarian2024.rest(mob,type==RestType.LONG);
+        }
         if(r.characterClass==Crownfall5eCombat.CoreClass.FIGHTER)
             Crownfall5eResourceLedger2024.rest(mob,"Fighter","Second Wind",r.level,ledgerRest);
         Crownfall5eActiveFeatures.clearRage(mob);

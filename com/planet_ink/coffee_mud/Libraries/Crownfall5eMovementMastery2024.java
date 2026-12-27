@@ -42,8 +42,11 @@ public final class Crownfall5eMovementMastery2024 {
    return penalty(round,false);
   }
   public synchronized int penalty(long round,boolean turnSlow){
+   return penalty(round,turnSlow,false);
+  }
+  public synchronized int penalty(long round,boolean turnSlow,boolean turnHamstring){
    if(round<0)return 0;
-   return (turnSlow||round<expires?SLOW_FEET:0)+(round==hamstring?15:0);
+   return (turnSlow||round<expires?SLOW_FEET:0)+(turnHamstring||round==hamstring?15:0);
   }
   public synchronized boolean active(long round){return penalty(round)>0;}
   private void reset(long round){if(movementWindow!=round){movementWindow=round;spent=0;}}

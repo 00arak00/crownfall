@@ -72,7 +72,7 @@ public final class Crownfall5eMobMovementMastery2024 {
    Ability existing=target.fetchEffect("Crownfall5eSlowEffect2024");
    if(existing!=null && !(existing instanceof Crownfall5eSlowEffect2024))return;
    Crownfall5eSlowEffect2024 effect=existing==null?new Crownfall5eSlowEffect2024():(Crownfall5eSlowEffect2024)existing;
-   if(hamstringWindow>=0)effect.hamstring(hamstringWindow);
+   if(hamstringWindow>=0)effect.hamstring(hamstringWindow,Crownfall5eInitiative.masteryBoundary(source,false));
    else effect.refresh(Crownfall5eInitiative.masteryBoundary(source,false));
    if(existing==null){
     effect.setSavable(false);

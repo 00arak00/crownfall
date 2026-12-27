@@ -101,8 +101,8 @@ public final class Crownfall5eFeatures
         final String c=normalize(className); final int lv=Math.max(1,Math.min(20,level));
         final List<Feature> all=new ArrayList<Feature>();
         if(c.equals("BARBARIAN")) add(all,
-            f(1,"Rage","2 uses; +2 rage damage"),f(1,"Unarmored Defense"),f(2,"Reckless Attack"),f(2,"Danger Sense"),
-            f(3,"Primal Path","subclass feature"),f(5,"Extra Attack"),f(5,"Fast Movement"),f(7,"Feral Instinct"),
+            f(1,"Rage","2 uses; +2 rage damage"),f(1,"Unarmored Defense"),f(1,"Weapon Mastery"),f(2,"Reckless Attack"),f(2,"Danger Sense"),
+            f(3,"Primal Path","subclass feature"),f(3,"Primal Knowledge"),f(5,"Extra Attack"),f(5,"Fast Movement"),f(7,"Feral Instinct"),f(7,"Instinctive Pounce"),
             f(9,"Brutal Strike","5E BRUTAL: 1d10, Forceful or Hamstring"),f(11,"Relentless Rage"),
             f(13,"Improved Brutal Strike","Staggering and Sundering"),f(15,"Persistent Rage"),
             f(17,"Improved Brutal Strike","2d10 and up to two different blows"),
@@ -121,9 +121,10 @@ public final class Crownfall5eFeatures
             f(1,"Druidic"),f(1,"Spellcasting"),f(2,"Wild Shape","2 uses"),f(2,"Druid Circle","subclass feature"),
             f(4,"Wild Shape Improvement"),f(8,"Wild Shape Improvement"),f(18,"Timeless Body"),f(18,"Beast Spells"),f(20,"Archdruid"));
         else if(c.equals("FIGHTER")) add(all,
-            f(1,"Fighting Style"),f(1,"Second Wind","1 use"),f(2,"Action Surge","1 use"),f(3,"Martial Archetype","subclass feature"),
-            f(5,"Extra Attack"),f(9,"Indomitable","1 use"),f(11,"Extra Attack","2 attacks"),f(13,"Indomitable","2 uses"),
-            f(17,"Action Surge Improvement","2 uses"),f(17,"Indomitable","3 uses"),f(20,"Extra Attack","3 attacks"));
+            f(1,"Fighting Style"),f(1,"Second Wind","2 uses"),f(1,"Weapon Mastery"),f(2,"Action Surge","1 use"),f(2,"Tactical Mind"),f(3,"Martial Archetype","subclass feature"),
+            f(5,"Extra Attack","2 attacks"),f(5,"Tactical Shift"),f(9,"Indomitable","1 use"),f(9,"Tactical Master"),
+            f(11,"Two Extra Attacks","3 attacks"),f(13,"Indomitable","2 uses"),f(13,"Studied Attacks"),
+            f(17,"Action Surge Improvement","2 uses"),f(17,"Indomitable","3 uses"),f(20,"Three Extra Attacks","4 attacks"));
         else if(c.equals("MONK")) {
             for(Crownfall5eProgression2024.Entry e:Crownfall5eProgression2024.throughLevel(c,lv))
                 all.add(f(e.level,e.feature,e.level==1 && e.feature.equals("Martial Arts")?martialArtsDie(lv):""));

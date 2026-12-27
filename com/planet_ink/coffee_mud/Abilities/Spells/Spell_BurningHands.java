@@ -136,7 +136,7 @@ public class Spell_BurningHands extends Spell
 			if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()) continue;
 			room.send(mob,cast);
 			if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()) continue;
-			final int save=Crownfall5eSpellcasting.rollSpellSave(target,SavingThrow.DEXTERITY);
+			final int save=Crownfall5eSpellcasting.rollSpellSave(target,SavingThrow.DEXTERITY,saveDC);
 			final boolean evasion=Crownfall5eMonkDefense.hasEvasion(target) && save!=Integer.MIN_VALUE
 				&& CMLib.flags().isAliveAwakeMobile(target,true);
 			final int resolved=Crownfall5eSpellcasting.dexterityHalfDamage(damage,save>=saveDC,evasion);

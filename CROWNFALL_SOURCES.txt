@@ -25,6 +25,7 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eAuraOfProtectionTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eBardFeatures.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eBardFeaturesTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eBardicInspirationTest.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eBarbarian2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eBattleMaster.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eBattleMasterTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eBeastSpells.java

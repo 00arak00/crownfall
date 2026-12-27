@@ -3,6 +3,7 @@ package com.planet_ink.coffee_mud.Libraries;
 import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.BooleanSupplier;
 
 /** 2024 Barbarian rules. No engine dependencies; all timing uses the caller's combat clock. */
 public final class Crownfall5eBrutalStrike2024 {
@@ -86,8 +87,12 @@ public final class Crownfall5eBrutalStrike2024 {
         private final Map<T,Long> blocked=new WeakHashMap<>();
         private final Map<T,Long> sundering=new WeakHashMap<>();
         private final Map<T,WeakReference<T>> origin=new WeakHashMap<>();
+        private final Map<T,BooleanSupplier> untilNextTurn=new WeakHashMap<>();
 
         public synchronized void hit(T source, T target, Choice choice, long now) {
+            hit(source,target,choice,now,null);
+        }
+        public synchronized void hit(T source, T target, Choice choice, long now, BooleanSupplier boundary) {
             if(source==null || target==null || source==target || choice==null || now<0) return;
             if(choice.has(Blow.STAGGERING)) {
                 staggering.put(target,now);
@@ -96,6 +101,8 @@ public final class Crownfall5eBrutalStrike2024 {
             if(choice.has(Blow.SUNDERING)) {
                 sundering.put(target,now);
                 origin.put(target,new WeakReference<>(source));
+                if(boundary==null) untilNextTurn.remove(target);
+                else untilNextTurn.put(target,boundary);
             }
         }
         public synchronized boolean nextSave(T target) {
@@ -106,10 +113,12 @@ public final class Crownfall5eBrutalStrike2024 {
         }
         public synchronized int attackBonus(T source, T target, long now) {
             if(source==null || target==null || source==target || !sundering.containsKey(target)) return 0;
-            final boolean active=Long.valueOf(now).equals(sundering.get(target));
+            final BooleanSupplier boundary=untilNextTurn.get(target);
+            final boolean active=boundary==null?Long.valueOf(now).equals(sundering.get(target)):boundary.getAsBoolean();
             if(active && origin.get(target).get()==source) return 0;
             sundering.remove(target);
             origin.remove(target);
+            untilNextTurn.remove(target);
             return active?5:0;
         }
     }

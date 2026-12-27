@@ -11,7 +11,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
-import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.Locales.interfaces.Room;
 import com.planet_ink.coffee_mud.core.CMLib;
@@ -177,7 +176,7 @@ public final class Crownfall5eConcentration
 
     private static boolean canConcentrate(final MOB caster)
     {
-        return !Crownfall5eConditions.incapacitated(caster);
+        return !Crownfall5eConditions.incapacitated(caster) && !Crownfall5eActiveFeatures.isRaging(caster);
     }
 
     public static boolean isCastingRitual(final MOB caster)
@@ -286,13 +285,8 @@ public final class Crownfall5eConcentration
     {
         final Cast cast=ACTIVE.get(caster);
         if(damage<=0 || !refresh(caster,cast)) return;
-        final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(caster);
-        final boolean proficient=record.characterClass!=null && Crownfall5eCombat.classSavingThrowProficient(
-            record.characterClass.name(),Crownfall5eCombat.SavingThrow.CONSTITUTION);
-        final int bonus=Crownfall5eCombat.savingThrowBonus(caster.charStats().getStat(CharStats.STAT_CONSTITUTION),
-            record.level,proficient)+Crownfall5eAuraOfProtection.bonusFor(caster);
-        final int total=CMLib.dice().roll(1,20,0)+bonus;
         final int dc=damageSaveDC(damage);
+        final int total=Crownfall5eSpellcasting.rollSpellSave(caster,Crownfall5eCombat.SavingThrow.CONSTITUTION,dc);
         if(total>=dc)
             caster.tell("Concentration maintained ("+total+" vs. DC "+dc+").");
         else if(end(caster,cast))
@@ -307,5 +301,10 @@ public final class Crownfall5eConcentration
             return;
         }
         if(end(caster)) caster.tell("Your concentration ends because you are incapacitated.");
+    }
+
+    static void onRage(final MOB caster)
+    {
+        if(end(caster)) caster.tell("Rage ends your concentration.");
     }
 }

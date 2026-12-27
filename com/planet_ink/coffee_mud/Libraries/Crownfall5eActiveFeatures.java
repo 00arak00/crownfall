@@ -42,7 +42,13 @@ public final class Crownfall5eActiveFeatures
         if(!s.raging(now)) { s.endRage(); return false; }
         if(Crownfall5eCharacterData.load(mob).characterClass!=Crownfall5eCombat.CoreClass.BARBARIAN) { s.endRage(); return false; }
         final boolean unconscious=mob.amDead() || mob.amDestroyed() || Crownfall5eConditions.downed(mob) || CMLib.flags().isSleeping(mob);
-        return s.checkRage(now,isWearingHeavyArmor(mob),!canAct(mob),unconscious);
+        if(!s.checkRage(now,isWearingHeavyArmor(mob),!canAct(mob),unconscious)) return false;
+        if(!s.usesInitiativeRage() && !s.persistent()) bindRage(mob,s);
+        return true;
+    }
+    private static void bindRage(final MOB mob, final Crownfall5eActionTiming2024.State state) {
+        final long turn=Crownfall5eInitiative.ownedTurn(mob);
+        if(turn>0) state.bindRage(turn,Crownfall5eInitiative.masteryBoundary(mob,true));
     }
     public static boolean isRaging(final MOB mob) {
         if(mob==null) return false;
@@ -86,10 +92,12 @@ public final class Crownfall5eActiveFeatures
                 if(!Crownfall5eResourceLedger2024.spend(mob,"Barbarian","Rage",r.level,1))
                     return "You have no Rage uses remaining.";
                 s.startRage(now,r.level,use.managed());
+                bindRage(mob,s);
                 use.spend();
             }
+            Crownfall5eConcentration.onRage(mob);
             clearLegacyRage(mob);
-            return "You enter a Rage. Strength-based melee attacks gain +"+Crownfall5eFeatures.rageDamage(r.level)
+            return "You enter a Rage. Strength-based weapon and unarmed attacks gain +"+Crownfall5eFeatures.rageDamage(r.level)
                 +" damage. Maintain your Rage by attacking or using 5E RAGE EXTEND.";
         }
     }
@@ -101,11 +109,14 @@ public final class Crownfall5eActiveFeatures
             if(s==null || !checkRage(mob,s,now)) return "You are not currently raging.";
             if(!canAct(mob)) return "You cannot act right now.";
             if(s.persistent()) return "Persistent Rage does not require extension.";
-            if(!s.canExtend(now)) return "Rage cannot be extended again this round.";
+            final long turn=Crownfall5eInitiative.ownedTurn(mob);
+            if(s.usesInitiativeRage()? !s.canExtendOnTurn(now,turn) : !s.canExtend(now))
+                return "Rage cannot be extended again this turn.";
             try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(mob,Crownfall5eInitiative.Cost.BONUS,true))
             {
                 if(use==null) return "Rage was not extended.";
-                if(!(use.managed()?s.extendByAttackOrSave(now):s.extendByBonus(now)))
+                if(s.usesInitiativeRage()) bindRage(mob,s);
+                else if(!(use.managed()?s.extendByAttackOrSave(now):s.extendByBonus(now)))
                     return "You have already used your bonus action this round.";
                 use.spend();
             }
@@ -118,7 +129,11 @@ public final class Crownfall5eActiveFeatures
         synchronized(attacker) {
             final Crownfall5eActionTiming2024.State s=TIMING.get(attacker);
             final long now=round();
-            if(s!=null && checkRage(attacker,s,now)) s.extendByAttackOrSave(now);
+            if(s!=null && checkRage(attacker,s,now)) {
+                if(s.usesInitiativeRage()) {
+                    if(s.canExtendOnTurn(now,Crownfall5eInitiative.ownedTurn(attacker))) bindRage(attacker,s);
+                } else s.extendByAttackOrSave(now);
+            }
         }
     }
     public static String endRage(final MOB mob) {
@@ -142,13 +157,11 @@ public final class Crownfall5eActiveFeatures
         }
     }
 
-    /** Returns the bonus for a melee, non-finesse weapon while Rage is active. */
+    /** Applies to a Strength-based weapon attack or unarmed strike. */
     public static int rageDamageBonus(final MOB mob, final Weapon weapon)
     {
         if((mob==null)||(weapon==null)||(!isRaging(mob))) return 0;
-        if((weapon.weaponClassification()==Weapon.CLASS_RANGED)||(weapon.weaponClassification()==Weapon.CLASS_THROWN)) return 0;
-        final Crownfall5eCombat.WeaponProfile profile=Crownfall5eCombat.weaponProfileForID(weapon.ID());
-        if((profile==null)||profile.finesse) return 0; // unknown/finesse weapons are not guessed as STR-based
+        if(Crownfall5eCombat.attackAbilityCode(mob,weapon)!=com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_STRENGTH) return 0;
         final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
         if(r.characterClass!=Crownfall5eCombat.CoreClass.BARBARIAN) return 0;
         return rageDamageBonusForAttack(true,r.level,true,true);
@@ -164,7 +177,7 @@ public final class Crownfall5eActiveFeatures
     public static int rageResistanceDamage(final boolean raging, final int damageType, final int damage)
     {
         if((damage<=0)||(!raging)) return damage;
-        if((damageType==Weapon.TYPE_BASHING)||(damageType==Weapon.TYPE_PIERCING)||(damageType==Weapon.TYPE_SLASHING))
+        if((damageType==Weapon.TYPE_BASHING)||(damageType==Weapon.TYPE_PIERCING)||(damageType==Weapon.TYPE_SLASHING)||(damageType==Weapon.TYPE_SHOOT))
             return damage/2; // 5e resistance rounds down.
         return damage;
     }

@@ -1,5 +1,6 @@
 package com.planet_ink.coffee_mud.Libraries;
 
+import java.util.function.BooleanSupplier;
 /** Bonus-action, slotted casting, and Rage timing for approximate six-second MUD rounds.
  * Pure state: callers supply monotonically increasing, nonnegative round numbers.
  * All mutations of a character's state must be serialized by its caller.
@@ -13,6 +14,8 @@ public final class Crownfall5eActionTiming2024 {
         private boolean slotCastPending;
         private long slotCastTurn=-1;
         private boolean persistent;
+        private BooleanSupplier rageBoundary;
+        private long rageTurn;
         public boolean bonusAvailable(long round) { return round>=0 && round>bonusRound; }
         public boolean spendBonus(long round) {
             if(!bonusAvailable(round)) return false;
@@ -33,7 +36,9 @@ public final class Crownfall5eActionTiming2024 {
             }
             slotCastPending=false;
         }
-        public boolean raging(long round) { return start>=0 && round>=start && round<expiry; }
+        public boolean raging(long round) {
+            return start>=0 && round>=start && round<expiry && (rageBoundary==null || rageBoundary.getAsBoolean());
+        }
         public boolean startRage(long round, int level) {
             return startRage(round,level,false);
         }
@@ -43,6 +48,16 @@ public final class Crownfall5eActionTiming2024 {
             expiry=round+(persistent?MAX_RAGE_ROUNDS:2);
             return true;
         }
+        void bindRage(long turn, BooleanSupplier boundary) {
+            if(persistent || turn<=0 || boundary==null) return;
+            rageTurn=turn;
+            rageBoundary=boundary;
+            expiry=start+MAX_RAGE_ROUNDS;
+        }
+        boolean canExtendOnTurn(long round,long turn) {
+            return rageBoundary!=null && raging(round) && turn>rageTurn;
+        }
+        boolean usesInitiativeRage() { return rageBoundary!=null; }
         public boolean canExtend(long round) {
             return raging(round) && !persistent && round>start && Math.min(start+MAX_RAGE_ROUNDS,round+2)>expiry;
         }
@@ -54,7 +69,7 @@ public final class Crownfall5eActionTiming2024 {
             if(!canExtend(round) || !spendBonus(round)) return false;
             return extendByAttackOrSave(round);
         }
-        public void endRage() { start=-1; expiry=-1; persistent=false; }
+        public void endRage() { start=-1; expiry=-1; persistent=false; rageBoundary=null; rageTurn=0; }
         public boolean persistent() { return persistent; }
         public boolean checkRage(long round, boolean heavyArmor, boolean incapacitated, boolean unconscious) {
             if(!raging(round) || heavyArmor || unconscious || (!persistent && incapacitated)) {

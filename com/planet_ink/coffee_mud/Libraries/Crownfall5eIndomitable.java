@@ -7,6 +7,37 @@ import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 public final class Crownfall5eIndomitable
 {
     private Crownfall5eIndomitable() {}
+    private static final String AUTO="CROWNFALL5E_INDOMITABLE_AUTO";
+
+    public static String configure(final MOB mob, final Boolean enabled)
+    {
+        final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
+        if(r.characterClass!=Crownfall5eCombat.CoreClass.FIGHTER || !eligible("FIGHTER",r.level))
+            return "Indomitable requires Fighter level 9.";
+        synchronized(mob)
+        {
+            if(Boolean.TRUE.equals(enabled)) mob.addTattoo(AUTO);
+            else if(Boolean.FALSE.equals(enabled)) mob.delTattoo(AUTO);
+            return "Automatic Indomitable: "+(mob.findTattoo(AUTO)!=null?"on":"off")+". "+status(mob);
+        }
+    }
+
+    public static int rerollTotal(final int die, final int modifier, final int level)
+    {
+        return die+modifier+level;
+    }
+
+    static int automatic(final MOB mob, final int firstTotal, final int dc, final int modifier,
+                         final boolean advantage, final boolean disadvantage)
+    {
+        if(firstTotal>=dc || firstTotal==Integer.MIN_VALUE || mob.findTattoo(AUTO)==null) return firstTotal;
+        final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
+        if(r.characterClass!=Crownfall5eCombat.CoreClass.FIGHTER || !spendUse(mob)) return firstTotal;
+        final int die=Crownfall5eCombat.rollD20(advantage,disadvantage);
+        final int total=rerollTotal(die,modifier,r.level);
+        mob.tell("Indomitable spent: reroll d20 "+die+" with +"+r.level+" Fighter level. Total "+total+" vs DC "+dc+".");
+        return total;
+    }
 
     /** 2014 Fighter uses: one at 9, two at 13, three at 17. */
     public static int usesPerLongRest(final int fighterLevel)

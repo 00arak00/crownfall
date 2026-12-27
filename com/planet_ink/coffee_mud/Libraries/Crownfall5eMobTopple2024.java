@@ -1,7 +1,6 @@
 package com.planet_ink.coffee_mud.Libraries;
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
 import com.planet_ink.coffee_mud.Abilities.Misc.Crownfall5eProneEffect2024;
-import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.Common.interfaces.CMMsg;
 import com.planet_ink.coffee_mud.Items.interfaces.Weapon;
 import com.planet_ink.coffee_mud.Locales.interfaces.Room;
@@ -28,14 +27,12 @@ public final class Crownfall5eMobTopple2024 {
  public static void onHit(MOB source,MOB target,Weapon weapon,int attackModifier){
   Room room=source==null?null:source.location();
   if(!present(source,target,room)||weapon==null||prone(target))return;
-  Crownfall5eCharacterData.Record attacker=Crownfall5eCharacterData.load(source),defender=Crownfall5eCharacterData.load(target);
+  Crownfall5eCharacterData.Record attacker=Crownfall5eCharacterData.load(source);
   if(attacker.characterClass==null)return;
   int dc=Crownfall5eTopple2024.dc(attackModifier,Crownfall5eCombat.proficiencyBonus(attacker.level));
-  int con=target.charStats().getStat(CharStats.STAT_CONSTITUTION);
-  boolean prof=defender.characterClass!=null&&Crownfall5eCombat.classSavingThrowProficient(defender.characterClass.name(),Crownfall5eCombat.SavingThrow.CONSTITUTION);
-  int bonus=Crownfall5eCombat.savingThrowBonus(con,defender.level,prof);
-  int roll=Crownfall5eCombat.rollD20(false,Crownfall5eRecklessAttack.staggeredSave(target));
-  if(!Crownfall5eTopple2024.failsSave(roll,bonus,dc)){target.tell("You resist Topple (Constitution save "+(roll+bonus)+" vs DC "+dc+").");return;}
+  Crownfall5eActiveFeatures.onRageAttackRoll(source,target);
+  int total=Crownfall5eSpellcasting.rollSpellSave(target,Crownfall5eCombat.SavingThrow.CONSTITUTION,dc);
+  if(total>=dc){target.tell("You resist Topple (Constitution save "+total+" vs DC "+dc+").");return;}
   CMMsg msg=CMClass.getMsg(source,target,weapon,CMMsg.MSG_OK_VISUAL,"<S-NAME> knock(s) <T-NAMESELF> prone with weapon mastery!");
   if(!room.okMessage(source,msg))return;
   synchronized(target){

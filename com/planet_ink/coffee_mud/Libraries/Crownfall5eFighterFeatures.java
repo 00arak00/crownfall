@@ -1,17 +1,48 @@
 package com.planet_ink.coffee_mud.Libraries;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.BooleanSupplier;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 
-/** Live Fighter feature adapters. Action Surge currently grants one immediate weapon attack. */
+/** Live Fighter Attack-action and combat feature adapters. */
 public final class Crownfall5eFighterFeatures
 {
     private Crownfall5eFighterFeatures() {}
+    private static final Map<MOB,Map<MOB,BooleanSupplier>> STUDIED=new WeakHashMap<>();
+
+    static void missed(final MOB attacker, final MOB target)
+    {
+        final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(attacker);
+        if(record.characterClass!=Crownfall5eCombat.CoreClass.FIGHTER || record.level<13) return;
+        final BooleanSupplier boundary=Crownfall5eInitiative.masteryBoundary(attacker,true);
+        final long expires=Crownfall5eActiveFeatures.round()+2;
+        synchronized(STUDIED)
+        {
+            final Map<MOB,BooleanSupplier> targets=STUDIED.computeIfAbsent(attacker,key->new WeakHashMap<>());
+            targets.values().removeIf(expiry->!expiry.getAsBoolean());
+            targets.put(target,boundary!=null?boundary:()->Crownfall5eActiveFeatures.round()<expires);
+        }
+    }
+
+    static boolean studied(final MOB attacker, final MOB target)
+    {
+        final BooleanSupplier expiry;
+        synchronized(STUDIED)
+        {
+            final Map<MOB,BooleanSupplier> targets=STUDIED.get(attacker);
+            if(targets==null) return false;
+            expiry=targets.remove(target);
+            if(targets.isEmpty()) STUDIED.remove(attacker);
+        }
+        if(expiry==null || !expiry.getAsBoolean()) return false;
+        attacker.tell("Studied Attacks grants advantage on this roll.");
+        return true;
+    }
 
     /**
-     * Number of attacks in a Fighter's Attack action under the 2014 5e
-     * progression. This is a rules calculation only; CoffeeMud's current
-     * combat action scheduler does not yet expose a safe per-action hook.
+     * Number of attacks in a Fighter's Attack action.
      */
     public static int attacksPerAction(final int fighterLevel)
     {
@@ -19,9 +50,7 @@ public final class Crownfall5eFighterFeatures
     }
 
     /**
-     * 2014 5e Extra Attack progression for the five core classes that receive
-     * it. This is a rules lookup only; CoffeeMud still lacks a safe shared
-     * Attack-action boundary, so it is not a live repeat-attack scheduler.
+     * Extra Attack progression used by the native Attack-action adapter.
      */
     public static int attacksPerAction(final String classID, final int classLevel)
     {

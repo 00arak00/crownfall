@@ -97,6 +97,7 @@ public final class Crownfall5eInitiative
         final int joinsRound;
         Budget budget=new Budget();
         long started, ended;
+        long lastTurn;
         boolean active=true;
         boolean autoOpportunity=true;
         BooleanSupplier opportunityBlock;
@@ -125,14 +126,27 @@ public final class Crownfall5eInitiative
     {
         if(actor==opponent || opponent==null || !actor.mayPhysicallyAttack(opponent))
             return "Choose an opponent you can fight in this room.";
-        final boolean starting=!enrolled(actor) && !enrolled(opponent);
-        final String result=enter(actor,opponent,Crownfall5eCombat.rollD20(false,Crownfall5eConditions.incapacitated(actor)),
-            Crownfall5eCombat.rollD20(false,Crownfall5eConditions.incapacitated(opponent)));
-        if(enrolled(actor)) Crownfall5eRest.combat(actor);
-        if(enrolled(opponent)) Crownfall5eRest.combat(opponent);
+        if(enrolled(actor)) return status(actor);
+        final boolean starting=!enrolled(opponent);
+        final String result=enter(actor,opponent,initiativeRoll(actor),starting?initiativeRoll(opponent):0);
+        if(enrolled(actor))
+        {
+            Crownfall5eRest.combat(actor);
+            Crownfall5eBarbarian2024.onInitiative(actor);
+            if(starting && enrolled(opponent))
+            {
+                Crownfall5eRest.combat(opponent);
+                Crownfall5eBarbarian2024.onInitiative(opponent);
+            }
+        }
         if(starting && !opponent.isMonster() && enrolled(actor) && enrolled(opponent))
             opponent.tell("Crownfall initiative began. "+status(opponent));
         return result;
+    }
+
+    private static int initiativeRoll(final MOB actor)
+    {
+        return Crownfall5eCombat.rollD20(Crownfall5eBarbarian2024.initiativeAdvantage(actor),Crownfall5eConditions.incapacitated(actor));
     }
 
     static synchronized String enter(final MOB actor, final MOB opponent, final int actorRoll, final int opponentRoll)
@@ -175,6 +189,7 @@ public final class Crownfall5eInitiative
         owner.budget=new Budget();
         owner.started++;
         encounter.turn=++nextTurn;
+        owner.lastTurn=encounter.turn;
         encounter.npcActing=false;
     }
 
@@ -221,6 +236,12 @@ public final class Crownfall5eInitiative
         final Encounter encounter=MEMBERS.get(mob);
         if(encounter==null) return 0;
         return encounter.owner.mob==mob ? encounter.turn : -1;
+    }
+
+    static synchronized long lastOwnedTurn(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        return encounter==null?0:entry(encounter,mob).lastTurn;
     }
 
     static synchronized BooleanSupplier masteryBoundary(final MOB mob, final boolean throughNextTurn)

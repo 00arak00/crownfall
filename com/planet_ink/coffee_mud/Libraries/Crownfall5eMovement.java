@@ -18,6 +18,7 @@ public final class Crownfall5eMovement
 {
     private static final int STEP=Crownfall5eMovementMastery2024.FEET_PER_STEP;
     private static final ThreadLocal<CMMsg> OPPORTUNITY=new ThreadLocal<CMMsg>();
+    private static final ThreadLocal<MOB> POUNCING=new ThreadLocal<MOB>();
 
     private Crownfall5eMovement() {}
 
@@ -77,7 +78,7 @@ public final class Crownfall5eMovement
         final Allowance move=Crownfall5eInitiative.movement(mob);
         if(move!=null && mob.riding()==null && (!(mob instanceof Rideable) || ((Rideable)mob).numRiders()==0)
         && CMLib.flags().isAliveAwakeMobile(mob,true)
-        && move.remaining(Crownfall5eSlowEffect2024.speed(mob))>=stepCost(mob)) return true;
+        && (POUNCING.get()==mob || move.remaining(Crownfall5eSlowEffect2024.speed(mob))>=stepCost(mob))) return true;
         mob.tell("You cannot move or have insufficient movement remaining.");
         return false;
     }
@@ -113,7 +114,7 @@ public final class Crownfall5eMovement
         if(mob.amDead() || mob.amDestroyed() || mob.location()!=room || Crownfall5eInitiative.movement(mob)!=move
         || !CMLib.flags().isAliveAwakeMobile(mob,true)) return false;
         if(!leavesRoom && (victim!=mob.getVictim() || range!=mob.rangeToTarget())) return false;
-        if(move.spend(Crownfall5eSlowEffect2024.speed(mob),stepCost(mob))) return true;
+        if(POUNCING.get()==mob || move.spend(Crownfall5eSlowEffect2024.speed(mob),stepCost(mob))) return true;
         mob.tell("You have insufficient movement remaining.");
         return false;
     }
@@ -136,6 +137,23 @@ public final class Crownfall5eMovement
         }
         return moved==0 ? "You did not change combat range."
             : "You move "+(moved*STEP)+" feet. "+status(mob);
+    }
+
+    public static String pounce(final MOB mob, final boolean retreat, final int requested)
+    {
+        if(Crownfall5eBarbarian2024.level(mob)<7 || !Crownfall5eInitiative.enrolled(mob))
+            return "Instinctive Pounce requires Barbarian level 7 in initiative.";
+        final int steps=Math.min(requested,Crownfall5eSlowEffect2024.speed(mob)/(2*stepCost(mob)));
+        if(steps<=0) return "You do not have enough Speed to pounce.";
+        if(Crownfall5eActiveFeatures.isRaging(mob)) return "Instinctive Pounce is part of entering Rage.";
+        POUNCING.set(mob);
+        try
+        {
+            if(!canChangeRange(mob,retreat)) return "Choose a reachable combat range to pounce.";
+            final String result=Crownfall5eActiveFeatures.activateRage(mob);
+            return Crownfall5eActiveFeatures.isRaging(mob)?result+" Instinctive Pounce. "+changeRange(mob,retreat,steps):result;
+        }
+        finally { POUNCING.remove(); }
     }
 
     public static boolean melee(final Item weapon)

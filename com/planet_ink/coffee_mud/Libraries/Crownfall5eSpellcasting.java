@@ -84,7 +84,7 @@ public final class Crownfall5eSpellcasting
         return Crownfall5eCombat.rollD20(advantage,disadvantage);
     }
 
-    public static int rollSpellSave(final MOB target, final SavingThrow save)
+    public static int rollSpellSave(final MOB target, final SavingThrow save, final int dc)
     {
         if(Crownfall5eConditions.downed(target) && (save==SavingThrow.STRENGTH || save==SavingThrow.DEXTERITY))
             return Integer.MIN_VALUE;
@@ -93,10 +93,14 @@ public final class Crownfall5eSpellcasting
         final boolean proficient=Crownfall5eCombat.classSavingThrowProficient(className,save)
             || (className!=null && Crownfall5eRogueFeatures.hasSlipperyMind(className,record.level,save))
             || (className!=null && Crownfall5eMonkFeatures.hasDiamondSoul(className,record.level));
-        final boolean advantage=save==SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(target);
-        return Crownfall5eCombat.rollD20(advantage,Crownfall5eRecklessAttack.staggeredSave(target))
-            +Crownfall5eCombat.savingThrowBonus(target.charStats().getStat(save.abilityCode),record.level,proficient)
+        final boolean advantage=(save==SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(target))
+            || Crownfall5eBarbarian2024.advantageOnSave(target,save);
+        final boolean disadvantage=Crownfall5eRecklessAttack.staggeredSave(target);
+        final int modifier=Crownfall5eCombat.savingThrowBonus(target.charStats().getStat(save.abilityCode),record.level,proficient)
             +Crownfall5eAuraOfProtection.bonusFor(target);
+        final int rolled=Crownfall5eCombat.rollD20(advantage,disadvantage)+modifier;
+        final int result=save==SavingThrow.STRENGTH?Crownfall5eBarbarian2024.strengthTotal(target,rolled):rolled;
+        return Crownfall5eIndomitable.automatic(target,result,dc,modifier,advantage,disadvantage);
     }
 
     public static int burningHandsDamage(final int slotLevel, final DiceLibrary dice)

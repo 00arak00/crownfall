@@ -3,12 +3,12 @@ package com.planet_ink.coffee_mud.Libraries;
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 
-/** Barbarian level-20 Primal Champion capstone (2014 5e). */
+/** Barbarian level-20 Primal Champion capstone. */
 public final class Crownfall5ePrimalChampion
 {
     private static final String APPLIED="CROWNfall5E_PRIMAL_CHAMPION_APPLIED";
     private static final int SCORE_BONUS=4;
-    private static final int SCORE_CAP=24;
+    private static final int SCORE_CAP=25;
 
     private Crownfall5ePrimalChampion() {}
 
@@ -17,7 +17,7 @@ public final class Crownfall5ePrimalChampion
         return (classID!=null) && classID.equalsIgnoreCase("BARBARIAN") && (level>=20);
     }
 
-    /** Amount of the +4 increase that fits below the cap of 24. */
+    /** Amount of the +4 increase that fits below the cap. */
     public static int increase(final int currentScore)
     {
         if(currentScore>=SCORE_CAP) return 0;
@@ -29,7 +29,7 @@ public final class Crownfall5ePrimalChampion
         return currentScore+increase(currentScore);
     }
 
-    /** Primal Champion raises only Strength/Constitution ASI caps to 24. */
+    /** Primal Champion raises only Strength and Constitution caps. */
     public static int abilityScoreCap(final String classID, final int level, final int abilityCode)
     {
         if(eligible(classID,level)
@@ -78,7 +78,7 @@ public final class Crownfall5ePrimalChampion
 
         mob.addTattoo(APPLIED);
         return "Primal Champion applied: Strength "+oldStr+" -> "+newStr+", Constitution "+oldCon+" -> "+newCon
-            +" (maximum 24). Constitution-based maximum HP adjusted by "+hpAdjustment+". This capstone is permanent.";
+            +" (maximum "+SCORE_CAP+"). Constitution-based maximum HP adjusted by "+hpAdjustment+". This capstone is permanent.";
     }
 
     public static boolean isApplied(final MOB mob)
@@ -93,6 +93,6 @@ public final class Crownfall5ePrimalChampion
         if(!eligible(r.characterClass==null?null:r.characterClass.name(),r.level))
             return "Primal Champion unlocks at Barbarian level 20.";
         if(!isApplied(mob)) return "Primal Champion is available and will be applied automatically by your next 5E command.";
-        return "Primal Champion is applied. Strength and Constitution increases are permanent; both scores have a cap of 24.";
+        return "Primal Champion is applied. Strength and Constitution each have a cap of "+SCORE_CAP+".";
     }
 }

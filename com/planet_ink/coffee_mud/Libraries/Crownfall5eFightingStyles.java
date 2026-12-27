@@ -8,17 +8,18 @@ import com.planet_ink.coffee_mud.Items.interfaces.Wearable;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import java.util.Enumeration;
 
-/** Persistent 2014-style Fighter/Paladin/Ranger fighting-style choices and combat adapters. */
+/** Persistent choices for the supported Fighting Style feats. */
 public final class Crownfall5eFightingStyles
 {
     private static final String PREFIX="CROWNfall5E_STYLE:";
+    private static final String AT_LEVEL="CROWNFALL5E_STYLE_CHANGE_LEVEL:";
     private Crownfall5eFightingStyles() {}
 
     public static String normalize(final String style)
     {
         if(style==null) return "";
-        final String s=style.trim().toUpperCase();
-        if(s.equals("ARCHERY")||s.equals("DEFENSE")||s.equals("DUELING")) return s;
+        final String s=style.trim().toUpperCase(java.util.Locale.ROOT).replace(' ','_');
+        if(s.equals("ARCHERY")||s.equals("DEFENSE")||s.equals("DUELING")||s.equals("GREAT_WEAPON_FIGHTING")) return s;
         return "";
     }
 
@@ -39,7 +40,7 @@ public final class Crownfall5eFightingStyles
     {
         if(mob==null||slot<1) return "";
         final String prefix=PREFIX+slot+":";
-        final Tattoo t=mob.findTattooStartsWith(prefix);
+        final Tattoo t=Crownfall5eCharacterData.findByName(mob,prefix);
         return (t==null)?"":t.getTattooName().substring(prefix.length());
     }
 
@@ -59,9 +60,54 @@ public final class Crownfall5eFightingStyles
     public static boolean choose(final MOB mob, final String className, final int level,
                                  final String subclass, final int slot, final String style)
     {
-        if(!canChoose(mob,className,level,subclass,slot,style)) return false;
-        mob.addTattoo(PREFIX+slot+":"+normalize(style));
-        return true;
+        synchronized(mob)
+        {
+            if(!canChoose(mob,className,level,subclass,slot,style)) return false;
+            mob.addTattoo(PREFIX+slot+":"+normalize(style));
+            if("FIGHTER".equalsIgnoreCase(className)) markLevel(mob,level);
+            return true;
+        }
+    }
+
+    private static void markLevel(final MOB mob, final int level)
+    {
+        final Tattoo marker=Crownfall5eCharacterData.findByName(mob,AT_LEVEL);
+        if(marker!=null) mob.delTattoo(marker.getTattooName());
+        mob.addTattoo(AT_LEVEL+level);
+    }
+
+    public static boolean replaceFighterStyle(final MOB mob, final int level, final String style)
+    {
+        synchronized(mob)
+        {
+            if(level<2 || mob.isInCombat() || Crownfall5eInitiative.enrolled(mob)) return false;
+            final String selected=normalize(style);
+            final Tattoo old=Crownfall5eCharacterData.findByName(mob,PREFIX+"1:");
+            if(old==null || selected.isEmpty() || selected.equals(selected(mob,1)) || selected.equals(selected(mob,2))) return false;
+            final Tattoo marker=Crownfall5eCharacterData.findByName(mob,AT_LEVEL);
+            if(marker!=null && com.planet_ink.coffee_mud.core.CMath.s_int(marker.getTattooName().substring(AT_LEVEL.length()))>=level)
+                return false;
+            if(!mob.delTattoo(old.getTattooName())) return false;
+            mob.addTattoo(PREFIX+"1:"+selected);
+            markLevel(mob,level);
+            return true;
+        }
+    }
+
+    static int greatWeaponDie(final int roll) { return Math.max(3,roll); }
+
+    static boolean greatWeaponFighting(final MOB mob, final Weapon weapon)
+    {
+        if(!has(mob,"GREAT_WEAPON_FIGHTING") || !weapon.amWearingAt(Wearable.WORN_WIELD)
+        || !weapon.amWearingAt(Wearable.WORN_HELD)) return false;
+        final String id=weapon.ID().toUpperCase(java.util.Locale.ROOT);
+        switch(id)
+        {
+        case "GREATSWORD": case "TWOHANDEDSWORD": case "CLAYMORE": case "GREATAXE": case "GLAIVE": case "HALBERD":
+        case "PIKE": case "MAUL": case "LONGSWORD": case "BATTLEAXE": case "WARHAMMER": case "QUARTERSTAFF":
+        case "SPEAR": case "TRIDENT": return true;
+        default: return false;
+        }
     }
 
     public static boolean has(final MOB mob, final String style)
@@ -114,7 +160,7 @@ public final class Crownfall5eFightingStyles
             ||id.equals("quarterstaff")||id.equals("staff")||id.equals("sickle")||id.equals("smallhammer");
         final Item held=mob.fetchHeldItem();
         final boolean otherWeapon=(held instanceof Weapon)&&(held!=weapon);
-        return duelingDamageBonus(true,melee,oneHanded,otherWeapon);
+        return duelingDamageBonus(true,melee,oneHanded && !weapon.amWearingAt(Wearable.WORN_HELD),otherWeapon);
     }
 
     public static String summary(final MOB mob, final String className, final int level, final String subclass)
@@ -124,7 +170,7 @@ public final class Crownfall5eFightingStyles
         final StringBuilder b=new StringBuilder("Fighting styles:");
         for(int i=1;i<=slots;i++)
             b.append("\n  ").append(i).append(": ").append(selected(mob,i).length()==0?"(unselected)":selected(mob,i));
-        b.append("\nAvailable: ARCHERY, DEFENSE, DUELING.");
+        b.append("\nAvailable: ARCHERY, DEFENSE, DUELING, GREAT_WEAPON_FIGHTING.");
         return b.toString();
     }
 }

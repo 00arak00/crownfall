@@ -19,6 +19,7 @@ public class Crownfall5eIndomitableTest
         check(!Crownfall5eIndomitable.shouldReroll(false,false),"failed save does not reroll without request");
         check(Crownfall5eIndomitable.rerollSucceeds(15,3,18),"reroll total meets DC");
         check(!Crownfall5eIndomitable.rerollSucceeds(14,3,18),"reroll total below DC");
+        check(Crownfall5eIndomitable.rerollTotal(6,3,13)==22,"2024 reroll adds the Fighter level");
         System.out.println("Crownfall5eIndomitableTest: "+tests+" assertions passed.");
     }
 }
