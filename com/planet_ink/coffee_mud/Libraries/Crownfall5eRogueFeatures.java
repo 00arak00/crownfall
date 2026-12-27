@@ -7,7 +7,7 @@ import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.core.CMClass;
 import com.planet_ink.coffee_mud.core.CMLib;
 
-/** Rogue features for the 2014 5e adapter. Tick-based reaction timing is an explicit CoffeeMud approximation. */
+/** Rogue features for the 2024 5e adapter. Tick-based reaction timing is an explicit CoffeeMud approximation. */
 public final class Crownfall5eRogueFeatures
 {
     private static final String UNCANNY_USED="CROWNfall5E_UNCANNY_DODGE_USED:";
@@ -21,17 +21,17 @@ public final class Crownfall5eRogueFeatures
         return (r.characterClass==Crownfall5eCombat.CoreClass.ROGUE)&&(r.level>=minimumLevel);
     }
 
-    /** Slippery Mind grants Wisdom saving-throw proficiency at Rogue 15. */
+    /** Slippery Mind grants Wisdom and Charisma saving-throw proficiency at Rogue 15. */
     public static boolean hasSlipperyMind(final String classID, final int level,
                                           final Crownfall5eCombat.SavingThrow save)
     {
         return (classID!=null) && classID.equalsIgnoreCase("ROGUE") && (level>=15)
-            && (save==Crownfall5eCombat.SavingThrow.WISDOM);
+            && (save==Crownfall5eCombat.SavingThrow.WISDOM || save==Crownfall5eCombat.SavingThrow.CHARISMA);
     }
 
     public static boolean hasReliableTalent(final String classID, final int level)
     {
-        return isRogueAtLeastLevel(classID,level,11);
+        return isRogueAtLeastLevel(classID,level,7);
     }
 
     /** Elusive: attacks cannot gain advantage against a non-incapacitated Rogue 18+. */
@@ -60,7 +60,7 @@ public final class Crownfall5eRogueFeatures
     {
         if(!isRogueAtLeast(defender,18)) return false;
         if((defender.amDead()) || defender.amDestroyed()) return false;
-        return CMLib.flags().isAliveAwakeMobile(defender,true);
+        return !Crownfall5eConditions.incapacitated(defender) && CMLib.flags().isAliveAwakeMobile(defender,true);
     }
 
     /** Reliable Talent applies only to a check in which the Rogue is proficient. */
@@ -68,7 +68,7 @@ public final class Crownfall5eRogueFeatures
                                         final String classID, final int level)
     {
         if((natural<1)||(natural>20)) throw new IllegalArgumentException("d20 must be 1..20");
-        return (proficient && isRogueAtLeastLevel(classID,level,11)) ? Math.max(10,natural) : natural;
+        return (proficient && hasReliableTalent(classID,level)) ? Math.max(10,natural) : natural;
     }
 
     /** Apply Reliable Talent to each die before advantage/disadvantage selects one. */
@@ -106,7 +106,7 @@ public final class Crownfall5eRogueFeatures
     public static int applyUncannyDodge(final MOB defender, final MOB attacker, final int damage)
     {
         if((defender==null)||(attacker==null)||(damage<=0)||(defender==attacker)) return damage;
-        if(!isRogueAtLeast(defender,5)) return damage;
+        if(!isRogueAtLeast(defender,5) || Crownfall5eConditions.incapacitated(defender)) return damage;
         if(!CMLib.flags().canBeSeenBy(attacker,defender)) return damage;
         if(Crownfall5eInitiative.enrolled(defender))
         {
@@ -118,18 +118,43 @@ public final class Crownfall5eRogueFeatures
                 return halveDamage(damage);
             }
         }
+        synchronized(defender)
+        {
         final String tick=String.valueOf(defender.lastTickedDateTime());
-        final Tattoo used=defender.findTattooStartsWith(UNCANNY_USED);
+        final Tattoo used=Crownfall5eCharacterData.findByName(defender,UNCANNY_USED);
         if((used!=null)&&(used.getTattooName().substring(UNCANNY_USED.length()).equals(tick)))
             return damage;
-        Tattoo old=defender.findTattooStartsWith(UNCANNY_USED);
+        Tattoo old=Crownfall5eCharacterData.findByName(defender,UNCANNY_USED);
         while(old!=null)
         {
             defender.delTattoo(old.getTattooName());
-            old=defender.findTattooStartsWith(UNCANNY_USED);
+            old=Crownfall5eCharacterData.findByName(defender,UNCANNY_USED);
         }
         defender.addTattoo(UNCANNY_USED+tick);
         return halveDamage(damage);
+        }
+    }
+
+    public static String cunningHide(final MOB mob)
+    {
+        if(!isRogueAtLeast(mob,2)) return "Cunning Action requires Rogue level 2.";
+        final com.planet_ink.coffee_mud.Abilities.interfaces.Ability hide=
+            mob.fetchAbility("Thief_Hide")!=null?mob.fetchAbility("Thief_Hide"):CMClass.getAbility("Thief_Hide");
+        if(!(hide instanceof com.planet_ink.coffee_mud.Abilities.Thief.Thief_Hide))
+            return "CoffeeMud Hide is unavailable.";
+        if(mob.location()==null || mob.fetchEffect("Thief_Hide")!=null) return "You cannot hide here or are already hiding.";
+        if(mob.isInCombat() && (!Crownfall5eInitiative.enrolled(mob) || !CMLib.flags().isInDark(mob.location())))
+            return "In combat, Cunning Action Hide requires Crownfall initiative and a dark room.";
+        try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(mob,Crownfall5eInitiative.Cost.BONUS,true))
+        {
+            if(use==null) return null;
+            final long window=Crownfall5eActiveFeatures.round();
+            final Crownfall5eActionTiming2024.State timing=Crownfall5eActiveFeatures.timing(mob);
+            if(!use.managed() && !timing.spendBonus(window)) return "You already used your bonus action this window.";
+            use.spend();
+            ((com.planet_ink.coffee_mud.Abilities.Thief.Thief_Hide)hide).invokeCunning(mob);
+            return null;
+        }
     }
 
     /**

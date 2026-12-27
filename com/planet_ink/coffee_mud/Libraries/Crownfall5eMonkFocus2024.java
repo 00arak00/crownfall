@@ -9,9 +9,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import com.planet_ink.coffee_mud.Commands.interfaces.Command;
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
-import com.planet_ink.coffee_mud.Items.interfaces.Armor;
 import com.planet_ink.coffee_mud.Items.interfaces.Item;
-import com.planet_ink.coffee_mud.Items.interfaces.Shield;
 import com.planet_ink.coffee_mud.Items.interfaces.Weapon;
 import com.planet_ink.coffee_mud.Items.interfaces.Wearable;
 import com.planet_ink.coffee_mud.Locales.interfaces.Room;
@@ -47,6 +45,7 @@ public final class Crownfall5eMonkFocus2024 {
     }
     static boolean monkWeapon(Weapon weapon) {
         if(weapon==null || weapon.weaponClassification()==Weapon.CLASS_RANGED) return false;
+        if(weapon.weaponClassification()==Weapon.CLASS_NATURAL) return true;
         switch(weapon.ID().toLowerCase(Locale.ROOT)) {
         case "dagger": case "dirk": case "stiletto": case "smalldagger": case "shortsword":
         case "scimitar": case "spear": case "javelin": case "handaxe": case "mace":
@@ -56,10 +55,9 @@ public final class Crownfall5eMonkFocus2024 {
         }
     }
     static boolean martialArts(MOB mob) {
+        if(!Crownfall5eMonk2024.unarmored(mob)) return false;
         for(Enumeration<Item> e=mob.items();e.hasMoreElements();) {
             Item item=e.nextElement();
-            if(item instanceof Shield && !item.amWearingAt(Wearable.IN_INVENTORY)) return false;
-            if(item instanceof Armor && item.amWearingAt(Wearable.WORN_TORSO)) return false;
             if(item instanceof Weapon && (item.amWearingAt(Wearable.WORN_WIELD)||item.amWearingAt(Wearable.WORN_HELD))) {
                 if(!monkWeapon((Weapon)item)) return false;
             }

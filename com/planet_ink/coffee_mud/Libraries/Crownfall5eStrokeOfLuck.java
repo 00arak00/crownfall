@@ -7,6 +7,7 @@ import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 public final class Crownfall5eStrokeOfLuck
 {
     private static final String SPENT="CROWNfall5E_STROKE_SPENT";
+    private static final String SAVE_READY="CROWNFALL5E_STROKE_SAVE_READY";
     private static final String ATTACK_READY="CROWNfall5E_STROKE_ATTACK_READY";
 
     private Crownfall5eStrokeOfLuck() {}
@@ -67,6 +68,7 @@ public final class Crownfall5eStrokeOfLuck
     private static void markSpent(final MOB mob)
     {
         removeTattoo(mob,ATTACK_READY);
+        removeTattoo(mob,SAVE_READY);
         if(!isSpent(mob)) mob.addTattoo(SPENT);
     }
 
@@ -76,15 +78,38 @@ public final class Crownfall5eStrokeOfLuck
         if(!isEligible(mob)) return "Stroke of Luck requires Rogue level 20.";
         if(isSpent(mob)) return "You have already used Stroke of Luck; it returns after a short or long rest.";
         if(isAttackArmed(mob)) return "Stroke of Luck is already armed for your next missed attack.";
+        removeTattoo(mob,SAVE_READY);
         mob.addTattoo(ATTACK_READY);
-        return "Stroke of Luck is armed. Your next missed attack will become a hit; the use is spent only if it triggers. Use 5E STROKE OFF to disarm.";
+        return "Stroke of Luck is armed. Your next missed attack becomes a natural 20; the use is spent only if it triggers. Use 5E STROKE OFF to disarm.";
     }
 
     public static String cancelAttack(final MOB mob)
     {
-        if(!isAttackArmed(mob)) return "Stroke of Luck is not armed for an attack.";
         removeTattoo(mob,ATTACK_READY);
-        return "Stroke of Luck attack conversion disarmed; no use was spent.";
+        removeTattoo(mob,SAVE_READY);
+        return "Stroke of Luck disarmed.";
+    }
+
+    public static String armSave(final MOB mob)
+    {
+        if(!isEligible(mob)) return "Stroke of Luck requires Rogue level 20.";
+        if(isSpent(mob)) return "Stroke of Luck returns after a short or long rest.";
+        removeTattoo(mob,ATTACK_READY);
+        if(!hasTattoo(mob,SAVE_READY)) mob.addTattoo(SAVE_READY);
+        return "Stroke of Luck is armed for your next failed saving throw.";
+    }
+
+    static int save(final MOB mob, final int result, final int dc, final int modifier)
+    {
+        synchronized(mob)
+        {
+            if(result<dc && hasTattoo(mob,SAVE_READY) && consumeFailedCheck(mob,true,true))
+            {
+                mob.tell("Stroke of Luck changes the saving throw roll to 20.");
+                return 20+modifier;
+            }
+        }
+        return result;
     }
 
     /** Called only after the ordinary attack roll has determined a miss. */
@@ -108,11 +133,12 @@ public final class Crownfall5eStrokeOfLuck
     {
         removeTattoo(mob,SPENT);
         removeTattoo(mob,ATTACK_READY);
+        removeTattoo(mob,SAVE_READY);
     }
 
     public static String status(final MOB mob)
     {
         if(!isEligible(mob)) return "Stroke of Luck unlocks at Rogue level 20.";
-        return "Stroke of Luck: "+(isSpent(mob)?"used (recovers on a short or long rest)":(isAttackArmed(mob)?"ready for next missed attack":"available"))+". Use 5E STROKE ATTACK to arm attack conversion, or add STROKE to a 5E CHECK to convert a failed ability check.";
+        return "Stroke of Luck: "+(isSpent(mob)?"used (recovers on a short or long rest)":(isAttackArmed(mob)?"ready for next missed attack":hasTattoo(mob,SAVE_READY)?"ready for next failed save":"available"))+". Use 5E STROKE ATTACK or SAVE, or add STROKE to 5E CHECK.";
     }
 }

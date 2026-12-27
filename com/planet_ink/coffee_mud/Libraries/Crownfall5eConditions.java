@@ -104,7 +104,7 @@ public final class Crownfall5eConditions
 
     public static boolean incapacitated(final MOB mob)
     {
-        return mob.amDead() || mob.amDestroyed() || downed(mob)
+        return mob.amDead() || mob.amDestroyed() || downed(mob) || Crownfall5eMartialConditions.incapacitated(mob)
             || (mob.phyStats().disposition()&PhyStats.IS_SLEEPING)!=0
             || (mob.phyStats().sensesMask()&PhyStats.CAN_NOT_MOVE)!=0;
     }

@@ -33,7 +33,12 @@ public final class Crownfall5eMobTopple2024 {
   Crownfall5eActiveFeatures.onRageAttackRoll(source,target);
   int total=Crownfall5eSpellcasting.rollSpellSave(target,Crownfall5eCombat.SavingThrow.CONSTITUTION,dc);
   if(total>=dc){target.tell("You resist Topple (Constitution save "+total+" vs DC "+dc+").");return;}
-  CMMsg msg=CMClass.getMsg(source,target,weapon,CMMsg.MSG_OK_VISUAL,"<S-NAME> knock(s) <T-NAMESELF> prone with weapon mastery!");
+  fall(source,target,weapon,"<S-NAME> knock(s) <T-NAMESELF> prone with weapon mastery!");
+ }
+ static void fall(MOB source,MOB target,Weapon weapon,String message){
+  Room room=source==null?null:source.location();
+  if(!present(source,target,room)||prone(target))return;
+  CMMsg msg=CMClass.getMsg(source,target,weapon,CMMsg.MSG_OK_VISUAL,message);
   if(!room.okMessage(source,msg))return;
   synchronized(target){
    if(!present(source,target,room)||prone(target))return;

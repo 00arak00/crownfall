@@ -2458,11 +2458,12 @@ public class StdMOB implements MOB
 				tell("You cannot cast spells while raging.");
 				return false;
 			}
-			if(Crownfall5eConditions.downed(this)
+			if((Crownfall5eConditions.downed(this)
+            || com.planet_ink.coffee_mud.Libraries.Crownfall5eMartialConditions.incapacitated(this))
 			&& (((msg.sourceMajor()&(CMMsg.MASK_HANDS|CMMsg.MASK_MOVE|CMMsg.MASK_MOUTH))!=0)
 				|| msg.sourceMinor()==CMMsg.TYP_WEAPONATTACK || msg.sourceMinor()==CMMsg.TYP_CAST_SPELL))
 			{
-				tell("You are unconscious at 0 HP.");
+				tell(Crownfall5eConditions.downed(this)?"You are unconscious at 0 HP.":"You are incapacitated.");
 				return false;
 			}
 			if((msg.sourceMinor()==CMMsg.TYP_ADVANCE || msg.sourceMinor()==CMMsg.TYP_RETREAT)

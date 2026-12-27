@@ -16,7 +16,7 @@ public final class Crownfall5eMobMovementMastery2024 {
   return r!=null&&source!=null&&target!=null&&source!=target&&!source.amDead()&&!target.amDead()
    &&!source.amDestroyed()&&!target.amDestroyed()&&source.location()==r&&target.location()==r&&source.mayIFight(target);
  }
- private static boolean sizeEligible(MOB target){
+ static boolean sizeEligible(MOB target){
   Tattoo t=Crownfall5eCharacterData.findByName(target,SIZE);
   String size=t==null?null:t.getTattooName().substring(SIZE.length());
   return Crownfall5eMovementMastery2024.eligibleTarget(size,target.charStats().getMyRace().ID(),target.isMonster());

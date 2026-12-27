@@ -18,6 +18,8 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eFeatureData;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eFeatureData.Entry;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eActiveFeatures;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkFeatures;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonk2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eRogue2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkFocus2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkDefense;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eRogueFeatures;
@@ -158,7 +160,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E RITUAL <ability ID|STATUS|CANCEL>  Cast a ritual without a spell slot\n"
                 + "  5E SPELL STATS        Show your 5e spell save DC and spell attack bonus\n"
                 + "  5E SAVE <STR|DEX|CON|INT|WIS|CHA> <DC> [ADV|DIS] [INDOMITABLE|SURVIVOR] [DAMAGE <amount>] Roll a save; resolve rerolls/Evasion\n"
-                + "  5E CHECK <STR|DEX|CON|INT|WIS|CHA> <DC> [PROF] [EXPERTISE] [ADV|DIS] [STROKE|TACTICAL] Roll a 5e ability check; Reliable Talent at Rogue 11\n"
+                + "  5E CHECK <STR|DEX|CON|INT|WIS|CHA> <DC> [PROF] [EXPERTISE] [ADV|DIS] [STROKE|TACTICAL] Roll a 5e ability check; Reliable Talent at Rogue 7\n"
                 + "  5E SPELL LIST         Show currently mapped 5e spells for your class\n"
                 + "  5E SPELL INFO <ability ID>  Show 2024 spell details and Crownfall behavior\n"
                 + "  5E SPELLBOOK           Show your Wizard spellbook\n"
@@ -182,7 +184,8 @@ public class Crownfall5e extends StdCommand
                 + "  5E SMITE <slot level|OFF> Paladin level 2+: ready Divine Smite for next melee hit\n"
                 + "  5E LAYONHANDS <HP>    Heal yourself; or <target> <HP> to heal an adjacent creature\n"
                 + "  5E SNEAKATTACK       Show Rogue Sneak Attack damage and conditions\n"
-                + "  5E CUNNING DASH <direction>  Rogue level 2+: native RUN adapter\n"
+                + "  5E CUNNING DASH | DISENGAGE | HIDE  Rogue bonus action\n"
+                + "  5E CUNNING AIM | STRIKE [options]  Steady Aim or configure Cunning Strike\n"
                 + "  5E UNCANNY           Show Rogue level 5+ Uncanny Dodge status\n"
                 + "  5E STROKE [ATTACK|OFF|STATUS] Rogue level 20: turn a miss into a hit\n"
                 + "  5E PRIMAL             Show Barbarian level-20 Primal Champion status (auto-applied)\n"
@@ -198,7 +201,10 @@ public class Crownfall5e extends StdCommand
                 + "  5E FOCUS PATIENT <dir> | PATIENT DODGE [dir]  Withdraw or spend 1 point for Dodge\n"
                 + "  5E FOCUS STEP <dir> [DISENGAGE]  Dash; spend 1 point to withdraw from combat\n"
                 + "  5E FOCUS UNCANNY [OFF]  Ready Uncanny Metabolism for the next encounter\n"
-                + "  5E DEFLECT [OFF]     Monk level 3+: ready/cancel Deflect Missiles\n"
+                + "  5E DEFLECT [OFF|REDIRECT <target|ATTACKER>]  Ready Deflect Attacks\n"
+                + "  5E FOCUS STUN | FORCE | SURVIVOR ON/OFF  Enable Monk hit and save options\n"
+                + "  5E FOCUS SUPERIOR | BODY  Superior Defense or Body and Mind\n"
+                + "  5E FOCUS ACROBATIC <direction>  Cross a vertical or water-surface exit\n"
                 + "  5E EVASION           Show Rogue/Monk Evasion eligibility\n"
                 + "  5E REST SHORT|LONG    Begin a timed rest\n"
                 + "  5E REST STATUS|RESUME|CANCEL  Manage a rest\n"
@@ -691,11 +697,29 @@ public class Crownfall5e extends StdCommand
             if(r.characterClass!=Crownfall5eCombat.CoreClass.ROGUE)
                 mob.tell("Sneak Attack is available only to Rogues.");
             else
-                mob.tell("Your Sneak Attack is "+Crownfall5eActiveFeatures.sneakAttackDice(r.level)+"d6. It applies automatically once per CoffeeMud combat tick when you hit with a finesse or ranged weapon and an ally is engaging your target at melee range. A critical hit doubles the Sneak Attack dice.");
+                mob.tell("Your Sneak Attack is "+Crownfall5eActiveFeatures.sneakAttackDice(r.level)+"d6. It applies once per turn when you hit with a finesse or ranged weapon and have advantage, or have an adjacent ally engaging the target and no disadvantage. A critical hit doubles the remaining Sneak Attack dice.");
             return false;
         }
         if(sub.equals("CUNNING"))
         {
+            if(commands.size()>=3)
+            {
+                final String option=commands.get(2);
+                String result=null;
+                if(option.equalsIgnoreCase("STRIKE"))
+                    result=Crownfall5eRogue2024.ready(mob,commands.subList(3,commands.size()));
+                else if(option.equalsIgnoreCase("AIM") && commands.size()==3)
+                    result=Crownfall5eRogue2024.steadyAim(mob);
+                else if(option.equalsIgnoreCase("HIDE") && commands.size()==3)
+                    result=Crownfall5eRogueFeatures.cunningHide(mob);
+                else
+                    result="";
+                if(result==null || !result.isEmpty())
+                {
+                    if(result!=null) mob.tell(result);
+                    return false;
+                }
+            }
             if(commands.size()==3 && Crownfall5eInitiative.enrolled(mob)
             && (commands.get(2).equalsIgnoreCase("DASH") || commands.get(2).equalsIgnoreCase("DISENGAGE")))
             {
@@ -710,7 +734,7 @@ public class Crownfall5e extends StdCommand
             }
             if((commands.size()<4)||(!commands.get(2).equalsIgnoreCase("DASH")))
             {
-                mob.tell("Usage: 5E CUNNING DASH <direction>. Cunning Action requires Rogue level 2+. Hide and Disengage adapters are not yet connected.");
+                mob.tell("Use 5E CUNNING DASH, DISENGAGE, HIDE, AIM, or STRIKE. Outside initiative, use DASH <direction>.");
                 return false;
             }
             final StringBuilder direction=new StringBuilder();
@@ -728,10 +752,12 @@ public class Crownfall5e extends StdCommand
                 mob.tell(Crownfall5eStrokeOfLuck.status(mob));
             else if(commands.get(2).equalsIgnoreCase("ATTACK"))
                 mob.tell(Crownfall5eStrokeOfLuck.armAttack(mob));
+            else if(commands.get(2).equalsIgnoreCase("SAVE"))
+                mob.tell(Crownfall5eStrokeOfLuck.armSave(mob));
             else if(commands.get(2).equalsIgnoreCase("OFF"))
                 mob.tell(Crownfall5eStrokeOfLuck.cancelAttack(mob));
             else
-                mob.tell("Usage: 5E STROKE [ATTACK|OFF|STATUS]. For a failed ability check, add STROKE to 5E CHECK.");
+                mob.tell("Usage: 5E STROKE [ATTACK|SAVE|OFF|STATUS]. For a failed ability check, add STROKE to 5E CHECK.");
             return false;
         }
         if(sub.equals("UNCANNY"))
@@ -743,13 +769,13 @@ public class Crownfall5e extends StdCommand
             else if(r.level<5)
                 mob.tell("Uncanny Dodge unlocks at Rogue level 5. Your current level is "+r.level+".");
             else
-                mob.tell("Uncanny Dodge halves a visible attacker's weapon damage using your reaction. In initiative, it refreshes at the start of your next turn.");
+                mob.tell("Uncanny Dodge halves a visible attacker's attack damage using your reaction. In initiative, it refreshes at the start of your next turn.");
             return false;
         }
         if(sub.equals("EMPTYBODY") || sub.equals("STILLNESS"))
         {
-            mob.tell("The 2014 Monk command is retired. Its 2024 replacement is "+
-                (sub.equals("EMPTYBODY")?"Superior Defense":"Self-Restoration")+", not yet available.");
+            mob.tell(sub.equals("EMPTYBODY") ? "Use 5E FOCUS SUPERIOR for Superior Defense."
+                : "Self-Restoration automatically ends one supported condition at the end of a level-10 Monk's turn.");
             return false;
         }
         if(sub.equals("DEFLECT"))
@@ -757,10 +783,13 @@ public class Crownfall5e extends StdCommand
             if((commands.size()>2)&&(commands.get(2).equalsIgnoreCase("OFF")))
             {
                 Crownfall5eMonkDefense.cancelDeflectMissiles(mob);
-                mob.tell("You lower your guard and stop readying Deflect Missiles.");
+                mob.tell("You lower your guard and stop readying Deflect Attacks.");
             }
-            else
+            else if(commands.size()>=4 && commands.get(2).equalsIgnoreCase("REDIRECT"))
+                mob.tell(Crownfall5eMonkDefense.armDeflect(mob,String.join(" ",commands.subList(3,commands.size()))));
+            else if(commands.size()==2)
                 mob.tell(Crownfall5eMonkDefense.armDeflectMissiles(mob));
+            else mob.tell("Use 5E DEFLECT [OFF|REDIRECT <target|ATTACKER>].");
             return false;
         }
         if(sub.equals("EVASION"))
@@ -768,7 +797,7 @@ public class Crownfall5e extends StdCommand
             final Record r=requireCharacter(mob);
             if(r.characterClass==null) return false;
             if(Crownfall5eMonkDefense.hasEvasion(mob))
-                mob.tell("You have Evasion. When an effect allows a Dexterity saving throw for half damage, you take no damage on a success and half damage on a failure. The saving-throw damage pipeline is not yet connected.");
+                mob.tell("You have Evasion. When an effect allows a Dexterity saving throw for half damage, you take no damage on a success and half damage on a failure. Evasion requires that you can act.");
             else if((r.characterClass==Crownfall5eCombat.CoreClass.MONK)||(r.characterClass==Crownfall5eCombat.CoreClass.ROGUE))
                 mob.tell("Evasion unlocks at level 7. Your current level is "+r.level+".");
             else
@@ -777,7 +806,9 @@ public class Crownfall5e extends StdCommand
         }
         if(sub.equals("FOCUS") || sub.equals("KI"))
         {
-            final String result=Crownfall5eMonkFocus2024.command(mob,commands.subList(2,commands.size()),sub.equals("KI"),metaFlags);
+            final java.util.List<String> args=commands.subList(2,commands.size());
+            final String advanced=args.isEmpty()?null:Crownfall5eMonk2024.command(mob,args);
+            final String result=advanced!=null?advanced:Crownfall5eMonkFocus2024.command(mob,args,sub.equals("KI"),metaFlags);
             if(result!=null) mob.tell(result);
             return false;
         }
@@ -1868,7 +1899,7 @@ public class Crownfall5e extends StdCommand
         else if(useIndomitable&&succeeded)
             mob.tell("Indomitable was not used because the first save succeeded; no use was spent.");
         if(aura>0) mob.tell("A nearby allied Paladin's Aura of Protection adds +"+aura+" to this save.");
-        if(slipperyMind) mob.tell("Slippery Mind grants you Wisdom saving-throw proficiency.");
+        if(slipperyMind) mob.tell("Slippery Mind grants you Wisdom and Charisma saving-throw proficiency.");
         else if(proficient) mob.tell("Your "+record.characterClass.name()+" saving-throw proficiency applies.");
         if(damage!=null)
         {

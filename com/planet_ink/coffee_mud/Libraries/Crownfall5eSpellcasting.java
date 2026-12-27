@@ -77,16 +77,18 @@ public final class Crownfall5eSpellcasting
     public static int rollMeleeSpellAttack(final MOB caster, final MOB target)
     {
         final boolean prone=Crownfall5eMobTopple2024.prone(target);
+        final boolean aim=Crownfall5eInitiative.consumeAim(caster);
+        final boolean conditionAdvantage=Crownfall5eMartialConditions.grantsAttackAdvantage(target);
         final boolean advantage=!Crownfall5eRogueFeatures.suppressesAttackAdvantage(target)
-            && (prone || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
-        final boolean disadvantage=Crownfall5eMobTopple2024.prone(caster)
+            && (aim || conditionAdvantage || prone || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
+        final boolean disadvantage=Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
             || (Crownfall5eMonkFocus2024.dodgeActive(target) && CMLib.flags().canBeSeenBy(caster,target));
         return Crownfall5eCombat.rollD20(advantage,disadvantage);
     }
 
     public static int rollSpellSave(final MOB target, final SavingThrow save, final int dc)
     {
-        if(Crownfall5eConditions.downed(target) && (save==SavingThrow.STRENGTH || save==SavingThrow.DEXTERITY))
+        if((Crownfall5eConditions.downed(target) || Crownfall5eMartialConditions.incapacitated(target)) && (save==SavingThrow.STRENGTH || save==SavingThrow.DEXTERITY))
             return Integer.MIN_VALUE;
         final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(target);
         final String className=record.characterClass==null ? null : record.characterClass.name();
@@ -100,7 +102,9 @@ public final class Crownfall5eSpellcasting
             +Crownfall5eAuraOfProtection.bonusFor(target);
         final int rolled=Crownfall5eCombat.rollD20(advantage,disadvantage)+modifier;
         final int result=save==SavingThrow.STRENGTH?Crownfall5eBarbarian2024.strengthTotal(target,rolled):rolled;
-        return Crownfall5eIndomitable.automatic(target,result,dc,modifier,advantage,disadvantage);
+        final int indomitable=Crownfall5eIndomitable.automatic(target,result,dc,modifier,advantage,disadvantage);
+        final int survivor=Crownfall5eMonk2024.rerollSave(target,indomitable,dc,modifier);
+        return Crownfall5eStrokeOfLuck.save(target,survivor,dc,modifier);
     }
 
     public static int burningHandsDamage(final int slotLevel, final DiceLibrary dice)

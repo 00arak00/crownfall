@@ -29,7 +29,31 @@ public final class Crownfall5eInitiative
     {
         private final EnumSet<Cost> used=EnumSet.noneOf(Cost.class);
         private final EnumSet<Cost> pending=EnumSet.noneOf(Cost.class);
-        private boolean dodging;
+        private boolean dodging, steadyAim;
+        private Cost dazedCost;
+        private boolean dazedMovement;
+
+        private static Cost activity(final Cost cost)
+        {
+            return cost==Cost.BONUS ? Cost.BONUS : Cost.ACTION;
+        }
+
+        boolean allowsDazedCost(final Cost cost)
+        {
+            if(cost==Cost.REACTION) return true;
+            if(dazedMovement || (dazedCost!=null && dazedCost!=activity(cost))) return false;
+            return activity(cost)!=Cost.ACTION || !(used.contains(Cost.ACTION) || pending.contains(Cost.ACTION));
+        }
+
+        boolean allowsDazedMovement()
+        {
+            return dazedCost==null && pending.stream().allMatch(cost->cost==Cost.REACTION);
+        }
+
+        boolean hasActed()
+        {
+            return !pending.isEmpty() || !used.isEmpty() || movement.moved();
+        }
         final Crownfall5eMovement.Allowance movement=new Crownfall5eMovement.Allowance();
         final Crownfall5eMasteryTurn2024 mastery=new Crownfall5eMasteryTurn2024();
 
@@ -52,7 +76,11 @@ public final class Crownfall5eInitiative
 
         void finish(final Cost payment, final boolean spent)
         {
-            if(pending.remove(payment) && spent) used.add(payment);
+            if(pending.remove(payment) && spent)
+            {
+                used.add(payment);
+                if(payment!=Cost.REACTION && dazedCost==null) dazedCost=activity(payment);
+            }
         }
     }
 
@@ -238,6 +266,28 @@ public final class Crownfall5eInitiative
         return encounter.owner.mob==mob ? encounter.turn : -1;
     }
 
+    static synchronized long encounterTurn(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        return encounter==null ? 0 : encounter.turn;
+    }
+
+    static synchronized BooleanSupplier throughUpcomingTurn(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        if(encounter==null) return null;
+        final Entry entry=entry(encounter,mob);
+        final long ends=entry.ended+(entry==encounter.owner?2:1);
+        final WeakReference<Entry> subject=new WeakReference<Entry>(entry);
+        return ()->{
+            synchronized(Crownfall5eInitiative.class)
+            {
+                final Entry owner=subject.get();
+                return owner!=null && owner.active && owner.ended<ends;
+            }
+        };
+    }
+
     static synchronized long lastOwnedTurn(final MOB mob)
     {
         final Encounter encounter=MEMBERS.get(mob);
@@ -323,6 +373,11 @@ public final class Crownfall5eInitiative
             actor.tell("You are unconscious at 0 HP.");
             return false;
         }
+        if(Crownfall5eMartialConditions.incapacitated(actor))
+        {
+            actor.tell("You are incapacitated.");
+            return false;
+        }
         if(ownedTurn(actor)>=0) return true;
         actor.tell("Wait for your Crownfall turn.");
         return false;
@@ -336,7 +391,13 @@ public final class Crownfall5eInitiative
             if(report) mob.tell("You are unconscious at 0 HP.");
             return null;
         }
+        if(Crownfall5eMartialConditions.incapacitated(mob))
+        {
+            if(report) mob.tell("You are incapacitated.");
+            return null;
+        }
         if(!enrolled(mob)) return new Use(null,null);
+        final boolean dazed=Crownfall5eMartialConditions.dazedThisTurn(mob);
         final String error;
         if(Crownfall5eConditions.incapacitated(mob) || !CMLib.flags().isAliveAwakeMobile(mob,true))
             error="You cannot act right now.";
@@ -349,6 +410,8 @@ public final class Crownfall5eInitiative
                 final Entry entry=entry(encounter,mob);
                 if(entry.joinsRound>encounter.round || (cost!=Cost.REACTION && entry!=encounter.owner))
                     error="Wait for your Crownfall turn.";
+                else if(dazed && !entry.budget.allowsDazedCost(cost))
+                    error="While Dazed, choose movement, an action, or a bonus action.";
                 else
                 {
                     final Cost payment=entry.budget.reserve(cost);
@@ -392,6 +455,38 @@ public final class Crownfall5eInitiative
     private static String availability(final boolean available)
     {
         return available ? "available" : "spent";
+    }
+
+    static synchronized boolean atTurnStart(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        return encounter!=null && encounter.owner.mob==mob && !encounter.owner.budget.hasActed();
+    }
+
+    static synchronized boolean aim(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        if(encounter==null || encounter.owner.mob!=mob || !encounter.owner.budget.movement.lockSpeed()) return false;
+        encounter.owner.budget.steadyAim=true;
+        return true;
+    }
+
+    static synchronized boolean consumeAim(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        if(encounter==null || encounter.owner.mob!=mob || !encounter.owner.budget.steadyAim) return false;
+        encounter.owner.budget.steadyAim=false;
+        return true;
+    }
+
+    static synchronized boolean movementAllowed(final MOB mob, final boolean record, final boolean dazed)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        if(encounter==null || encounter.owner.mob!=mob) return false;
+        final Budget budget=encounter.owner.budget;
+        if(dazed && !budget.allowsDazedMovement()) return false;
+        if(record) budget.dazedMovement=true;
+        return true;
     }
 
     static synchronized void activateDodge(final MOB mob)
@@ -442,6 +537,11 @@ public final class Crownfall5eInitiative
 
     public static boolean allowAttack(final MOB actor, final MOB target)
     {
+        if(Crownfall5eMartialConditions.incapacitated(actor))
+        {
+            actor.tell("You are incapacitated.");
+            return false;
+        }
         final String error;
         synchronized(Crownfall5eInitiative.class)
         {
@@ -499,6 +599,7 @@ public final class Crownfall5eInitiative
             next=encounter.owner.mob;
             result=describe(encounter);
         }
+        Crownfall5eMartialConditions.endTurn(mob);
         if(next!=mob && !next.isMonster()) next.tell("It is your Crownfall turn.");
         return result;
     }
@@ -525,6 +626,7 @@ public final class Crownfall5eInitiative
     public static void tick(final MOB mob)
     {
         final long owned=ownedTurn(mob);
+        Crownfall5eMartialConditions.tick(mob,owned);
         Crownfall5eConditions.tick(mob,owned);
         if(owned>0 && Crownfall5eConditions.incapacitated(mob))
         {
@@ -572,6 +674,7 @@ public final class Crownfall5eInitiative
                 }
                 else next=null;
             }
+            if(next!=null) Crownfall5eMartialConditions.endTurn(mob);
             if(next!=null && !next.isMonster()) next.tell("It is your Crownfall turn.");
         }
     }

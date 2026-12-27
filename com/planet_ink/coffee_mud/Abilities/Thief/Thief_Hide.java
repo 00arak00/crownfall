@@ -197,6 +197,17 @@ public class Thief_Hide extends ThiefSkill
 	@Override
 	public boolean invoke(final MOB mob, final List<String> commands, final Physical givenTarget, final boolean auto, final int asLevel)
 	{
+        return hide(mob,commands,givenTarget,auto,asLevel,false);
+    }
+
+    public boolean invokeCunning(final MOB mob)
+    {
+        return hide(mob,java.util.Collections.emptyList(),null,false,0,true);
+    }
+
+    private boolean hide(final MOB mob, final List<String> commands, final Physical givenTarget,
+                         final boolean auto, final int asLevel, final boolean cunning)
+    {
 		final Room room=mob.location();
 		if((mob.fetchEffect(this.ID())!=null)||(room==null))
 		{
@@ -204,7 +215,7 @@ public class Thief_Hide extends ThiefSkill
 			return false;
 		}
 
-		if(mob.isInCombat())
+		if(mob.isInCombat() && (!cunning || !CMLib.flags().isInDark(room)))
 		{
 			mob.tell(L("Not while in combat!"));
 			return false;

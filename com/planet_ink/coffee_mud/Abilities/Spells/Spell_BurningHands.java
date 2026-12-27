@@ -13,6 +13,7 @@ import com.planet_ink.coffee_mud.Items.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat.SavingThrow;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkDefense;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
 import com.planet_ink.coffee_mud.MOBS.interfaces.*;
@@ -137,7 +138,7 @@ public class Spell_BurningHands extends Spell
 			room.send(mob,cast);
 			if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()) continue;
 			final int save=Crownfall5eSpellcasting.rollSpellSave(target,SavingThrow.DEXTERITY,saveDC);
-			final boolean evasion=Crownfall5eMonkDefense.hasEvasion(target) && save!=Integer.MIN_VALUE
+			final boolean evasion=Crownfall5eMonkDefense.hasEvasion(target) && !Crownfall5eConditions.incapacitated(target) && save!=Integer.MIN_VALUE
 				&& CMLib.flags().isAliveAwakeMobile(target,true);
 			final int resolved=Crownfall5eSpellcasting.dexterityHalfDamage(damage,save>=saveDC,evasion);
 			if(save==Integer.MIN_VALUE)

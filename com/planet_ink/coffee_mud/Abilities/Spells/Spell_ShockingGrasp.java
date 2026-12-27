@@ -109,7 +109,7 @@ public class Spell_ShockingGrasp extends Spell
 			final CombatLibrary combat=CMLib.combat();
 			final String effect=L("The shocking grasp <DAMAGES> <T-NAME>!");
 			if(combat instanceof MUDFight)
-				((MUDFight)combat).postDamage(mob,target,this,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_ELECTRIC,Weapon.TYPE_STRIKING,effect,critical);
+				((MUDFight)combat).postSpellAttackDamage(mob,target,this,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_ELECTRIC,Weapon.TYPE_STRIKING,effect,critical);
 			else combat.postDamage(mob,target,this,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_ELECTRIC,Weapon.TYPE_STRIKING,effect);
 		}
 		return true;

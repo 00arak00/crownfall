@@ -30,9 +30,12 @@ public final class Crownfall5eInitiativeTest
             (proxy,method,args)->{
                 switch(method.getName())
                 {
+                case "hashCode": return System.identityHashCode(proxy);
+                case "equals": return proxy==args[0];
                 case "Name": return name;
                 case "location": return room;
                 case "charStats": return stats;
+                case "tattoos": return java.util.Collections.enumeration(java.util.Collections.emptyList());
                 case "isMonster":
                 case "amDead":
                 case "amDestroyed": return false;

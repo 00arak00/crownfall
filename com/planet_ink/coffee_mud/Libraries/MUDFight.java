@@ -1000,6 +1000,25 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	public void postDamage(final MOB attacker, final MOB target, final Environmental weapon,
 						   int damage, final int messageCode, final int damageType, String allDisplayMessage, final boolean critical)
 	{
+        postDamage(attacker,target,weapon,damage,messageCode,damageType,allDisplayMessage,critical,false,false);
+    }
+
+    public void postSpellAttackDamage(final MOB attacker, final MOB target, final Ability spell, final int damage,
+                                      final int messageCode, final int damageType, final String display, final boolean critical)
+    {
+        postDamage(attacker,target,spell,damage,messageCode,damageType,display,critical,true,false);
+    }
+
+    void postRedirectDamage(final MOB monk, final MOB target, final int damage, final int damageType, final boolean force)
+    {
+        postDamage(monk,target,null,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_JUSTICE,damageType,
+            "<S-NAME> redirect(s) the attack and <DAMAGE> <T-NAMESELF>!",false,false,force);
+    }
+
+    private void postDamage(final MOB attacker, final MOB target, final Environmental weapon,
+                            int damage, final int messageCode, final int damageType, String allDisplayMessage,
+                            final boolean critical, final boolean attackRoll, final boolean force)
+    {
 		if((attacker==null)||(target==null)||(target.location()==null))
 			return;
 		if(allDisplayMessage!=null)
@@ -1026,7 +1045,11 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		else
 			damageTypeMsg = CMMsg.TYP_DAMAGE;
 
-		damage=Crownfall5eActiveFeatures.resistRageDamage(target,damageType,damage);
+        if(attacker==target && weapon instanceof Ability && weapon.ID().equals("Falling"))
+            damage=Crownfall5eMonkDefense.slowFall(target,damage);
+        if(attackRoll)
+            damage=reduceAttackDamage(attacker,target,damageType,force,false,damage);
+		damage=resistDamage(target,damageType,force,damage);
 		final CMMsg msg=CMClass.getMsg(attacker,target,weapon,srcMsgCode,srcMsgStr,
 															  damageTypeMsg,allDisplayMessage,
 															  messageCode,allDisplayMessage);
@@ -1058,7 +1081,12 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	{
 		final CMMsg previous=CRITICAL_DAMAGE.get();
 		if(critical) CRITICAL_DAMAGE.set(msg);
-		try { room.send(sender,msg); }
+		try
+        {
+            room.send(sender,msg);
+            if(msg.targetMinor()==CMMsg.TYP_DAMAGE && msg.value()>0 && msg.target() instanceof MOB)
+                Crownfall5eMartialConditions.damaged((MOB)msg.target());
+        }
 		finally
 		{
 			if(previous==null) CRITICAL_DAMAGE.remove();
@@ -1322,12 +1350,12 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	@Override
 	public CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, final int damageInt)
 	{
-		return postWeaponDamage(source,target,item,damageInt,false,false);
+		return postWeaponDamage(source,target,item,damageInt,false,false,false);
 	}
 
 	/** Graze delivers weapon-type damage without counting as a hit. */
 	private CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, int damageInt,
-								   final boolean graze, final boolean critical)
+								   final boolean graze, final boolean critical, final boolean force)
 	{
 		if(graze && (source==null || target==null || source==target || source.amDead() || target.amDead()
 		|| source.amDestroyed() || target.amDestroyed() || source.location()==null
@@ -1340,20 +1368,14 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			weapon=(Weapon)item;
 			damageType=weapon.weaponDamageType();
 		}
-		// 5e defensive reactions: Rogue Uncanny Dodge and Monk Deflect Missiles.
-		if(!graze&&(weapon!=null)&&(target!=null)&&(source!=null))
-		{
-			damageInt=Crownfall5eRogueFeatures.applyUncannyDodge(target,source,damageInt);
-			damageInt=Crownfall5eMonkDefense.applyDeflectMissiles(target,source,weapon,damageInt);
-		}
-		// calculate Base Damage (with Strength bonus); Barbarian resistance applies as a separate reduction.
-		if((weapon!=null)&&(target!=null))
-		{
-			damageInt=Crownfall5eActiveFeatures.resistRageDamage(target,damageType,damageInt);
-		}
+        if(force) damageType=Weapon.TYPE_BURSTING;
+        if(!graze && weapon!=null && target!=null && source!=null)
+            damageInt=reduceAttackDamage(source,target,damageType,force,Crownfall5eMonkDefense.isRangedWeaponAttack(weapon),damageInt);
+        if(weapon!=null && target!=null) damageInt=resistDamage(target,damageType,force,damageInt);
 		final int grazeLimit=damageInt; // Preserve any resistance reduction before room processing.
 		if(graze && damageInt<=0) return null;
-		final String oldHitString="^F^<FIGHT^>"+(graze?
+		final String oldHitString="^F^<FIGHT^>"+(force?
+                            "<S-NAME> <DAMAGE> <T-NAMESELF> with an empowered strike of Force.":graze?
 							"<S-NAME> <DAMAGE> <T-NAMESELF> with a grazing attack.":((weapon!=null)?
 							weapon.hitString(damageInt):
 							standardHitString(Weapon.TYPE_NATURAL,Weapon.CLASS_BLUNT,damageInt,item.name())))+"^</FIGHT^>^?";
@@ -1418,6 +1440,19 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         return postWeaponAttackResult(sourceM,targetM,item,bonusDmg,success,null,0);
     }
 
+    private static int reduceAttackDamage(final MOB source, final MOB target, final int type, final boolean force,
+                                          final boolean ranged, final int damage)
+    {
+        return Crownfall5eMonkDefense.apply(target,source,type,force,ranged,
+            Crownfall5eRogueFeatures.applyUncannyDodge(target,source,damage));
+    }
+
+    private static int resistDamage(final MOB target, final int type, final boolean force, final int damage)
+    {
+        final int rage=force ? damage : Crownfall5eActiveFeatures.resistRageDamage(target,type,damage);
+        return Math.min(rage,Crownfall5eMonk2024.resist(target,force,damage));
+    }
+
     private CMMsg postWeaponAttackResult(final MOB sourceM, final MOB targetM, final Item item, final int bonusDmg, final boolean success, final Crownfall5eCombat.AttackResult attack, final int attackModifier)
     {
         final boolean rolledAttack=attack!=null;
@@ -1426,12 +1461,18 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			return null;
 		if(!sourceM.mayIFight(targetM))
 			return null;
-		Weapon weapon=null;
+        final Weapon weapon=item instanceof Weapon ? (Weapon)item : null;
+        final boolean unarmed=monkStrike || (weapon!=null && weapon.weaponClassification()==Weapon.CLASS_NATURAL);
+        final boolean force=success && Crownfall5eMonk2024.forceStrike(sourceM,unarmed);
+        try(final Crownfall5eRogue2024.Hit sneak=success && !monkStrike
+            ? Crownfall5eRogue2024.sneakAttack(sourceM,targetM,weapon,
+                rolledAttack && attack.advantage,rolledAttack && attack.disadvantage)
+            : null)
+        {
 		int damageInt = 0;
 		boolean criticalHit=false;
 		if(item instanceof Weapon)
 		{
-			weapon=(Weapon)item;
 			damageInt=monkStrike?0:adjustedDamage(sourceM,weapon,targetM,0,true,false);
 			if(success)
 			{
@@ -1446,7 +1487,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			if(success && (weapon!=null) && !monkStrike)
 			{
 				damageInt += Crownfall5eActiveFeatures.rageDamageBonus(sourceM,weapon);
-				damageInt += Crownfall5eActiveFeatures.sneakAttackDamageBonus(sourceM,targetM,weapon,criticalHit);
+				if(sneak!=null) damageInt+=sneak.damage(criticalHit);
 				damageInt += Crownfall5eDivineSmite.consumeOnHit(sourceM,targetM,weapon.weaponClassification()!=Weapon.CLASS_RANGED,criticalHit);
 				damageInt += Crownfall5eImprovedDivineSmite.damage(sourceM,weapon.weaponClassification()!=Weapon.CLASS_RANGED,criticalHit);
 				if(rolledAttack) damageInt+=attack.brutalDamage();
@@ -1463,7 +1504,12 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				sourceM.playerStats().bumpLevelCombatStat(PlayerCombatStat.HITS_DONE, sourceM.basePhyStats().level(), 1);
 			if(targetM.playerStats()!=null)
 				targetM.playerStats().bumpLevelCombatStat(PlayerCombatStat.HITS_TAKEN, targetM.basePhyStats().level(), 1);
-            final CMMsg delivered=postWeaponDamage(sourceM,targetM,item,damageInt,false,criticalHit);
+            final CMMsg delivered=postWeaponDamage(sourceM,targetM,item,damageInt,false,criticalHit,force);
+            if(delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE)
+            {
+                if(sneak!=null && delivered.value()>0) sneak.delivered(sourceM,targetM,weapon);
+                if(rolledAttack) Crownfall5eMonk2024.stunningStrike(sourceM,targetM,weapon,unarmed);
+            }
             if(rolledAttack && !monkStrike && delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE && weapon!=null)
             {
                 Crownfall5eMobMastery2024.onDeliveredHit(sourceM,targetM,weapon,
@@ -1494,11 +1540,12 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				R.send(sourceM,msg);
 				// Only real, delivered misses can Graze. No hit-only riders, bonus damage or hit counters.
 				if(grazeDamage>0 && sourceM.location()==R && targetM.location()==R)
-					postWeaponDamage(sourceM,targetM,item,grazeDamage,true,false);
+					postWeaponDamage(sourceM,targetM,item,grazeDamage,true,false,false);
 				return msg;
 			}
 		}
 		return null;
+        }
 	}
 
 	@Override

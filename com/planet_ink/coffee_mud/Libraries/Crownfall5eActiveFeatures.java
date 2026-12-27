@@ -202,59 +202,6 @@ public final class Crownfall5eActiveFeatures
         return isRogue && qualifyingWeapon && allyEngagingTarget && (!alreadyUsedThisTurn);
     }
 
-    /**
-     * Apply 2014 Sneak Attack damage when the Rogue uses a finesse or ranged weapon
-     * and a conscious ally is engaged with the same target at melee range.
-     * CoffeeMud does not expose a 5-foot grid; rangeToTarget()==0 is the conservative
-     * melee-adjacency proxy. The once-per-turn guard is keyed to the attacker's
-     * current MOB tick, the closest native combat-turn boundary available here.
-     */
-    public static int sneakAttackDamageBonus(final MOB attacker, final MOB target,
-                                              final Weapon weapon, final boolean critical)
-    {
-        if((attacker==null)||(target==null)||(weapon==null)||(attacker.location()==null)
-        ||(attacker.location()!=target.location())) return 0;
-        final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(attacker);
-        if((record.characterClass!=Crownfall5eCombat.CoreClass.ROGUE)||(record.level<1)) return 0;
-        final Crownfall5eCombat.WeaponProfile profile=Crownfall5eCombat.weaponProfileForID(weapon.ID());
-        final boolean qualifyingWeapon=(weapon.weaponClassification()==Weapon.CLASS_RANGED)
-            ||(weapon.weaponClassification()==Weapon.CLASS_THROWN)
-            ||((profile!=null)&&profile.finesse);
-        if(!qualifyingWeapon) return 0;
-
-        boolean allyEngagingTarget=false;
-        final Set<MOB> group=attacker.getGroupMembers(new HashSet<MOB>());
-        final Room room=attacker.location();
-        for(int i=0;i<room.numInhabitants();i++)
-        {
-            final MOB ally=room.fetchInhabitant(i);
-            if((ally!=null)&&(ally!=attacker)&&(ally!=target)&&group.contains(ally)
-            &&ally.isInCombat()&&(ally.getVictim()==target)&&(ally.rangeToTarget()==0)
-            &&(!ally.amDead())&&(!ally.amDestroyed()))
-            {
-                allyEngagingTarget=true;
-                break;
-            }
-        }
-
-        final String tick=String.valueOf(attacker.lastTickedDateTime());
-        final String prefix="CROWNfall5E_SNEAK_USED:";
-        final Tattoo used=attacker.findTattooStartsWith(prefix);
-        final boolean alreadyUsed=(used!=null)&&(used.getTattooName().substring(prefix.length()).equals(tick));
-        if(!sneakAttackEligible(true,qualifyingWeapon,allyEngagingTarget,alreadyUsed)) return 0;
-
-        Tattoo old=attacker.findTattooStartsWith(prefix);
-        while(old!=null)
-        {
-            attacker.delTattoo(old.getTattooName());
-            old=attacker.findTattooStartsWith(prefix);
-        }
-        attacker.addTattoo(prefix+tick);
-        final int dice=sneakAttackDice(record.level)*(critical?2:1);
-        return com.planet_ink.coffee_mud.core.CMLib.dice().roll(dice,6,0);
-    }
-
-
     private static final String BARDIC_INSPIRATION="CROWNfall5E_BARDIC_INSP:";
 
     /**
