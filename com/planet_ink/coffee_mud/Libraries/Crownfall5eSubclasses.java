@@ -67,7 +67,12 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
-        return "WIZARD".equals(normalize(className)) && "EVOKER".equals(normalize(subclass))?"EVOCATION":canonical(subclass);
+        if("WIZARD".equals(normalize(className)))
+        {
+            if("EVOKER".equals(normalize(subclass))) return "EVOCATION";
+            if("ABJURER".equals(normalize(subclass))) return "ABJURATION";
+        }
+        return canonical(subclass);
     }
 
     public static boolean supports(final String className, final String subclass)
@@ -111,6 +116,9 @@ public final class Crownfall5eSubclasses
             return c+" subclass choice is available at level "+choiceLevel(c)+". Options: "+join(choices)+". "+milestones(c,level)+". Selection records the archetype; most subclass abilities are not yet mechanically implemented.";
         if(!supports(c,subclass)) return "The recorded subclass does not belong to "+c+".";
         final String chosen=canonicalChoice(c,subclass);
+        if(c.equals("WIZARD") && chosen.equals("ABJURATION"))
+            return "Wizard / Abjurer (level "+level+"). Level 3: Abjuration Savant and Arcane Ward. Level 6: Projected Ward. "
+                +"Level 10: Spell Breaker. Level 14: Spell Resistance. Use 5E ABJURER for current feature status.";
         if(c.equals("WIZARD") && chosen.equals("EVOCATION"))
             return "Wizard / Evoker (level "+level+"). Level 3: Evocation Savant and Potent Cantrip. Level 6: Sculpt Spells. "
                 +"Level 10: Empowered Evocation. Level 14: Overchannel. Use 5E EVOKER for current feature status.";

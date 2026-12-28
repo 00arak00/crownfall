@@ -59,6 +59,8 @@ import com.planet_ink.coffee_mud.Abilities.Prayers.Prayer_CureLight;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_BurningHands;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_ShockingGrasp;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eEvoker2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eAbjurer2024;
+import com.planet_ink.coffee_mud.Abilities.Spells.Spell_DispelMagic;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_Fireball;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_Frost;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_MagicMissile;
@@ -160,6 +162,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E CLASS <class>      Choose your core 5e class (once)\n"
                 + "  5E SUBCLASS [name|LIST] Choose or show a subclass for your class\n"
                 + "  5E EVOKER [SAVANT <spell ID>] Show Evoker features or claim a Savant spell\n"
+                + "  5E ABJURER [SAVANT <spell ID>|RECHARGE <slot>|PROJECT <ally>|COUNTER <caster>]  Abjurer features\n"
                 + "  5E STYLE [style]      Choose/show Fighting Style (Archery, Defense, Dueling)\n"
                 + "  5E XP                 Show your 5e XP and level\n"
                 + "  5E AWARD <amount>     Award 5e XP to yourself (SysOp only)\n"
@@ -1035,6 +1038,11 @@ public class Crownfall5e extends StdCommand
                 mob.tell("That Fighting Style choice is unavailable. Use 5E STYLE to see the supported feats.");
             return false;
         }
+        if(sub.equals("ABJURER"))
+        {
+            useAbjurer(mob,commands);
+            return false;
+        }
         if(sub.equals("EVOKER"))
         {
             if(commands.size()==2) mob.tell(Crownfall5eEvoker2024.status(mob));
@@ -1431,6 +1439,22 @@ public class Crownfall5e extends StdCommand
         catch(final IllegalArgumentException | IllegalStateException invalid) { mob.tell(invalid.getMessage()); }
     }
 
+    private void useAbjurer(final MOB mob, final List<String> args)
+    {
+        if(args.size()==2) { mob.tell(Crownfall5eAbjurer2024.status(mob)); return; }
+        final String option=args.get(2).toUpperCase(java.util.Locale.ROOT);
+        final String result;
+        if(args.size()==4 && option.equals("SAVANT")) result=Crownfall5eAbjurer2024.savant(mob,args.get(3));
+        else if(args.size()==4 && option.equals("RECHARGE")) result=Crownfall5eAbjurer2024.recharge(mob,featureSlot(args.get(3)));
+        else if(args.size()>3 && (option.equals("PROJECT") || option.equals("COUNTER")))
+        {
+            final String name=String.join(" ",args.subList(3,args.size()));
+            result=Crownfall5eAbjurer2024.declare(mob,classTarget(mob,name),option.equals("COUNTER"),name.equalsIgnoreCase("OFF"));
+        }
+        else result="Use 5E ABJURER [SAVANT <spell ID>|RECHARGE <slot>|PROJECT <creature|OFF>|COUNTER <caster|OFF>].";
+        if(result!=null) mob.tell(result);
+    }
+
     private void useWarlock(final MOB mob, final String sub, final List<String> args)
     {
         final Record record=requireCharacter(mob);
@@ -1770,6 +1794,8 @@ public class Crownfall5e extends StdCommand
         }
         if(slotLevel<0 || commands.get(2).equalsIgnoreCase("FREE"))
         { mob.tell("Spell-slot level must be 0 for a cantrip or 1 to 9 for a leveled spell."); return; }
+        if(spell.id.equals(Crownfall5eAbjurer2024.COUNTER))
+        { mob.tell("Set the Counterspell reaction with 5E ABJURER COUNTER <caster>."); return; }
         if(spell.castingTime.equals("Reaction") && Crownfall5eInitiative.enrolled(mob))
         { mob.tell(spell.name+" needs a reaction trigger. Its trigger is not connected in Crownfall initiative."); return; }
         final boolean tome=r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK && Crownfall5eInvocations.tomeGrants(mob,spell.id);
@@ -1781,11 +1807,12 @@ public class Crownfall5e extends StdCommand
         final boolean wizard=r.characterClass==Crownfall5eCombat.CoreClass.WIZARD;
         if(wizard && spell.level==0 && !Crownfall5eWizardSpellbook.knowsCantrip(mob,spell.id))
         { mob.tell("Choose this Wizard cantrip before casting it. Use 5E LEARN or your long-rest cantrip swap."); return; }
-        if(wizard && spell.level>0 && !Crownfall5eWizardSpellbook.knows(mob,spell.id))
+        final boolean breakerPrepared=wizard && Crownfall5eAbjurer2024.alwaysPrepared(mob,spell.id);
+        if(wizard && spell.level>0 && !breakerPrepared && !Crownfall5eWizardSpellbook.knows(mob,spell.id))
         { mob.tell(spell.name+" must be in your Wizard spellbook."); return; }
         if(spell.level>0 && Crownfall5ePreparedSpells.isPreparedCaster(className)
             && !Crownfall5ePreparedSpells.isPrepared(mob,spell.id)
-            && !Crownfall5eWizardCapstones.alwaysPrepared(mob,className,r.level,spell.id))
+            && !breakerPrepared && !Crownfall5eWizardCapstones.alwaysPrepared(mob,className,r.level,spell.id))
         { mob.tell(spell.name+" is not prepared. Use 5E PREPARE "+spell.id+" first."); return; }
         if(slotLevel<spell.level || slotLevel>9)
         { mob.tell(spell.name+" requires a level "+spell.level+" slot or higher. Use 0 only for cantrips."); return; }
@@ -1802,10 +1829,13 @@ public class Crownfall5e extends StdCommand
             evoker=Crownfall5eEvoker2024.cast(mob,spell,slotLevel,spellArgs);
         }
         catch(final IllegalArgumentException invalid) { mob.tell(invalid.getMessage()); return; }
+        final boolean dispelBonus=breakerPrepared && (spellArgs.isEmpty() || !spellArgs.get(0).equalsIgnoreCase("ACTION"));
+        if(breakerPrepared && !dispelBonus) spellArgs.remove(0);
         final boolean wizardFreeCast=!evoker.overchannel() && Crownfall5eWizardCapstones.isFreeCast(mob,spell.id,spell.level,
             r.characterClass.name(),r.level) && slotLevel==spell.level;
         final boolean freeSignature=wizardFreeCast && spell.level==3;
         final boolean usesSlot=spell.level>0 && !wizardFreeCast;
+        final Crownfall5eAbjurer2024.Cast abjurer=Crownfall5eAbjurer2024.cast(mob,spell,slotLevel,usesSlot);
         final boolean pact=r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK;
         if(usesSlot && pact)
         {
@@ -1833,21 +1863,23 @@ public class Crownfall5e extends StdCommand
         { mob.tell("You must know the mapped CoffeeMud ability "+requested+" before casting it."); return; }
         final Ability castingAbility=selected;
         final boolean cureWounds=spell.id.equals("Prayer_CureLight");
-        final java.util.function.BooleanSupplier invoke=()->evoker.invoke(()->metamagic.invoke(
-            ()->invokeMapped(mob,r,spell,castingAbility,spellArgs,slotLevel,false)));
+        final java.util.function.BooleanSupplier invoke=()->abjurer.invoke(castingAbility,()->evoker.invoke(()->metamagic.invoke(
+            ()->invokeMapped(mob,r,spell,castingAbility,spellArgs,slotLevel,false))));
         final CastResult result;
-        final Cost cost=metamagic.quickened() || spell.castingTime.equals("Bonus action") ? Cost.BONUS : Cost.MAGIC;
+        final Cost cost=dispelBonus || metamagic.quickened() || spell.castingTime.equals("Bonus action") ? Cost.BONUS : Cost.MAGIC;
         try(final Use use=Crownfall5eInitiative.reserve(mob,cost,true))
         {
-            if(!metamagic.actionAvailable(use) || (warlockSpell && !Crownfall5eWarlockSpells.bonusAvailable(mob,use))) return;
+            if(!metamagic.actionAvailable(use) || (warlockSpell && !Crownfall5eWarlockSpells.bonusAvailable(mob,use))
+                || (dispelBonus && !Crownfall5eAbjurer2024.bonusAvailable(mob,use))) return;
             final java.util.function.BooleanSupplier authorized=()->Crownfall5eInitiative.invokeSpell(mob,invoke);
             result=usesSlot
                 ? Crownfall5eSpellSlots.castWithSlot(mob,r.characterClass.name(),r.level,slotLevel,authorized)
                 : ((freeSignature?Crownfall5eWizardCapstones.castSignature(mob,spell.id,authorized):authorized.getAsBoolean())
                     ? CastResult.CAST : CastResult.INVOKE_FAILED);
-            if(result==CastResult.CAST || result==CastResult.SPEND_FAILED)
+            if(result==CastResult.CAST || result==CastResult.SPEND_FAILED || abjurer.retainedSlot())
             {
-                if(warlockSpell) Crownfall5eWarlockSpells.spendBonus(mob,use);
+                if(dispelBonus) Crownfall5eAbjurer2024.spendBonus(mob,use);
+                else if(warlockSpell) Crownfall5eWarlockSpells.spendBonus(mob,use);
                 else metamagic.spendAction(use);
             }
         }
@@ -1866,7 +1898,13 @@ public class Crownfall5e extends StdCommand
             return;
         }
         if(result==CastResult.INVOKE_FAILED)
-        { mob.tell("The ability did not successfully invoke; no 5e spell slot was spent."); return; }
+        {
+            if(abjurer.interrupted()) mob.tell("Counterspell interrupts your casting. No 5e spell slot was spent.");
+            else if(abjurer.retainedSlot()) mob.tell("Spell Breaker preserves your Dispel Magic slot.");
+            else mob.tell("The ability did not successfully invoke; no 5e spell slot was spent.");
+            return;
+        }
+        if(usesSlot && result==CastResult.CAST) Crownfall5eAbjurer2024.onSlotCast(mob,spell,slotLevel);
         Crownfall5eWarlock2024.interrupt(mob);
         if(spell.level>0) Crownfall5eRest.cast(mob,castingAbility);
         if(usesSlot)
@@ -1908,6 +1946,8 @@ public class Crownfall5e extends StdCommand
                 return ((Prayer_CureLight)ability).invokeCrownfall(mob,args,slot,score,intervention);
             final int dc=Crownfall5eSpellcasting.spellSaveDC(cls,record.level,score)+Crownfall5eSorcerer2024.saveBonus(mob);
             final int attack=Crownfall5eSpellcasting.spellAttackBonus(cls,record.level,score);
+            if(ability instanceof Spell_DispelMagic && Crownfall5eAbjurer2024.level(mob)>0)
+                return ((Spell_DispelMagic)ability).invokeCrownfall(mob,args,slot,record.level,score);
             if(ability instanceof Spell_BurningHands)
                 return ((Spell_BurningHands)ability).invokeCrownfall(mob,args,slot,dc);
             if(ability instanceof Spell_Fireball)

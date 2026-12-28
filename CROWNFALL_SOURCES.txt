@@ -180,6 +180,9 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eWarlock2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eWizard2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eWizardTranscription.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eEvoker2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eAbjurer2024.java
+com/planet_ink/coffee_mud/Locales/StdRoom.java
+com/planet_ink/coffee_mud/Abilities/Spells/Spell_DispelMagic.java
 com/planet_ink/coffee_mud/Abilities/Spells/Crownfall5eCombatSpell.java
 com/planet_ink/coffee_mud/Abilities/Spells/Spell_Fireball.java
 com/planet_ink/coffee_mud/Abilities/Spells/Spell_Frost.java

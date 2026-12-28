@@ -156,7 +156,7 @@ public class Spell_BurningHands extends Spell
                 mob.tell("Careful Spell protects "+target.name()+" from Burning Hands.");
                 continue;
             }
-			final int save=Crownfall5eSpellcasting.rollSpellSaveWithModifiers(target,SavingThrow.DEXTERITY,saveDC,false,
+			final int save=Crownfall5eSpellcasting.rollSaveAgainstSpell(target,SavingThrow.DEXTERITY,saveDC,false,
                 Crownfall5eMetamagic.heightened(target));
 			final boolean evasion=Crownfall5eMonkDefense.hasEvasion(target) && !Crownfall5eConditions.incapacitated(target) && save!=Integer.MIN_VALUE
 				&& CMLib.flags().isAliveAwakeMobile(target,true);

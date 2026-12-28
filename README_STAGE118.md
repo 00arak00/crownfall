@@ -1,0 +1,15 @@
+# Stage 118 — 2024 Abjurer
+
+Choose `5E SUBCLASS ABJURER` at Wizard level 3. Existing Abjuration subclass selections use the same features. Use `5E ABJURER` to see current ward HP, Savant options, and unlocked features.
+
+- **Abjuration Savant, level 3.** `5E ABJURER SAVANT <spell ID>` records two eligible level-1 or level-2 Abjuration spells in your book. Newly unlocked slot tiers from 3 onward each grant one more choice up to the tier's limit. These choices are separate from research and scroll transcription.
+- **Arcane Ward, level 3.** Successfully casting an Abjuration spell with a slot forms a ward with HP equal to twice your Wizard level plus your Intelligence modifier. The ward absorbs incoming damage after resistances and before temporary HP. Any overflow reaches you. Later slotted Abjuration casts restore twice the slot level in ward HP, including after the ward reaches zero. `5E ABJURER RECHARGE <slot>` spends a slot and a Bonus Action for the same recovery. A long rest ends the ward.
+- **Projected Ward, level 6.** `5E ABJURER PROJECT <creature>` readies a reaction to protect a visible creature within 30 feet. Damage is reduced using the recipient's defenses before the ward absorbs it. `PROJECT OFF` clears the preference.
+- **Spell Breaker, level 10.** Counterspell and Dispel Magic are always prepared. Dispel Magic uses a Bonus Action by default. Add `ACTION` before its target to use the regular Magic action. Higher-level dispelling checks add Proficiency Bonus. A failed attempt with a slot preserves the slot and uses the action or reaction.
+- **Spell Resistance, level 14.** Grants advantage against the bridge's spell saving throws and halves damage identified by the combat pipeline as coming from a spell. Spell resistance is applied before ward absorption.
+
+Use `5E ABJURER COUNTER <caster>` to ready Counterspell, or `COUNTER OFF` to clear it. A prepared Counterspell is available for Abjurers from Wizard level 5. It uses a reaction and a level-3 slot when the selected visible caster begins a component-based mapped spell within 60 feet. The enemy makes a Constitution save. On failure their casting action is spent, their spell has no effect, and their slot is preserved. Outside Crownfall initiative, these declared reactions share a six-second window. Known combat ranges govern both reaction features within the room.
+
+The bridge supports Dispel Magic against mapped effects on native creatures, items, and rooms. It uses the casting slot level for tracked creature effects and the mapped spell's base level for older or native-only effects. Alarm and Arcane Lock use CoffeeMud's existing effects. Counterspell reacts to mapped casts routed through the command bridge. Raw native casts and special adapters that emit no casting message are outside that trigger.
+
+[2024 Abjurer rules](https://roll20.net/compendium/dnd5e/Subclasses%3AAbjurer?expansion=32231) · [2024 Counterspell](https://www.dndbeyond.com/spells/2619072-counterspell) · [2024 Dispel Magic](https://www.dndbeyond.com/spells/2619103-dispel-magic)

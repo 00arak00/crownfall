@@ -68,8 +68,13 @@ public class Crownfall5eSpellSlotsTest
   CMLib.initialize();
   CMLib.registerLibrary((LanguageLibrary)Proxy.newProxyInstance(LanguageLibrary.class.getClassLoader(),
       new Class<?>[]{LanguageLibrary.class},(self,method,args)->args[0]));
+  final int[] d20Rolls={0};
   CMLib.registerLibrary((DiceLibrary)Proxy.newProxyInstance(DiceLibrary.class.getClassLoader(),
-      new Class<?>[]{DiceLibrary.class},(self,method,args)->(Integer)args[1]==20?10:(Integer)args[0]*4));
+      new Class<?>[]{DiceLibrary.class},(self,method,args)->{
+       if((Integer)args[1]!=20) return (Integer)args[0]*4;
+       d20Rolls[0]++;
+       return 10;
+      }));
   final Crownfall5e command=new Crownfall5e();
   final FakeMob ranger=new FakeMob();
   Crownfall5eCharacterData.save(ranger.mob,Crownfall5eCombat.CoreClass.RANGER,0);
@@ -140,7 +145,43 @@ public class Crownfall5eSpellSlotsTest
   verifySmiteSharesTurn(command);
   verifyPendingCast();
   verifyConcentration(command);
+  verifyAbjurer(d20Rolls);
   verifyRitualCasting(command);
+ }
+
+ private static void verifyAbjurer(final int[] d20Rolls)
+ {
+  final FakeMob abjurer=new FakeMob();
+  Crownfall5eCharacterData.save(abjurer.mob,Crownfall5eCombat.CoreClass.WIZARD,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(abjurer.mob,"WIZARD",3,"Abjurer"),"choose 2024 Abjurer alias");
+  abjurer.intelligence=20;
+  final Crownfall5eSpellCatalog.Spell mageArmor=Crownfall5eSpellCatalog.find("Spell_MageArmor");
+  Crownfall5eAbjurer2024.onSlotCast(abjurer.mob,mageArmor,0);
+  require(Crownfall5eAbjurer2024.wardDamage(abjurer.mob,5,false)==5,"zero-slot spell does not create a ward");
+  Crownfall5eAbjurer2024.onSlotCast(abjurer.mob,mageArmor,1);
+  require(Crownfall5eAbjurer2024.wardDamage(abjurer.mob,5,false)==0
+      && Crownfall5eAbjurer2024.wardDamage(abjurer.mob,8,false)==2,"ward absorbs separately and passes overflow through");
+  Crownfall5eAbjurer2024.onSlotCast(abjurer.mob,mageArmor,2);
+  require(Crownfall5eAbjurer2024.wardDamage(abjurer.mob,5,false)==1,"zero-point ward recharges instead of reforming");
+  Crownfall5eAbjurer2024.onLongRest(abjurer.mob);
+  require(Crownfall5eAbjurer2024.wardDamage(abjurer.mob,1,false)==1,"long rest removes the ward");
+  Crownfall5eCharacterData.save(abjurer.mob,Crownfall5eCombat.CoreClass.WIZARD,Crownfall5eCombat.xpForLevel(14));
+  require(Crownfall5eAbjurer2024.alwaysPrepared(abjurer.mob,"Spell_Counterspell")
+      && Crownfall5eAbjurer2024.alwaysPrepared(abjurer.mob,"Spell_DispelMagic"),"Spell Breaker always prepares both spells");
+  int beforeSave=d20Rolls[0];
+  Crownfall5eSpellcasting.rollSaveAgainstSpell(abjurer.mob,Crownfall5eCombat.SavingThrow.CONSTITUTION,15,false,false);
+  require(d20Rolls[0]-beforeSave==2,"Spell Resistance grants advantage on a spell saving throw");
+  beforeSave=d20Rolls[0];
+  Crownfall5eSpellcasting.rollSpellSave(abjurer.mob,Crownfall5eCombat.SavingThrow.CONSTITUTION,15);
+  require(d20Rolls[0]-beforeSave==1,"Spell Resistance does not affect an ordinary saving throw");
+  require(Crownfall5eAbjurer2024.wardDamage(abjurer.mob,11,true)==5
+      && Crownfall5eAbjurer2024.wardDamage(abjurer.mob,11,false)==11,"Spell Resistance applies only to spell damage");
+  Crownfall5eAbjurer2024.onSlotCast(abjurer.mob,mageArmor,1);
+  require(Crownfall5eAbjurer2024.wardDamage(abjurer.mob,70,true)==2,"resistance applies before the 33-point Ward");
+  final Crownfall5eAbjurer2024.Cast dispelCast=Crownfall5eAbjurer2024.cast(abjurer.mob,
+      Crownfall5eSpellCatalog.find("Spell_DispelMagic"),3,true);
+  require(!dispelCast.invoke(null,()->{Crownfall5eAbjurer2024.markDispelFailure(abjurer.mob);return true;})
+      && dispelCast.retainedSlot(),"Spell Breaker retains a slot after an attempted Dispel");
  }
 
  private static void verifyRitualCasting(Crownfall5e command) throws Exception

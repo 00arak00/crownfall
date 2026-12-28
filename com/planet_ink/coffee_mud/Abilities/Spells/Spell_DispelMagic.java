@@ -11,6 +11,9 @@ import com.planet_ink.coffee_mud.Common.interfaces.*;
 import com.planet_ink.coffee_mud.Exits.interfaces.*;
 import com.planet_ink.coffee_mud.Items.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eAbjurer2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
 import com.planet_ink.coffee_mud.MOBS.interfaces.*;
 import com.planet_ink.coffee_mud.Races.interfaces.*;
@@ -65,6 +68,61 @@ public class Spell_DispelMagic extends Spell
 	public int classificationCode()
 	{
 		return Ability.ACODE_SPELL|Ability.DOMAIN_EVOCATION;
+	}
+
+	@Override
+	public int maxRange()
+	{
+		return Crownfall5eSpellcasting.resolvesCombat(this)?24:super.maxRange();
+	}
+
+	public boolean invokeCrownfall(final MOB mob, final List<String> args, final int slot, final int level, final int intelligence)
+	{
+		return Crownfall5eSpellcasting.withResolvedCombat(this,()->dispelMapped(mob,args,slot,level,intelligence));
+	}
+
+	private boolean dispelMapped(final MOB mob, final List<String> args, final int slot, final int level, final int intelligence)
+	{
+		final Physical target=getAnyTarget(mob,args,null,Wearable.FILTER_ANY);
+		final Room room=mob.location();
+		if(target==null || room==null || CMLib.map().roomLocation(target)!=room
+		|| (target instanceof MOB && target!=mob && !Crownfall5eSpellcasting.inSpellRange(mob,(MOB)target,24)))
+			return false;
+		if(!super.invoke(mob,args,target,false,0)) return false;
+		final CMMsg message=CMClass.getMsg(mob,target,this,CMMsg.MSG_CAST_VERBAL_SPELL,
+			L("<S-NAME> cast(s) Dispel Magic on <T-NAMESELF>."));
+		if(!room.okMessage(mob,message)) return false;
+		room.send(mob,message);
+		if(mob.location()!=room || CMLib.map().roomLocation(target)!=room) return false;
+		final List<Ability> active=Collections.list(target.effects());
+		int ended=0;
+		for(final Ability effect:active)
+		{
+			if(!effect.canBeUninvoked() || target.fetchEffect(effect.ID())!=effect) continue;
+			final int spellLevel=Crownfall5eAbjurer2024.effectLevel(effect);
+			if(spellLevel<0) continue;
+			if(spellLevel>Math.max(3,slot))
+			{
+				final int bonus=Crownfall5eCombat.abilityModifier(intelligence)
+					+(Crownfall5eAbjurer2024.spellBreaker(mob)?Crownfall5eCombat.proficiencyBonus(level):0);
+				final int dc=10+spellLevel;
+				final int result=Crownfall5eCombat.rollD20(false,false)+bonus;
+				mob.tell("Dispel Magic checks "+effect.name()+": "+result+" vs DC "+dc+".");
+				if(result<dc) continue;
+			}
+			effect.unInvoke();
+			if(target.fetchEffect(effect.ID())!=effect)
+			{
+				mob.tell("Dispel Magic ends "+effect.name()+".");
+				ended++;
+			}
+		}
+		if(ended==0)
+		{
+			Crownfall5eAbjurer2024.markDispelFailure(mob);
+			mob.tell("Dispel Magic did not end an ongoing mapped spell.");
+		}
+		return true;
 	}
 
 	protected boolean basicQualifyingAbility(final Ability A)

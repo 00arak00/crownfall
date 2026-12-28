@@ -98,7 +98,7 @@ public abstract class Crownfall5eCombatSpell extends Spell
             for(final MOB target:unprotected)
             {
                 if(!present(caster,target,room)) continue;
-                final int save=Crownfall5eSpellcasting.rollSpellSaveWithModifiers(target,savingThrow,dc,false,
+                final int save=Crownfall5eSpellcasting.rollSaveAgainstSpell(target,savingThrow,dc,false,
                     Crownfall5eMetamagic.heightened(target) || (disadvantage!=null && disadvantage.test(target)));
                 final boolean saved=save>=dc;
                 final boolean evasion=half && savingThrow==SavingThrow.DEXTERITY && save!=Integer.MIN_VALUE

@@ -288,7 +288,7 @@ public final class Crownfall5eCleric2024
         final CMMsg message=CMClass.getMsg(caster,target,null,CMMsg.MSG_OK_VISUAL,"Sacred flame descends on <T-NAMESELF>.");
         if(!caster.location().okMessage(caster,message)) return false;
         caster.location().send(caster,message);
-        if(Crownfall5eSpellcasting.rollSpellSave(target,Crownfall5eCombat.SavingThrow.DEXTERITY,dc)<dc)
+        if(Crownfall5eSpellcasting.rollSaveAgainstSpell(target,Crownfall5eCombat.SavingThrow.DEXTERITY,dc,false,false)<dc)
         {
             final boolean potent=cleric && level>=7 && caster.findTattoo(STRIKES+"POTENT")!=null;
             final int wisdom=potent?Crownfall5eCombat.abilityModifier(score):0;

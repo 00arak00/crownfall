@@ -160,13 +160,25 @@ public final class Crownfall5eSpellSlots
     public static CastResult castWithSlot(final MOB mob, final String className, final int level,
                                           final int slotLevel, final BooleanSupplier invoke)
     {
+        return castWithSlot(mob,className,level,slotLevel,invoke,false);
+    }
+
+    static CastResult castReactionWithSlot(final MOB mob, final String className, final int level,
+                                           final int slotLevel, final BooleanSupplier invoke)
+    {
+        return castWithSlot(mob,className,level,slotLevel,invoke,true);
+    }
+
+    private static CastResult castWithSlot(final MOB mob, final String className, final int level,
+                                           final int slotLevel, final BooleanSupplier invoke, final boolean reaction)
+    {
         final boolean pact="WARLOCK".equalsIgnoreCase(className);
         final Crownfall5eActionTiming2024.State timing;
         final long round;
         final long turn;
         synchronized(mob)
         {
-            turn=Crownfall5eInitiative.ownedTurn(mob);
+            turn=reaction?Crownfall5eInitiative.encounterTurn(mob):Crownfall5eInitiative.ownedTurn(mob);
             if(turn<0) return CastResult.NOT_YOUR_TURN;
             if(pact)
             {

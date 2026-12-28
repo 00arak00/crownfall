@@ -910,7 +910,9 @@ public class StdRoom implements Room
 					return false;
 			}
 		}
-		return true;
+		return msg.sourceMinor()!=CMMsg.TYP_CAST_SPELL || msg.sourceMajor(CMMsg.MASK_ALWAYS)
+			|| msg.targetMinor()==CMMsg.TYP_DAMAGE || !(msg.tool() instanceof Ability) || !isInhabitant(msg.source())
+			|| com.planet_ink.coffee_mud.Libraries.Crownfall5eAbjurer2024.allowCastMessage(msg.source(),(Ability)msg.tool());
 	}
 
 	@Override

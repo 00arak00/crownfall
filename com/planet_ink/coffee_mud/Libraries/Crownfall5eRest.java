@@ -446,6 +446,7 @@ public final class Crownfall5eRest
             {
                 Crownfall5eWizard2024.onLongRest(mob,r.level);
                 Crownfall5eEvoker2024.onLongRest(mob);
+                Crownfall5eAbjurer2024.onLongRest(mob);
             }
             if(!choices.cantrip.isEmpty())
             {

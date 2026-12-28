@@ -128,6 +128,12 @@ public final class Crownfall5eSpellcasting
         return rollSpellSave(target,save,dc,false,advantage,disadvantage);
     }
 
+    public static int rollSaveAgainstSpell(final MOB target, final SavingThrow save, final int dc,
+                                          final boolean advantage, final boolean disadvantage)
+    {
+        return rollSpellSave(target,save,dc,false,advantage || Crownfall5eAbjurer2024.level(target)>=14,disadvantage);
+    }
+
     private static int rollSpellSave(final MOB target, final SavingThrow save, final int dc, final boolean fearOrCharm,
                                     final boolean grantedAdvantage, final boolean imposedDisadvantage)
     {

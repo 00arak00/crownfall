@@ -2951,6 +2951,9 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		if(target.amDead()) // already dead, don't take more damage.
 			return;
 		if(msg.value()>0)
+			msg.setValue(Crownfall5eAbjurer2024.wardDamage(target,msg.value(),
+				msg.tool() instanceof Ability && Crownfall5eSpellcasting.isSpellAbility((Ability)msg.tool())));
+		if(msg.value()>0)
 		{
 			Crownfall5eRest.interrupt(target,"taking damage");
 			Crownfall5eWarlock2024.interrupt(target);

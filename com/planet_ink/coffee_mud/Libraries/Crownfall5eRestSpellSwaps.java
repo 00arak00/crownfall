@@ -51,14 +51,16 @@ public final class Crownfall5eRestSpellSwaps
                 final Spell oldSpell=Crownfall5eSpellCatalog.find(spellIDs.get(i));
                 final Spell newSpell=Crownfall5eSpellCatalog.find(spellIDs.get(i+1));
                 if(oldSpell==null || oldSpell.level<1 || mob.findTattoo(prefix+oldSpell.id)==null
-                    || Crownfall5eWizardCapstones.alwaysPrepared(mob,className,level,oldSpell.id))
+                    || Crownfall5eWizardCapstones.alwaysPrepared(mob,className,level,oldSpell.id)
+                    || (wizard && level>=10 && Crownfall5eAbjurer2024.alwaysPrepared(mob,oldSpell.id)))
                     throw new IllegalArgumentException(spellIDs.get(i)+" must be a leveled spell on your current list.");
                 if(!Crownfall5eSpellPreparation2024.canSelectLeveledSpell(className,level,newSpell))
                     throw new IllegalArgumentException(spellIDs.get(i+1)+" must be a mapped leveled spell available to your class and level.");
                 if(wizard && !Crownfall5eWizardSpellbook.knows(mob,newSpell.id))
                     throw new IllegalArgumentException(newSpell.name+" must be in your spellbook.");
                 if(mob.findTattoo(prefix+newSpell.id)!=null
-                    || Crownfall5eWizardCapstones.alwaysPrepared(mob,className,level,newSpell.id))
+                    || Crownfall5eWizardCapstones.alwaysPrepared(mob,className,level,newSpell.id)
+                    || (wizard && level>=10 && Crownfall5eAbjurer2024.alwaysPrepared(mob,newSpell.id)))
                     throw new IllegalArgumentException(newSpell.name+" is already on your list.");
                 if(!outgoing.add(prefix+oldSpell.id) || !incoming.add(prefix+newSpell.id))
                     throw new IllegalArgumentException("Each spell can appear only once in the swap pairs.");

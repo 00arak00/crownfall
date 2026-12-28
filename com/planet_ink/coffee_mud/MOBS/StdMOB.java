@@ -36,6 +36,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eRest;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eAbjurer2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWizardTranscription;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWarlock2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInvocations;
@@ -5356,6 +5357,7 @@ public class StdMOB implements MOB
 		affects.addElement(to);
 		to.setAffectedOne(this);
 		Crownfall5eConcentration.effectAttached(to);
+		Crownfall5eAbjurer2024.effectAttached(to);
 	}
 
 	@Override

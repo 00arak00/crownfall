@@ -16,7 +16,7 @@ public final class Crownfall5eSpellCatalog
         public final String classes;
         public final int concentrationSeconds;
         public final boolean ritual;
-        public final boolean evocation, resolvedDamage, sculptable;
+        public final boolean evocation, abjuration, resolvedDamage, sculptable;
         public final String castingTime;
         public final String range;
         public final String duration;
@@ -58,6 +58,8 @@ public final class Crownfall5eSpellCatalog
             this.concentrationSeconds=concentrationSeconds;
             this.ritual=ritual;
             this.evocation=evocation;
+            this.abjuration=id.equals("Spell_MageArmor") || id.equals("Spell_Shield") || id.equals("Spell_Alarm")
+                || id.equals("Spell_WizardLock") || id.equals("Spell_Counterspell") || id.equals("Spell_DispelMagic");
             this.resolvedDamage=resolvedDamage;
             this.sculptable=sculptable;
         }
@@ -71,6 +73,12 @@ public final class Crownfall5eSpellCatalog
     }
 
     private static final Spell[] SPELLS = {
+        new Spell("Spell_Alarm","Alarm",1,"RANGER|WIZARD","1 minute or ritual","Touch","8 hours",
+            "Uses CoffeeMud's native item alarm effect.",0,true),
+        new Spell("Spell_WizardLock","Arcane Lock",2,"WIZARD","Action","Touch","Until dispelled",
+            "Uses CoffeeMud's native lock on an eligible door or container."),
+        new Spell("Spell_Counterspell","Counterspell",3,"SORCERER|WARLOCK|WIZARD","Reaction","60 feet","Instantaneous",
+            "Abjurers can ready this reaction with 5E ABJURER COUNTER <caster>. It interrupts a mapped spell on a failed Constitution save."),
         new Spell("Spell_CrownfallAcidSplash","Acid Splash",0,"SORCERER|WIZARD",
             "Action","60 feet (5-foot-radius sphere)","Instantaneous","Choose nearby targets separated by +. Crownfall resolves Dexterity saves and scaled acid damage.",true,true,true),
         new Spell("Spell_CrownfallThunderwave","Thunderwave",1,"BARD|DRUID|SORCERER|WIZARD",
@@ -150,7 +158,7 @@ public final class Crownfall5eSpellCatalog
         new Spell("Chant_Barkskin", "Barkskin", 2, "DRUID|RANGER",
             "Bonus action", "Touch", "1 hour", "Uses the native armor effect without a Crownfall concentration requirement. Casting uses a bonus action in initiative."),
         new Spell("Spell_DispelMagic", "Dispel Magic", 3, "BARD|CLERIC|DRUID|PALADIN|RANGER|SORCERER|WARLOCK|WIZARD",
-            "Action", "120 feet", "Instantaneous", "Uses native dispelling rules. The slot level does not change the dispel threshold.")
+            "Action", "120 feet", "Instantaneous", "Ends mapped spells up to the slot level and checks against higher-level effects.")
     };
 
     private Crownfall5eSpellCatalog() {}
@@ -182,6 +190,7 @@ public final class Crownfall5eSpellCatalog
             .append(spell.id).append('\n');
         b.append("2024 base classes: ").append(spell.classes.replace("|",", ")).append('\n');
         if(spell.evocation) b.append("School: Evocation\n");
+        if(spell.abjuration) b.append("School: Abjuration\n");
         b.append("2024 casting time: ").append(spell.castingTime).append(" | Range: ").append(spell.range)
             .append(" | Duration: ").append(spell.duration);
         if(spell.concentrationSeconds>0) b.append(" (concentration)");
