@@ -1391,7 +1391,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                 extraForce=Math.max(0,extraForce-(reduction-radiantReduction));
             }
             damageInt=resistDamage(target,damageType,force,damageInt)
-                +resistDamage(target,Weapon.TYPE_LASERING,false,radiant)+extraForce;
+                +resistDamage(target,radiant>0 && Crownfall5eCleric2024.necroticStrike(source)?Weapon.TYPE_CORRUPTING:Weapon.TYPE_LASERING,false,radiant)+extraForce;
         }
 		final int grazeLimit=damageInt; // Preserve any resistance reduction before room processing.
 		if(graze && damageInt<=0) return null;
@@ -1514,6 +1514,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                     && (sourceM.getVictim()!=targetM || sourceM.rangeToTarget()<=Crownfall5eMovement.reach(weapon));
                 radiant=Crownfall5eDivineSmite.consumeOnHit(sourceM,targetM,melee,criticalHit)
                     +Crownfall5eImprovedDivineSmite.damage(sourceM,melee,criticalHit);
+                if(rolledAttack && !unarmed) radiant+=Crownfall5eCleric2024.divineStrike(sourceM,criticalHit);
 				if(rolledAttack) damageInt+=attack.brutalDamage();
 			}
 			if(damageInt > 0)

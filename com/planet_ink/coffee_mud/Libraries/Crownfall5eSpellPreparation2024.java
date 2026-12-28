@@ -21,7 +21,7 @@ final class Crownfall5eSpellPreparation2024
     static boolean canSelectLeveledSpell(final String className, final int level,
                                         final Crownfall5eSpellCatalog.Spell spell)
     {
-        if(spell==null || spell.level<1 || !spell.availableTo(className)
+        if(spell==null || spell.level<1 || !Crownfall5eBardFeatures.spellList(className,level,spell)
         || spell.id.equals(Crownfall5eRanger2024.MARK) || spell.id.equals(Crownfall5ePaladin2024.SMITE_SPELL)
         || spell.id.equals(Crownfall5ePaladin2024.STEED_SPELL)) return false;
         if("WARLOCK".equalsIgnoreCase(className))

@@ -88,6 +88,11 @@ public final class Crownfall5eSpellcasting
 
     public static int rollSpellSave(final MOB target, final SavingThrow save, final int dc)
     {
+        return rollSpellSave(target,save,dc,false);
+    }
+
+    static int rollSpellSave(final MOB target, final SavingThrow save, final int dc, final boolean fearOrCharm)
+    {
         if((Crownfall5eConditions.downed(target) || Crownfall5eMartialConditions.incapacitated(target)) && (save==SavingThrow.STRENGTH || save==SavingThrow.DEXTERITY))
             return Integer.MIN_VALUE;
         final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(target);
@@ -102,7 +107,9 @@ public final class Crownfall5eSpellcasting
             +Crownfall5eAuraOfProtection.bonusFor(target);
         final int rolled=Crownfall5eCombat.rollD20(advantage,disadvantage)+modifier;
         final int result=save==SavingThrow.STRENGTH?Crownfall5eBarbarian2024.strengthTotal(target,rolled):rolled;
-        final int indomitable=Crownfall5eIndomitable.automatic(target,result,dc,modifier,advantage,disadvantage);
+        final int countered=fearOrCharm?Crownfall5eBardFeatures.countercharm(target,result,dc,modifier,disadvantage):result;
+        final int inspired=countered<dc ? countered+Crownfall5eBardFeatures.consume(target):countered;
+        final int indomitable=Crownfall5eIndomitable.automatic(target,inspired,dc,modifier,advantage,disadvantage);
         final int survivor=Crownfall5eMonk2024.rerollSave(target,indomitable,dc,modifier);
         return Crownfall5eStrokeOfLuck.save(target,survivor,dc,modifier);
     }

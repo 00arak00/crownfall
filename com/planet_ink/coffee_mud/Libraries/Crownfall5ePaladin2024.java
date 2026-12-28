@@ -159,7 +159,7 @@ public final class Crownfall5ePaladin2024
             {
                 if(Crownfall5eAuraOfProtection.fearImmunity(foe)
                 || Crownfall5eCharacterData.findByName(foe,"CROWNFALL5E_IMMUNE:FRIGHTENED")!=null
-                || Crownfall5eSpellcasting.rollSpellSave(foe,Crownfall5eCombat.SavingThrow.WISDOM,dc)>=dc) continue;
+                || Crownfall5eSpellcasting.rollSpellSave(foe,Crownfall5eCombat.SavingThrow.WISDOM,dc,true)>=dc) continue;
                 AFRAID.put(foe,new Fear(mob));
                 foe.tell("You are Frightened by Abjure Foes.");
                 frightened++;

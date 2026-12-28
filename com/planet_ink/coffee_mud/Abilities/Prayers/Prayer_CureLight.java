@@ -116,9 +116,15 @@ public class Prayer_CureLight extends Prayer implements MendingSkill
 	/** The Crownfall bridge supplies its slot level separately from CoffeeMud's native caster level. */
 	public boolean invokeCrownfall(final MOB mob, final List<String> commands, final int slotLevel, final int abilityScore)
 	{
+        return invokeCrownfall(mob,commands,slotLevel,abilityScore,false);
+    }
+
+    public boolean invokeCrownfall(final MOB mob, final List<String> commands, final int slotLevel,
+                                   final int abilityScore, final boolean intervention)
+    {
 		if(slotLevel<1 || slotLevel>9 || mob.location()==null)
 			return false;
-		return invokeHealing(mob,commands,commands.isEmpty()?mob:null,false,0,slotLevel,abilityScore);
+		return invokeHealing(mob,commands,commands.isEmpty()?mob:null,intervention,0,slotLevel,abilityScore);
 	}
 
 	private boolean invokeHealing(final MOB mob, final List<String> commands, final Physical givenTarget,

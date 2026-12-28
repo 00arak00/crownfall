@@ -52,6 +52,8 @@ public final class Crownfall5eSpellCatalog
     }
 
     private static final Spell[] SPELLS = {
+        new Spell("Spell_CrownfallSacredFlame","Sacred Flame",0,"CLERIC",
+            "Action","60 feet","Instantaneous","Crownfall resolves a Dexterity save against scaling radiant damage."),
         new Spell("Spell_CrownfallHuntersMark","Hunter's Mark",1,"RANGER",
             "Bonus action","90 feet","Up to 1 hour","Favored Enemy always prepares this spell. Higher slots extend concentration.",3600,false),
         new Spell("Spell_CrownfallDivineSmite","Divine Smite",1,"PALADIN",

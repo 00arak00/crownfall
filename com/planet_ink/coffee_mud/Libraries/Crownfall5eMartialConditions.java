@@ -130,6 +130,7 @@ public final class Crownfall5eMartialConditions
     {
         clear(target,Kind.UNCONSCIOUS);
         Crownfall5ePaladin2024.damaged(target);
+        Crownfall5eCleric2024.damaged(target);
     }
 
     static void clear(final MOB target, final Kind kind) { remove(target,kind,get(target,kind)); }

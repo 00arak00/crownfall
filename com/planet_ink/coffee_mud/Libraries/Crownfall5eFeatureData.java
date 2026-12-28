@@ -102,7 +102,12 @@ public final class Crownfall5eFeatureData
         final List<Entry> entries=load(mob,className,level,charisma);
         final List<Entry> changed=new ArrayList<Entry>();
         for(final Entry e:entries)
-            changed.add(new Entry(e.name,(type==Crownfall5eFeatures.RestType.LONG||e.refresh==Crownfall5eFeatures.RestType.SHORT)?e.maximum:e.current,e.maximum,e.refresh));
+            {
+            final boolean partial=type==Crownfall5eFeatures.RestType.SHORT && "CLERIC".equalsIgnoreCase(className) && e.name.equals("Channel Divinity");
+            final int current=partial?Math.min(e.maximum,e.current+1)
+                :(type==Crownfall5eFeatures.RestType.LONG || e.refresh==Crownfall5eFeatures.RestType.SHORT)?e.maximum:e.current;
+            changed.add(new Entry(e.name,current,e.maximum,e.refresh));
+            }
         save(mob,changed);
     }
 
@@ -112,15 +117,19 @@ public final class Crownfall5eFeatureData
         {
             if("Focus Points".equalsIgnoreCase(e.name)) continue;
             final String key=PREFIX+e.name.replace(' ','_')+":";
-            Tattoo old=mob.findTattooStartsWith(key);
-            while(old!=null) { mob.delTattoo(old.getTattooName()); old=mob.findTattooStartsWith(key); }
+            Tattoo old=Crownfall5eCharacterData.findByName(mob,key);
+            while(old!=null)
+            {
+                if(!mob.delTattoo(old.getTattooName())) throw new IllegalStateException("Unable to replace resource "+e.name);
+                old=Crownfall5eCharacterData.findByName(mob,key);
+            }
             mob.addTattoo(key+e.current+":"+e.maximum+":"+e.refresh.name());
         }
     }
 
     private static Entry find(final MOB mob, final String resource)
     {
-        final Tattoo t=mob.findTattooStartsWith(PREFIX+resource.replace(' ','_')+":");
+        final Tattoo t=Crownfall5eCharacterData.findByName(mob,PREFIX+resource.replace(' ','_')+":");
         if(t==null) return null;
         final String[] p=t.getTattooName().substring(PREFIX.length()).split(":");
         if(p.length!=4) return null;

@@ -1,73 +1,179 @@
 package com.planet_ink.coffee_mud.Libraries;
 
+import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
+import com.planet_ink.coffee_mud.Locales.interfaces.Room;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
+import com.planet_ink.coffee_mud.core.CMLib;
 
-/** Bard features for the 2014 5e rules adapter. */
 public final class Crownfall5eBardFeatures
 {
-    private static final String SUPERIOR_INSPIRATION_ENCOUNTER="CROWNfall5E_SUPERIOR_INSPIRATION_ENCOUNTER";
+    private static final String ENCOUNTER="CROWNFALL5E_BARD_INITIATIVE";
+    private static final String POOL="Bardic Inspiration", DIE="CROWNfall5E_BARDIC_INSP:";
+    private static final String COUNTERCHARM="CROWNFALL5E_COUNTERCHARM";
+    private static final long HOUR=3_600_000L;
 
     private Crownfall5eBardFeatures() {}
 
     public static boolean hasSuperiorInspiration(final String classID, final int level)
     {
-        return (classID!=null) && classID.equalsIgnoreCase("BARD") && (level>=20);
+        return "BARD".equalsIgnoreCase(classID) && level>=18;
     }
 
-    /** Superior Inspiration restores one use only when the Bard begins with none. */
-    public static int superiorInspirationRecoveryAmount(final int currentUses, final int maximumUses)
+    public static int superiorInspirationRecoveryAmount(final int current, final int maximum)
     {
-        if((currentUses<0)||(maximumUses<0))
-            throw new IllegalArgumentException("Bardic Inspiration uses cannot be negative.");
-        return (currentUses==0)&&(maximumUses>0)?1:0;
+        if(current<0 || maximum<0) throw new IllegalArgumentException("Uses cannot be negative.");
+        return Math.max(0,Math.min(2,maximum)-current);
     }
 
-    /**
-     * CoffeeMud has no separate initiative callback in this adapter. The first
-     * top-level weapon attack of an encounter is the encounter-start boundary,
-     * matching the current Monk Perfect Self adapter. Both combatants are checked.
-     * A marker is set even when uses remain, so spending the last die later in the
-     * same encounter cannot incorrectly trigger the capstone mid-fight.
-     * Returns the number of uses restored.
-     */
-    public static int onCombatStarted(final MOB mob)
+    private static int charisma(final MOB bard) { return bard.charStats().getStat(CharStats.STAT_CHARISMA); }
+
+    private static int level(final MOB bard)
     {
-        if((mob==null)||(mob.playerStats()==null)) return 0;
-        final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
-        if(!hasSuperiorInspiration(r.characterClass==null?null:r.characterClass.name(),r.level)) return 0;
-        if(mob.findTattoo(SUPERIOR_INSPIRATION_ENCOUNTER)!=null) return 0;
-        mob.addTattoo(SUPERIOR_INSPIRATION_ENCOUNTER);
-        final int cha=mob.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CHARISMA);
-        for(final Crownfall5eFeatureData.Entry e:Crownfall5eFeatureData.load(mob,"BARD",r.level,cha))
-        {
-            if(e.name.equalsIgnoreCase("Bardic Inspiration"))
-            {
-                final int amount=superiorInspirationRecoveryAmount(e.current,e.maximum);
-                return (amount==0)?0:Crownfall5eFeatureData.restore(mob,"BARD",r.level,cha,"Bardic Inspiration",amount);
-            }
-        }
+        final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(bard);
+        return r.characterClass==Crownfall5eCombat.CoreClass.BARD?r.level:0;
+    }
+
+    private static int current(final MOB bard, final int level)
+    {
+        for(final Crownfall5eFeatureData.Entry entry:Crownfall5eFeatureData.load(bard,"BARD",level,charisma(bard)))
+            if(POOL.equals(entry.name)) return entry.current;
         return 0;
     }
 
-    /** Remove the per-encounter guard after CoffeeMud reports combat has ended. */
-    public static void clearEncounterIfOutOfCombat(final MOB mob)
+    static void onInitiative(final MOB bard)
     {
-        if((mob==null)||mob.isInCombat()) return;
-        final Tattoo marker=mob.findTattoo(SUPERIOR_INSPIRATION_ENCOUNTER);
-        if(marker!=null) mob.delTattoo(marker.getTattooName());
+        final int level=level(bard);
+        if(level<18) return;
+        synchronized(bard)
+        {
+            final int amount=superiorInspirationRecoveryAmount(current(bard,level),Crownfall5eFeatures.bardicUses(charisma(bard)));
+            if(amount>0 && Crownfall5eFeatureData.restore(bard,"BARD",level,charisma(bard),POOL,amount)>0)
+                bard.tell("Superior Inspiration restores "+amount+" Bardic Inspiration use(s).");
+        }
     }
 
-    public static String status(final MOB mob)
+    public static void onCombatStarted(final MOB bard)
     {
-        if(mob==null) return "Superior Inspiration requires a Bard of level 20.";
-        final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
-        if(!hasSuperiorInspiration(r.characterClass==null?null:r.characterClass.name(),r.level))
-            return "Superior Inspiration unlocks at Bard level 20.";
-        final int cha=mob.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CHARISMA);
-        for(final Crownfall5eFeatureData.Entry e:Crownfall5eFeatureData.load(mob,"BARD",r.level,cha))
-            if(e.name.equalsIgnoreCase("Bardic Inspiration"))
-                return "Superior Inspiration is active. Bardic Inspiration: "+e.current+"/"+e.maximum+" uses. If you begin an encounter with zero uses, you regain one.";
-        return "Superior Inspiration is unlocked, but the Bardic Inspiration resource pool is unavailable.";
+        if(bard==null || bard.playerStats()==null || Crownfall5eInitiative.enrolled(bard) || level(bard)<18) return;
+        synchronized(bard)
+        {
+            if(bard.findTattoo(ENCOUNTER)!=null) return;
+            bard.addTattoo(ENCOUNTER);
+            onInitiative(bard);
+        }
+    }
+
+    public static void clearEncounterIfOutOfCombat(final MOB bard)
+    {
+        if(bard!=null && !bard.isInCombat() && bard.findTattoo(ENCOUNTER)!=null) bard.delTattoo(ENCOUNTER);
+    }
+
+    public static String status(final MOB bard)
+    {
+        final int level=level(bard);
+        if(level<1) return "This feature requires a Bard.";
+        return "Bardic Inspiration "+current(bard,level)+"/"+Crownfall5eFeatures.bardicUses(charisma(bard))
+            +" ("+Crownfall5eFeatures.bardicDie(level)+").";
+    }
+
+    public static String font(final MOB bard, final int slot)
+    {
+        final int level=level(bard);
+        if(level<5) return "Font of Inspiration requires Bard level 5.";
+        synchronized(bard)
+        {
+            if(current(bard,level)>=Crownfall5eFeatures.bardicUses(charisma(bard))) return "Bardic Inspiration is already full.";
+            if(!Crownfall5eSpellSlots.spend(bard,"BARD",level,slot)) return "No available spell slot of that level.";
+            Crownfall5eFeatureData.restore(bard,"BARD",level,charisma(bard),POOL,1);
+            return "Font of Inspiration restores one use for a level "+slot+" slot.";
+        }
+    }
+
+    private static Tattoo activeDie(final MOB mob)
+    {
+        final Tattoo tattoo=Crownfall5eCharacterData.findByName(mob,DIE);
+        if(tattoo==null) return null;
+        final String[] data=tattoo.getTattooName().substring(DIE.length()).split(":");
+        try { if(data.length==2 && data[0].matches("(?i)1d(6|8|10|12)") && Long.parseLong(data[1])>System.currentTimeMillis()) return tattoo; }
+        catch(final NumberFormatException ignored) { /* Old or invalid records cannot establish an expiry. */ }
+        mob.delTattoo(tattoo.getTattooName());
+        return null;
+    }
+
+    static String grant(final MOB bard, final MOB target)
+    {
+        final int level=level(bard);
+        if(level==0) return "Bardic Inspiration requires a Bard.";
+        if(target==null || target==bard || bard.location()==null || bard.location()!=target.location()
+        || target.amDead() || target.amDestroyed() || Crownfall5eMobTopple2024.range(bard,target)>12
+        || !(CMLib.flags().canBeSeenBy(bard,target) || CMLib.flags().canBeHeardSpeakingBy(bard,target)))
+            return "Choose another nearby creature that can see or hear you.";
+        if(Crownfall5eConditions.incapacitated(bard)) return "You are incapacitated.";
+        synchronized(bard)
+        {
+            try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(bard,Crownfall5eInitiative.Cost.BONUS,true))
+            {
+                if(!Crownfall5eClassSpell.bonusAvailable(bard,use)) return null;
+                final String die=Crownfall5eFeatures.bardicDie(level);
+                synchronized(Crownfall5eBardFeatures.class)
+                {
+                    if(activeDie(target)!=null) return target.name()+" already has a Bardic Inspiration die.";
+                    if(!Crownfall5eFeatureData.spend(bard,"BARD",level,charisma(bard),POOL,1))
+                        return "You have no Bardic Inspiration uses remaining.";
+                    target.addTattoo(DIE+die+":"+(System.currentTimeMillis()+HOUR));
+                }
+                Crownfall5eClassSpell.spendBonus(bard,use);
+                target.tell("You receive Bardic Inspiration "+die+" for your next failed mapped d20 test within an hour.");
+                return "You grant "+target.name()+" Bardic Inspiration ("+die+").";
+            }
+        }
+    }
+
+    static synchronized int consume(final MOB mob)
+    {
+        final Tattoo tattoo=activeDie(mob);
+        if(tattoo==null) return 0;
+        final String die=tattoo.getTattooName().substring(DIE.length()).split(":")[0];
+        if(!mob.delTattoo(tattoo.getTattooName())) return 0;
+        final int sides=Integer.parseInt(die.substring(2));
+        final int value=CMLib.dice().roll(1,sides,0);
+        mob.tell("Bardic Inspiration adds "+value+" ("+die+").");
+        return value;
+    }
+
+    public static String countercharm(final MOB bard, final boolean ready)
+    {
+        if(level(bard)<7) return "Countercharm requires Bard level 7.";
+        if(ready && bard.findTattoo(COUNTERCHARM)==null) bard.addTattoo(COUNTERCHARM);
+        if(!ready && bard.findTattoo(COUNTERCHARM)!=null) bard.delTattoo(COUNTERCHARM);
+        return "Countercharm is "+(ready?"ready":"off")+".";
+    }
+
+    static int countercharm(final MOB target, final int total, final int dc, final int modifier, final boolean disadvantage)
+    {
+        if(total>=dc) return total;
+        final Room room=target.location();
+        if(room==null) return total;
+        for(int i=0;i<room.numInhabitants();i++)
+        {
+            final MOB bard=room.fetchInhabitant(i);
+            if(bard==null || bard.findTattoo(COUNTERCHARM)==null || level(bard)<7 || Crownfall5eConditions.incapacitated(bard)
+            || Crownfall5eMobTopple2024.range(bard,target)>6) continue;
+            try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(bard,Crownfall5eInitiative.Cost.REACTION,false))
+            {
+                if(use==null || !use.managed()) continue;
+                use.spend();
+                target.tell("Countercharm lets you reroll the failed saving throw.");
+                return Crownfall5eCombat.rollD20(true,disadvantage)+modifier;
+            }
+        }
+        return total;
+    }
+
+    public static boolean spellList(final String cls, final int level, final Crownfall5eSpellCatalog.Spell spell)
+    {
+        return spell.availableTo(cls) || ("BARD".equalsIgnoreCase(cls) && level>=10 && spell.level>0
+            && (spell.availableTo("CLERIC") || spell.availableTo("DRUID") || spell.availableTo("WIZARD")));
     }
 }

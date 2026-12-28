@@ -17,7 +17,7 @@ public final class Crownfall5eResources2024 {
   if(c.equals("FIGHTER")&&r.equals("SECOND WIND")) return level>=10?4:level>=4?3:2;
   if(c.equals("MONK")&&r.equals("FOCUS POINTS")) return level>=2?level:0;
   if(c.equals("SORCERER")&&r.equals("SORCERY POINTS")) return level>=2?level:0;
-  if(c.equals("CLERIC")&&r.equals("CHANNEL DIVINITY")) return level>=18?3:level>=6?2:level>=2?1:0;
+  if(c.equals("CLERIC")&&r.equals("CHANNEL DIVINITY")) return level>=18?4:level>=6?3:level>=2?2:0;
   if(c.equals("PALADIN")) {
    if(r.equals("CHANNEL DIVINITY")) return level>=11?3:level>=3?2:0;
    if(r.equals("PALADINS SMITE")) return level>=2?1:0;
@@ -32,7 +32,7 @@ public final class Crownfall5eResources2024 {
  }
  /** Recovery on a completed rest. Long rest fully restores each supported pool.
   * Short rest: Rage and Second Wind recover one expended use; Monk Focus fully restores.
-  * Sorcery Points and Channel Divinity short-rest recovery are deliberately not modeled here.
+  * Cleric and Paladin Channel Divinity restore one use on a short rest.
   */
  public static int recovered(String className,String resource,int level,int current,Rest rest) {
   return recovered(className,resource,level,current,rest,10);
@@ -46,6 +46,7 @@ public final class Crownfall5eResources2024 {
   if(c.equals("BARBARIAN")&&r.equals("RAGE")) return Math.min(1,max-current);
   if(c.equals("FIGHTER")&&r.equals("SECOND WIND")) return Math.min(1,max-current);
   if(c.equals("MONK")&&r.equals("FOCUS POINTS")) return max-current;
+  if(c.equals("CLERIC") && r.equals("CHANNEL DIVINITY")) return Math.min(1,max-current);
   if(c.equals("PALADIN")) return r.equals("CHANNEL DIVINITY")?Math.min(1,max-current):0;
   if(c.equals("RANGER")) return 0;
   throw new UnsupportedOperationException("Short-rest policy requires further 2024 rules review: "+c+" / "+r);

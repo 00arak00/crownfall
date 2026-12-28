@@ -367,6 +367,7 @@ public class Crownfall5eSpellSlotsTest
    if(n.equals("addTattoo")){tattoos.add((String)args[0]);return Boolean.TRUE;}
    if(n.equals("delTattoo")){tattoos.remove((String)args[0]);return Boolean.TRUE;}
    if(n.equals("findTattooStartsWith")) return null;
+   if(n.equals("items")) return java.util.Collections.enumeration(java.util.Collections.emptyList());
    if(n.equals("phyStats")) return stats;
    if(n.equals("charStats")) return Proxy.newProxyInstance(CharStats.class.getClassLoader(),
        new Class<?>[]{CharStats.class},(self,m,a)->10);

@@ -161,10 +161,12 @@ public final class Crownfall5eInitiative
         {
             Crownfall5eRest.combat(actor);
             Crownfall5eBarbarian2024.onInitiative(actor);
+            Crownfall5eBardFeatures.onInitiative(actor);
             if(starting && enrolled(opponent))
             {
                 Crownfall5eRest.combat(opponent);
                 Crownfall5eBarbarian2024.onInitiative(opponent);
+                Crownfall5eBardFeatures.onInitiative(opponent);
             }
         }
         if(starting && !opponent.isMonster() && enrolled(actor) && enrolled(opponent))
@@ -373,7 +375,7 @@ public final class Crownfall5eInitiative
             actor.tell("You are unconscious at 0 HP.");
             return false;
         }
-        if(Crownfall5eMartialConditions.incapacitated(actor))
+        if(Crownfall5eMartialConditions.incapacitated(actor) || Crownfall5eCleric2024.turned(actor))
         {
             actor.tell("You are incapacitated.");
             return false;
@@ -391,7 +393,7 @@ public final class Crownfall5eInitiative
             if(report) mob.tell("You are unconscious at 0 HP.");
             return null;
         }
-        if(Crownfall5eMartialConditions.incapacitated(mob))
+        if(Crownfall5eMartialConditions.incapacitated(mob) || Crownfall5eCleric2024.turned(mob))
         {
             if(report) mob.tell("You are incapacitated.");
             return null;
@@ -537,7 +539,7 @@ public final class Crownfall5eInitiative
 
     public static boolean allowAttack(final MOB actor, final MOB target)
     {
-        if(Crownfall5eMartialConditions.incapacitated(actor))
+        if(Crownfall5eMartialConditions.incapacitated(actor) || Crownfall5eCleric2024.turned(actor))
         {
             actor.tell("You are incapacitated.");
             return false;
@@ -629,9 +631,15 @@ public final class Crownfall5eInitiative
         Crownfall5eMartialConditions.tick(mob,owned);
         Crownfall5ePaladin2024.senseTick(mob);
         Crownfall5eConditions.tick(mob,owned);
+        if(owned==0 && Crownfall5eCleric2024.turned(mob))
+        {
+            Crownfall5eCleric2024.fleeTurn(mob);
+            return;
+        }
         if(owned>0 && Crownfall5eConditions.incapacitated(mob))
         {
-            endTurn(mob,true);
+            if(Crownfall5eCleric2024.turned(mob) && !Crownfall5eConditions.downed(mob)) Crownfall5eCleric2024.fleeTurn(mob);
+            if(enrolled(mob)) endTurn(mob,true);
             return;
         }
         if(!mob.isMonster()) return;

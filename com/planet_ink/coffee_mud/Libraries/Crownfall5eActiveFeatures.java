@@ -202,55 +202,14 @@ public final class Crownfall5eActiveFeatures
         return isRogue && qualifyingWeapon && allyEngagingTarget && (!alreadyUsedThisTurn);
     }
 
-    private static final String BARDIC_INSPIRATION="CROWNfall5E_BARDIC_INSP:";
-
-    /**
-     * Bard grants one inspiration die to another visible creature in the same
-     * room. Same-room range is a conservative approximation of the 2014 60 ft
-     * range because CoffeeMud does not model tactical distances in rooms.
-     */
     public static String grantBardicInspiration(final MOB bard, final MOB target)
     {
-        if((bard==null)||(target==null)||(bard.location()==null)||(bard.location()!=target.location()))
-            return "Bardic Inspiration requires a target in the same room.";
-        if(bard==target)
-            return "Bardic Inspiration must be granted to another creature.";
-        final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(bard);
-        if((r.characterClass!=Crownfall5eCombat.CoreClass.BARD)||(r.level<1))
-            return "Bardic Inspiration is available only to Bards.";
-        if(target.amDead()||target.amDestroyed())
-            return "You cannot inspire a defeated creature.";
-        if(target.findTattooStartsWith(BARDIC_INSPIRATION)!=null)
-            return target.name()+" already has an unused Bardic Inspiration die.";
-        final int cha=bard.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CHARISMA);
-        final String die=Crownfall5eFeatures.bardicDie(r.level);
-        try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(bard,Crownfall5eInitiative.Cost.BONUS,true))
-        {
-            if(use==null) return "Bardic Inspiration was not granted.";
-            if(!Crownfall5eFeatureData.spend(bard,r.characterClass.name(),r.level,cha,"Bardic Inspiration",1))
-                return "You have no Bardic Inspiration uses remaining.";
-            target.addTattoo(BARDIC_INSPIRATION+die);
-            use.spend();
-        }
-        target.tell(bard.name()+" inspires you. Your next attack roll can add "+die+".");
-        return "You grant "+target.name()+" Bardic Inspiration ("+die+"). It applies to their next attack roll.";
+        return Crownfall5eBardFeatures.grant(bard,target);
     }
 
-    /** Consume the die on the next non-natural-1 attack roll; returns the rolled bonus. */
     public static int consumeBardicInspirationBonus(final MOB recipient)
     {
-        if(recipient==null) return 0;
-        final Tattoo t=recipient.findTattooStartsWith(BARDIC_INSPIRATION);
-        if(t==null) return 0;
-        final String name=t.getTattooName();
-        recipient.delTattoo(name);
-        final String die=name.substring(BARDIC_INSPIRATION.length()).toUpperCase(java.util.Locale.ROOT);
-        int sides=0;
-        if(die.equals("1D6")) sides=6;
-        else if(die.equals("1D8")) sides=8;
-        else if(die.equals("1D10")) sides=10;
-        else if(die.equals("1D12")) sides=12;
-        return (sides==0)?0:com.planet_ink.coffee_mud.core.CMLib.dice().roll(1,sides,0);
+        return Crownfall5eBardFeatures.consume(recipient);
     }
 
     public static boolean shouldSpendBardicInspiration(final int baseAttackTotal, final int targetAC)

@@ -544,8 +544,9 @@ public final class Crownfall5eCombat
         final int level = (character.characterClass==null)
             ? Math.max(1, Math.min(20, attacker.phyStats().level()))
             : Math.max(1, Math.min(20, character.level));
-        final int proficiency = proficiencyBonus(level);
         final Item wielded = attackTool;
+        final int proficiency=character.characterClass==CoreClass.CLERIC && wielded instanceof Weapon
+            && !Crownfall5eCleric2024.weaponProficiency(attacker,(Weapon)wielded)?0:proficiencyBonus(level);
         final boolean monkWeapon=character.characterClass==CoreClass.MONK && wielded instanceof Weapon
             && Crownfall5eMonkFocus2024.monkWeapon((Weapon)wielded) && Crownfall5eMonkFocus2024.martialArts(attacker);
         final int abilityCode = result.monkStrike || monkWeapon

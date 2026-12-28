@@ -9,13 +9,13 @@ public class Crownfall5eBardFeaturesTest
 
     public static void main(final String[] args)
     {
-        check(!Crownfall5eBardFeatures.hasSuperiorInspiration("BARD",19),"locked at Bard 19");
-        check(Crownfall5eBardFeatures.hasSuperiorInspiration("BARD",20),"unlocks at Bard 20");
+        check(!Crownfall5eBardFeatures.hasSuperiorInspiration("BARD",17),"locked at Bard 17");
+        check(Crownfall5eBardFeatures.hasSuperiorInspiration("BARD",18),"unlocks at Bard 18");
         check(Crownfall5eBardFeatures.hasSuperiorInspiration("bard",20),"class match ignores case");
         check(!Crownfall5eBardFeatures.hasSuperiorInspiration("Cleric",20),"non-Bard denied");
         check(!Crownfall5eBardFeatures.hasSuperiorInspiration(null,20),"null class denied");
-        check(Crownfall5eBardFeatures.superiorInspirationRecoveryAmount(0,3)==1,"zero uses restores one");
-        check(Crownfall5eBardFeatures.superiorInspirationRecoveryAmount(1,3)==0,"remaining use prevents recovery");
+        check(Crownfall5eBardFeatures.superiorInspirationRecoveryAmount(0,3)==2,"zero uses restores two");
+        check(Crownfall5eBardFeatures.superiorInspirationRecoveryAmount(1,3)==1,"one use is topped up to two");
         check(Crownfall5eBardFeatures.superiorInspirationRecoveryAmount(3,3)==0,"full pool prevents recovery");
         check(Crownfall5eBardFeatures.superiorInspirationRecoveryAmount(0,0)==0,"empty maximum cannot restore");
         check(Crownfall5eFeatures.resources("BARD",20,10).get(0).maximum==1,

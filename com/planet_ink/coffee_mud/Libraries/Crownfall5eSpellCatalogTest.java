@@ -51,7 +51,7 @@ public class Crownfall5eSpellCatalogTest
         check(Crownfall5eSpellCatalog.canCast("Spell_MirrorImage","WARLOCK",2),"Mirror Image Warlock mapping");
         check(Crownfall5eSpellCatalog.canCast(Crownfall5eRanger2024.MARK,"RANGER",1),"Hunter's Mark is mapped for Ranger");
         check(Crownfall5eSpellCatalog.canCast(Crownfall5ePaladin2024.STEED_SPELL,"PALADIN",2),"Find Steed is mapped for Paladin");
-        check(Crownfall5eSpellCatalog.all().size()==24,"catalog contains twenty-four mapped spells");
+        check(Crownfall5eSpellCatalog.all().size()==25,"catalog contains twenty-five mapped spells");
         for(final Crownfall5eSpellCatalog.Spell spell:Crownfall5eSpellCatalog.all())
             check(!spell.castingTime.isEmpty() && !spell.range.isEmpty() && !spell.duration.isEmpty()
                 && !spell.implementation.isEmpty(),"reference and runtime details exist for "+spell.id);

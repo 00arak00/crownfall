@@ -79,6 +79,12 @@ public class Crownfall5eKnownSpellsTest
             if(n.equals("addTattoo")) { tattoos.add((String)args[0]); return Boolean.TRUE; }
             if(n.equals("delTattoo")) { tattoos.remove((String)args[0]); return Boolean.TRUE; }
             if(n.equals("findTattoo")) return tattoos.contains((String)args[0])?tattoo((String)args[0]):null;
+            if(n.equals("tattoos"))
+            {
+                final java.util.List<Tattoo> list=new java.util.ArrayList<>();
+                for(final String name:tattoos) list.add(tattoo(name));
+                return java.util.Collections.enumeration(list);
+            }
             if(n.equals("findTattooStartsWith")) { for(final String t:tattoos) if(t.startsWith((String)args[0])) return tattoo(t); return null; }
             if(n.equals("isMonster")) return Boolean.FALSE;
             if(n.equals("toString")) return "FakeKnownCaster";
