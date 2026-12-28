@@ -162,11 +162,13 @@ public final class Crownfall5eInitiative
             Crownfall5eRest.combat(actor);
             Crownfall5eBarbarian2024.onInitiative(actor);
             Crownfall5eBardFeatures.onInitiative(actor);
+            Crownfall5eArchdruid.onInitiative(actor);
             if(starting && enrolled(opponent))
             {
                 Crownfall5eRest.combat(opponent);
                 Crownfall5eBarbarian2024.onInitiative(opponent);
                 Crownfall5eBardFeatures.onInitiative(opponent);
+                Crownfall5eArchdruid.onInitiative(opponent);
             }
         }
         if(starting && !opponent.isMonster() && enrolled(actor) && enrolled(opponent))

@@ -3046,7 +3046,10 @@ public class DefaultSession implements Session
 			if(M.playerStats()!=null)
 				M.playerStats().setLastDateTime(System.currentTimeMillis());
 			if(inTheGame)
+            {
+                com.planet_ink.coffee_mud.Libraries.Crownfall5eDruid2024.leaveWorld(M);
 				Crownfall5eConditions.rememberForReconnect(M);
+            }
 			Log.sysOut("Logout: "+name+" ("+CMLib.time().date2SmartEllapsedTime(System.currentTimeMillis()-userLoginTime,true)+")");
 			if(inTheGame)
 				CMLib.database().DBUpdateFollowers(M);

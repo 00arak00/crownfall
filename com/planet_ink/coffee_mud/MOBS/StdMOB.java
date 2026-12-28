@@ -2450,6 +2450,16 @@ public class StdMOB implements MOB
 	{
 		if(msg.amISource(this) && !msg.sourceMajor(CMMsg.MASK_ALWAYS))
 		{
+            if(msg.sourceMinor()==CMMsg.TYP_CAST_SPELL && msg.targetMinor()!=CMMsg.TYP_DAMAGE
+            && msg.tool() instanceof Ability && ((Ability)msg.tool()).affecting()==null
+            && Crownfall5eSpellcasting.isSpellAbility((Ability)msg.tool())
+            && (!com.planet_ink.coffee_mud.Libraries.Crownfall5eDruid2024.canCastShaped(this,
+                com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellCatalog.find(msg.tool().ID()))
+                || com.planet_ink.coffee_mud.Libraries.Crownfall5eDruid2024.armorBlocksSpells(this)))
+            {
+                tell("You cannot cast that spell in your current form or armor.");
+                return false;
+            }
 			if(msg.sourceMinor()==CMMsg.TYP_CAST_SPELL && msg.targetMinor()!=CMMsg.TYP_DAMAGE
 			&& msg.tool() instanceof Ability && ((Ability)msg.tool()).affecting()==null
 			&& Crownfall5eSpellcasting.isSpellAbility((Ability)msg.tool())
@@ -6095,6 +6105,13 @@ public class StdMOB implements MOB
 		}
 		return null;
 	}
+
+    /** Call after programmatic equipment changes that do not send wear messages. */
+    public void invalidateEquipmentCache()
+    {
+        possWieldedItem=null;
+        possHeldItem=null;
+    }
 
 	@Override
 	public Item fetchWieldedItem()

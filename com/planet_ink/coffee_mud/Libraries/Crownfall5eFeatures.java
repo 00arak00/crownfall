@@ -183,7 +183,7 @@ public final class Crownfall5eFeatures
         if(c.equals("BARBARIAN")) r.add(new ResourceProfile("Rage",rageUses(lv),RestType.LONG));
         else if(c.equals("BARD")) r.add(new ResourceProfile("Bardic Inspiration",bardicUses(charismaScore),lv>=5?RestType.SHORT:RestType.LONG));
         else if(c.equals("CLERIC") && lv>=2) r.add(new ResourceProfile("Channel Divinity",Crownfall5eResources2024.maximum(c,"Channel Divinity",lv),RestType.SHORT));
-        else if(c.equals("DRUID")) r.add(new ResourceProfile("Wild Shape",2,RestType.SHORT));
+        else if(c.equals("DRUID") && lv>=2) r.add(new ResourceProfile(Crownfall5eWildShape.POOL,Crownfall5eDruid2024.maximum(lv),RestType.SHORT));
         else if(c.equals("FIGHTER"))
         { r.add(new ResourceProfile("Second Wind",1,RestType.SHORT)); r.add(new ResourceProfile("Action Surge",lv>=17?2:1,RestType.SHORT));
           if(lv>=9) r.add(new ResourceProfile("Indomitable",lv>=17?3:(lv>=13?2:1),RestType.LONG)); }

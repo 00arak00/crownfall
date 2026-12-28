@@ -366,6 +366,8 @@ public final class Crownfall5eCombat
     public static int weaponDamage(final MOB attacker, final Weapon weapon, final boolean critical, final boolean cleave)
     {
         if((attacker == null) || (weapon == null)) return 0;
+        final int shaped=Crownfall5eWildShape.damage(attacker,critical);
+        if(shaped>=0) return shaped;
         final int martial=Crownfall5eMonkFocus2024.martialLevel(attacker,weapon);
         if(martial>0 && weapon.weaponClassification()==Weapon.CLASS_NATURAL)
             return Crownfall5eMonkFocus2024.strikeDamage(attacker,critical);
@@ -458,6 +460,8 @@ public final class Crownfall5eCombat
     {
         if(defender == null)
             return 10;
+        final int shapeArmor=Crownfall5eWildShape.armor(defender);
+        if(shapeArmor>=0) return shapeArmor;
         final int dex = defender.charStats().getStat(CharStats.STAT_DEXTERITY);
         ArmorProfile bestProfile = null;
         int shieldBonus = 0;
@@ -545,15 +549,21 @@ public final class Crownfall5eCombat
             ? Math.max(1, Math.min(20, attacker.phyStats().level()))
             : Math.max(1, Math.min(20, character.level));
         final Item wielded = attackTool;
-        final int proficiency=character.characterClass==CoreClass.CLERIC && wielded instanceof Weapon
-            && !Crownfall5eCleric2024.weaponProficiency(attacker,(Weapon)wielded)?0:proficiencyBonus(level);
+        boolean proficient=true;
+        if(wielded instanceof Weapon)
+        {
+            if(character.characterClass==CoreClass.CLERIC) proficient=Crownfall5eCleric2024.weaponProficiency(attacker,(Weapon)wielded);
+            if(character.characterClass==CoreClass.DRUID) proficient=Crownfall5eDruid2024.weaponProficiency(attacker,(Weapon)wielded);
+        }
+        final int proficiency=proficient?proficiencyBonus(level):0;
         final boolean monkWeapon=character.characterClass==CoreClass.MONK && wielded instanceof Weapon
             && Crownfall5eMonkFocus2024.monkWeapon((Weapon)wielded) && Crownfall5eMonkFocus2024.martialArts(attacker);
         final int abilityCode = result.monkStrike || monkWeapon
             ?Crownfall5eMonkFocus2024.strikeAbility(attacker):attackAbilityCode(attacker,wielded);
 
         final int abilityScore = attacker.charStats().getStat(abilityCode);
-        final int attackBonus = proficiency + abilityModifier(abilityScore)
+        final int shaped=Crownfall5eWildShape.attack(attacker);
+        final int attackBonus=shaped!=Integer.MIN_VALUE?shaped:proficiency+abilityModifier(abilityScore)
             + Crownfall5eFightingStyles.archeryAttackBonus(attacker,(wielded instanceof Weapon)?(Weapon)wielded:null);
         final int targetAC = armorClass(defender);
         result.window=Crownfall5eActiveFeatures.round();
@@ -581,7 +591,7 @@ public final class Crownfall5eCombat
         final boolean advantage=result.strike==null && !elusive && (aim || conditionAdvantage || Crownfall5eMartialConditions.unseen(attacker,defender) || recklessExposure || (reckless!=null && reckless.advantage)
             || (character.characterClass==CoreClass.RANGER && Crownfall5eRanger2024.precise(attacker,defender))
             || Crownfall5eRanger2024.unseenInCombat(attacker,defender)
-            || mastery.advantage || studied || downed || Crownfall5eTopple2024.attackAdvantage(proneTarget,proneRange));
+            || Crownfall5eWildShape.packTactics(attacker,defender) || mastery.advantage || studied || downed || Crownfall5eTopple2024.attackAdvantage(proneTarget,proneRange));
         final int sundering=Crownfall5eRecklessAttack.sundering(attacker,defender,result.window);
         result.advantage=advantage && !disadvantage;
         result.disadvantage=disadvantage && !advantage;

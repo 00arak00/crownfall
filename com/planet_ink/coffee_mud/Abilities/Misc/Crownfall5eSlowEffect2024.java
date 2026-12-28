@@ -44,7 +44,7 @@ public class Crownfall5eSlowEffect2024 extends StdAbility {
    ?((Crownfall5eSlowEffect2024)effect).penalty():0;
   return com.planet_ink.coffee_mud.Libraries.Crownfall5eMartialConditions.speed(mob,Math.max(0,baseSpeed(mob)-penalty));
  }
- private static int baseSpeed(MOB mob){return Crownfall5eMovementMastery2024.BASE_SPEED_FEET+Crownfall5eBarbarian2024.speedBonus(mob)+com.planet_ink.coffee_mud.Libraries.Crownfall5eMonk2024.speedBonus(mob)+com.planet_ink.coffee_mud.Libraries.Crownfall5eRanger2024.speedBonus(mob);}
+ private static int baseSpeed(MOB mob){return com.planet_ink.coffee_mud.Libraries.Crownfall5eWildShape.speed(mob,Crownfall5eMovementMastery2024.BASE_SPEED_FEET+Crownfall5eBarbarian2024.speedBonus(mob)+com.planet_ink.coffee_mud.Libraries.Crownfall5eMonk2024.speedBonus(mob)+com.planet_ink.coffee_mud.Libraries.Crownfall5eRanger2024.speedBonus(mob));}
  private boolean movement(CMMsg msg){
   return affected==msg.source() && !Crownfall5eInitiative.enrolled(msg.source())
    && (msg.sourceMinor()==CMMsg.TYP_ADVANCE||msg.sourceMinor()==CMMsg.TYP_RETREAT);

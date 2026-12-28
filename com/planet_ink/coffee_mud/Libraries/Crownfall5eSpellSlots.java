@@ -65,15 +65,46 @@ public final class Crownfall5eSpellSlots
         }
     }
 
+    private static final String NATURE_SLOT="CROWNFALL2024_NATURE_SLOT:";
+    private static final String RESURGENCE_SLOT="CROWNFALL2024_RESURGENCE_SLOT";
+
+    static boolean createNatureSlot(final MOB mob, final int level, final int slot)
+    {
+        synchronized(mob)
+        {
+            if(slot<2 || slot>8 || (slot%2)!=0 || Crownfall5eActiveFeatures.timing(mob).slotCastPending()
+            || Crownfall5eCharacterData.findByName(mob,NATURE_SLOT)!=null) return false;
+            final Slot balance=load(mob,"DRUID",level).get(slot-1);
+            if(balance.maximum==0 || !saveBalance(mob,PREFIX+slot+":",balance.current+1)) return false;
+            mob.addTattoo(NATURE_SLOT+slot);
+            return true;
+        }
+    }
+
+    static boolean createResurgenceSlot(final MOB mob, final int level)
+    {
+        synchronized(mob)
+        {
+            if(Crownfall5eActiveFeatures.timing(mob).slotCastPending() || mob.findTattoo(RESURGENCE_SLOT)!=null) return false;
+            final Slot balance=load(mob,"DRUID",level).get(0);
+            if(!saveBalance(mob,PREFIX+1+":",balance.current+1)) return false;
+            mob.addTattoo(RESURGENCE_SLOT);
+            return true;
+        }
+    }
+
     public static List<Slot> load(final MOB mob, final String className, final int level)
     {
         final int[] max=maximumSlots(className,level); final List<Slot> out=new ArrayList<Slot>();
         for(int i=0;i<max.length;i++)
         {
             final int n=i+1; final Tattoo t=Crownfall5eCharacterData.findByName(mob,PREFIX+n+":");
+            final int bonus="DRUID".equalsIgnoreCase(className) && max[i]>0
+                && (mob.findTattoo(NATURE_SLOT+n)!=null || (n==1 && mob.findTattoo(RESURGENCE_SLOT)!=null))?1:0;
+            final int limit=max[i]+bonus;
             int cur=max[i];
-            if(t!=null) try { cur=Math.max(0,Math.min(max[i],Integer.parseInt(t.getTattooName().substring((PREFIX+n+":").length())))); } catch(final Exception e) { cur=max[i]; }
-            out.add(new Slot(n,max[i],cur));
+            if(t!=null) try { cur=Math.max(0,Math.min(limit,Integer.parseInt(t.getTattooName().substring((PREFIX+n+":").length())))); } catch(final Exception e) { cur=max[i]; }
+            out.add(new Slot(n,limit,cur));
         }
         return out;
     }
@@ -86,7 +117,7 @@ public final class Crownfall5eSpellSlots
             final List<Slot> slots=load(mob,className,level);
             if(slotLevel<1 || slotLevel>slots.size()) return false;
             final Slot slot=slots.get(slotLevel-1);
-            if(!Crownfall5eSpellSlots2024.canSpendSlot(className,level,slotLevel,slot.current))
+            if(slot.current<1)
                 return false;
             return saveBalance(mob,PREFIX+slotLevel+":",slot.current-1);
         }
@@ -146,6 +177,8 @@ public final class Crownfall5eSpellSlots
             for(int i=1;i<=9;i++)
                 clearBalance(mob,PREFIX+i+":");
             clearBalance(mob,PACT_PREFIX);
+            clearBalance(mob,NATURE_SLOT);
+            if(mob.findTattoo(RESURGENCE_SLOT)!=null) mob.delTattoo(RESURGENCE_SLOT);
         }
     }
 

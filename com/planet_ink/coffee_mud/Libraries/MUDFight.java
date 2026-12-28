@@ -1373,7 +1373,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		if(item instanceof Weapon)
 		{
 			weapon=(Weapon)item;
-			damageType=weapon.weaponDamageType();
+			damageType=source==null?weapon.weaponDamageType():Crownfall5eWildShape.damageType(source,weapon.weaponDamageType());
 		}
         if(force) damageType=Weapon.TYPE_BURSTING;
         if(weapon!=null && target!=null)
@@ -1391,7 +1391,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                 extraForce=Math.max(0,extraForce-(reduction-radiantReduction));
             }
             damageInt=resistDamage(target,damageType,force,damageInt)
-                +resistDamage(target,radiant>0 && Crownfall5eCleric2024.necroticStrike(source)?Weapon.TYPE_CORRUPTING:Weapon.TYPE_LASERING,false,radiant)+extraForce;
+                +resistDamage(target,bonusDamageType(source,radiant),false,radiant)+extraForce;
         }
 		final int grazeLimit=damageInt; // Preserve any resistance reduction before room processing.
 		if(graze && damageInt<=0) return null;
@@ -1468,6 +1468,14 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             Crownfall5eRogueFeatures.applyUncannyDodge(target,source,damage));
     }
 
+    private static int bonusDamageType(final MOB source, final int amount)
+    {
+        if(amount<=0) return Weapon.TYPE_LASERING;
+        if(Crownfall5eCleric2024.necroticStrike(source)) return Weapon.TYPE_CORRUPTING;
+        final int elemental=Crownfall5eDruid2024.strikeType(source);
+        return elemental<0?Weapon.TYPE_LASERING:elemental;
+    }
+
     private static int resistDamage(final MOB target, final int type, final boolean force, final int damage)
     {
         final int rage=force ? damage : Crownfall5eActiveFeatures.resistRageDamage(target,type,damage);
@@ -1514,7 +1522,11 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                     && (sourceM.getVictim()!=targetM || sourceM.rangeToTarget()<=Crownfall5eMovement.reach(weapon));
                 radiant=Crownfall5eDivineSmite.consumeOnHit(sourceM,targetM,melee,criticalHit)
                     +Crownfall5eImprovedDivineSmite.damage(sourceM,melee,criticalHit);
-                if(rolledAttack && !unarmed) radiant+=Crownfall5eCleric2024.divineStrike(sourceM,criticalHit);
+                if(rolledAttack)
+                {
+                    if(!unarmed) radiant+=Crownfall5eCleric2024.divineStrike(sourceM,criticalHit);
+                    if(!unarmed || Crownfall5eWildShape.active(sourceM)) radiant+=Crownfall5eDruid2024.primalStrike(sourceM,criticalHit);
+                }
 				if(rolledAttack) damageInt+=attack.brutalDamage();
 			}
 			if(damageInt > 0)
@@ -1534,7 +1546,11 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             if(delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE)
             {
                 if(sneak!=null && delivered.value()>0) sneak.delivered(sourceM,targetM,weapon);
-                if(rolledAttack) Crownfall5eMonk2024.stunningStrike(sourceM,targetM,weapon,unarmed);
+                if(rolledAttack)
+                {
+                    Crownfall5eMonk2024.stunningStrike(sourceM,targetM,weapon,unarmed);
+                    Crownfall5eWildShape.hit(sourceM,targetM,weapon);
+                }
             }
             if(rolledAttack && !monkStrike && delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE && weapon!=null)
             {

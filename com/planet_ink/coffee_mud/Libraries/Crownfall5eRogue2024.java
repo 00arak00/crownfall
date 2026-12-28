@@ -138,7 +138,7 @@ public final class Crownfall5eRogue2024
         }
     }
 
-    private static boolean adjacentAlly(final MOB source, final MOB target, final Room room)
+    static boolean adjacentAlly(final MOB source, final MOB target, final Room room)
     {
         final Set<MOB> group=source.getGroupMembers(new HashSet<>());
         for(int i=0;i<room.numInhabitants();i++)

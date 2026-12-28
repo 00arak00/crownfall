@@ -195,7 +195,7 @@ public final class Crownfall5eConcentration
 
     static boolean canCastRitual(final MOB caster, final Crownfall5eSpellCatalog.Spell spell)
     {
-        if(spell==null || !spell.ritual) return false;
+        if(spell==null || !spell.ritual || !Crownfall5eDruid2024.canCastShaped(caster,spell)) return false;
         final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(caster);
         if(record.characterClass==null || !spell.availableTo(record.characterClass.name())) return false;
         final String className=record.characterClass.name();

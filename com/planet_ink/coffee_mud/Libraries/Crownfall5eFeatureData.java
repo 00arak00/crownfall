@@ -45,9 +45,6 @@ public final class Crownfall5eFeatureData
         if(amount<=0) throw new IllegalArgumentException("Spend amount must be positive.");
         if("Monk".equalsIgnoreCase(className) && "Focus Points".equalsIgnoreCase(resource))
             return Crownfall5eResourceLedger2024.spend(mob,"Monk","Focus Points",level,amount);
-        // Archdruid spends no Wild Shape uses; preserve the existing tattoo ledger.
-        if(Crownfall5eArchdruid.bypassesResourceSpend(className,level,resource,amount))
-            return true;
         final List<Entry> entries=load(mob,className,level,charisma);
         boolean found=false; final List<Entry> changed=new ArrayList<Entry>();
         for(final Entry e:entries)
@@ -103,7 +100,9 @@ public final class Crownfall5eFeatureData
         final List<Entry> changed=new ArrayList<Entry>();
         for(final Entry e:entries)
             {
-            final boolean partial=type==Crownfall5eFeatures.RestType.SHORT && "CLERIC".equalsIgnoreCase(className) && e.name.equals("Channel Divinity");
+            final boolean partial=type==Crownfall5eFeatures.RestType.SHORT &&
+                (("CLERIC".equalsIgnoreCase(className) && e.name.equals("Channel Divinity"))
+                || ("DRUID".equalsIgnoreCase(className) && e.name.equals(Crownfall5eWildShape.POOL)));
             final int current=partial?Math.min(e.maximum,e.current+1)
                 :(type==Crownfall5eFeatures.RestType.LONG || e.refresh==Crownfall5eFeatures.RestType.SHORT)?e.maximum:e.current;
             changed.add(new Entry(e.name,current,e.maximum,e.refresh));

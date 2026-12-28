@@ -32,6 +32,8 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5ePaladin2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eRanger2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSorcerousRestoration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eArchdruid;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eDruid2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildShape;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellSlots.CastResult;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
@@ -196,7 +198,9 @@ public class Crownfall5e extends StdCommand
                 + "  5E PRIMAL             Show Barbarian level-20 Primal Champion status (auto-applied)\n"
                 + "  5E SUPERIOR           Show Bard level-20 Superior Inspiration status (encounter-start recovery)\n"
                 + "  5E SORCEROUS          Show Sorcerer level-20 Sorcerous Restoration status\n"
-                + "  5E ARCHDRUID         Show Druid level-20 unlimited Wild Shape status\n"
+                + "  5E WILDSHAPE [LEARN <form>|SWAP <old> <new>|<form>|REVERT]   Druid forms\n"
+                + "  5E DRUID [ORDER|COMPANION|RESURGENCE|FURY|NATURE]   2024 Druid features\n"
+                + "  5E ARCHDRUID         Show Evergreen Wild Shape and Nature Magician\n"
                 + "  5E MASTERY <1st ID> <2nd ID>  Set Wizard level-18 Spell Mastery choices\n"
                 + "  5E SIGNATURE <3rd ID> <3rd ID> Set Wizard level-20 Signature Spells\n"
                 + "  5E WIZARD FEATURES    Show Wizard capstone selections\n"
@@ -244,6 +248,7 @@ public class Crownfall5e extends StdCommand
                 return false;
             }
             Crownfall5eCharacterData.save(mob, chosen, 0L);
+            if(chosen==Crownfall5eCombat.CoreClass.DRUID) Crownfall5eDruid2024.learnDruidic(mob);
             mob.tell("Your Crownfall 5e class is now " + chosen.name() + ". You are level 1 with 0 5e XP.");
             mob.tell("Your class choice is saved with your character. This does not change your native CoffeeMud class or level.");
             return false;
@@ -273,9 +278,12 @@ public class Crownfall5e extends StdCommand
         }
         if(sub.equals("ARCHDRUID"))
         {
-            final Record dr=Crownfall5eCharacterData.load(mob);
-            if(dr==null) mob.tell("No Crownfall 5e character record found.");
-            else mob.tell(Crownfall5eArchdruid.status(dr.characterClass==null?null:dr.characterClass.name(),dr.level));
+            mob.tell(Crownfall5eArchdruid.status(mob));
+            return false;
+        }
+        if(sub.equals("WILDSHAPE") || sub.equals("DRUID"))
+        {
+            druidFeatures(mob,sub,commands);
             return false;
         }
         if(sub.equals("SORCEROUS"))
@@ -1047,6 +1055,48 @@ public class Crownfall5e extends StdCommand
         return mob.charStats().getStat(CharStats.STAT_CHARISMA);
     }
 
+    private void druidFeatures(final MOB mob, final String sub, final List<String> args)
+    {
+        final String cmd=args.size()>2?args.get(2).toUpperCase(java.util.Locale.ROOT):"STATUS";
+        final String result;
+        if(sub.equals("WILDSHAPE"))
+        {
+            if(cmd.equals("STATUS")) result=Crownfall5eWildShape.status(mob);
+            else if(cmd.equals("LEARN") && args.size()>3)
+                result=Crownfall5eWildShape.learn(mob,String.join(" ",args.subList(3,args.size())));
+            else if(cmd.equals("SWAP") && args.size()==5)
+                result=Crownfall5eWildShape.queueSwap(mob,args.get(3),args.get(4));
+            else result=Crownfall5eWildShape.transform(mob,String.join(" ",args.subList(2,args.size())));
+        }
+        else
+        {
+            switch(cmd)
+            {
+            case "STATUS": result=Crownfall5eWildShape.status(mob); break;
+            case "ORDER":
+                result=args.size()==4 || args.size()==5?Crownfall5eDruid2024.order(mob,args.get(3),args.size()==5?args.get(4):null)
+                    :"Use 5E DRUID ORDER WARDEN or ORDER MAGICIAN <cantrip ID>.";
+                break;
+            case "RESURGENCE":
+                result=args.size()==4?Crownfall5eDruid2024.resurgence(mob,featureSlot(args.get(3)),args.get(3).equalsIgnoreCase("SLOT"))
+                    :"Use 5E DRUID RESURGENCE <slot level|SLOT>. SLOT exchanges a use for a first-level slot.";
+                break;
+            case "NATURE":
+                result=args.size()==4?Crownfall5eDruid2024.natureMagician(mob,featureSlot(args.get(3))):"Use 5E DRUID NATURE <uses>.";
+                break;
+            case "COMPANION":
+                result=args.size()==4?Crownfall5eDruid2024.companion(mob,args.get(3).equalsIgnoreCase("SHAPE")?0:featureSlot(args.get(3)))
+                    :"Use 5E DRUID COMPANION <SHAPE|slot level>.";
+                break;
+            case "FURY":
+                result=args.size()==4?Crownfall5eDruid2024.fury(mob,args.get(3)):"Use 5E DRUID FURY <POTENT|COLD|FIRE|LIGHTNING|THUNDER>.";
+                break;
+            default: result="Use 5E DRUID [ORDER|COMPANION|RESURGENCE|FURY|NATURE].";
+            }
+        }
+        if(result!=null) mob.tell(result);
+    }
+
     private void bardCleric(final MOB mob, final String cls, final List<String> args)
     {
         final String cmd=args.size()>2?args.get(2).toUpperCase(java.util.Locale.ROOT):"STATUS";
@@ -1106,7 +1156,7 @@ public class Crownfall5e extends StdCommand
         final List<String> targets=new ArrayList<>(args.subList(id+1,args.size()));
         final String result=Crownfall5eDivineIntervention.cast(mob,spell,wish,()->{
             final Ability nativeSpell=CMClass.getAbility(spell.id);
-            if(nativeSpell==null && !spell.id.equals(Crownfall5eCleric2024.FLAME))
+            if(nativeSpell==null && !spell.id.equals(Crownfall5eCleric2024.FLAME) && !spell.id.equals(Crownfall5eDruid2024.WISP))
             {
                 mob.tell("This catalog entry requires its own class casting feature.");
                 return false;
@@ -1537,6 +1587,10 @@ public class Crownfall5e extends StdCommand
         final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(requested);
         if(spell==null)
         { mob.tell("That ability is not yet in the Crownfall 5e spell catalog. Use 5E SPELL LIST to see supported spells."); return; }
+        if(!Crownfall5eDruid2024.canCastShaped(mob,spell))
+        { mob.tell("You cannot cast that spell in Wild Shape. Beast Spells unlocks at Druid level 18."); return; }
+        if(Crownfall5eDruid2024.armorBlocksSpells(mob))
+        { mob.tell("You lack training with your worn armor."); return; }
         final int slotLevel=featureSlot(commands.get(2));
         if(spell.id.equals(Crownfall5eRanger2024.MARK) || spell.id.equals(Crownfall5ePaladin2024.STEED_SPELL)
         || spell.id.equals(Crownfall5ePaladin2024.SMITE_SPELL))
@@ -1584,15 +1638,15 @@ public class Crownfall5e extends StdCommand
             if(Crownfall5eSpellcasting.isSpellAbility(a) && a.ID().equalsIgnoreCase(requested))
             { selected=a; break; }
         }
-        final boolean sacred=spell.id.equals(Crownfall5eCleric2024.FLAME);
+        final boolean custom=spell.id.equals(Crownfall5eCleric2024.FLAME) || spell.id.equals(Crownfall5eDruid2024.WISP);
         final boolean secret=r.characterClass==Crownfall5eCombat.CoreClass.BARD && !spell.availableTo("BARD");
-        final boolean granted=Crownfall5eCleric2024.grantsCantrip(mob,spell.id);
+        final boolean granted=Crownfall5eCleric2024.grantsCantrip(mob,spell.id) || Crownfall5eDruid2024.grantsCantrip(mob,spell.id);
         if(selected==null && (secret || granted))
         {
             selected=CMClass.getAbility(spell.id);
             if(selected!=null) selected.setProficiency(100);
         }
-        if(selected==null && !sacred)
+        if(selected==null && !custom)
         { mob.tell("You must know the mapped CoffeeMud ability "+requested+" before casting it."); return; }
         final List<String> spellArgs=new ArrayList<>(commands.subList(4,commands.size()));
         final Ability castingAbility=selected;
@@ -1650,6 +1704,8 @@ public class Crownfall5e extends StdCommand
         final String cls=record.characterClass.name();
         final int score=mob.charStats().getStat(Crownfall5eSpellcasting.abilityStat(cls));
         return Crownfall5eConcentration.invoke(mob,spell,()->{
+            if(spell.id.equals(Crownfall5eDruid2024.WISP))
+                return Crownfall5eDruid2024.starryWisp(mob,classTarget(mob,String.join(" ",args)),cls,record.level);
             if(spell.id.equals(Crownfall5eCleric2024.FLAME))
                 return Crownfall5eCleric2024.sacredFlame(mob,classTarget(mob,String.join(" ",args)),record.level,cls.equals("CLERIC"));
             if(ability instanceof Prayer_CureLight)
@@ -1917,7 +1973,7 @@ public class Crownfall5e extends StdCommand
                 proficient,record.characterClass.name(),record.level);
         final int score=mob.charStats().getStat(stat);
         final int bonus=Crownfall5eCombat.skillCheckBonus(score,record.level,proficient,expertise)
-            +Crownfall5eCleric2024.thaumaturgeBonus(mob,skill)
+            +Crownfall5eCleric2024.thaumaturgeBonus(mob,skill)+Crownfall5eDruid2024.magicianBonus(mob,skill)
             +(!proficient && skill!=null && record.characterClass==Crownfall5eCombat.CoreClass.BARD && record.level>=2
                 ?Crownfall5eCombat.proficiencyBonus(record.level)/2:0);
         int finalDie=die;

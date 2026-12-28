@@ -75,14 +75,19 @@ public final class Crownfall5eCleric2024
 
     static boolean weaponProficiency(final MOB mob, final Weapon weapon)
     {
-        if(weapon==null || protector(mob) || Crownfall5eCombat.weaponProfileForID(weapon.ID())==null) return true;
+        return protector(mob) || !martialWeapon(weapon);
+    }
+
+    static boolean martialWeapon(final Weapon weapon)
+    {
+        if(weapon==null || Crownfall5eCombat.weaponProfileForID(weapon.ID())==null) return false;
         switch(weapon.ID().toLowerCase(Locale.ROOT))
         {
         case "shortsword": case "scimitar": case "rapier": case "longsword": case "sabre": case "sword":
         case "katana": case "battleaxe": case "warhammer": case "trident": case "greatsword": case "twohandedsword":
         case "claymore": case "greataxe": case "glaive": case "halberd": case "stdbow":
-            return false;
-        default: return true;
+            return true;
+        default: return false;
         }
     }
 

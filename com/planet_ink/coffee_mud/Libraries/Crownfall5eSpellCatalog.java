@@ -52,6 +52,8 @@ public final class Crownfall5eSpellCatalog
     }
 
     private static final Spell[] SPELLS = {
+        new Spell("Spell_CrownfallStarryWisp","Starry Wisp",0,"BARD|DRUID",
+            "Action","60 feet","Until the end of your next turn","Crownfall resolves a ranged spell attack and radiant damage; the target glows and loses invisibility."),
         new Spell("Spell_CrownfallSacredFlame","Sacred Flame",0,"CLERIC",
             "Action","60 feet","Instantaneous","Crownfall resolves a Dexterity save against scaling radiant damage."),
         new Spell("Spell_CrownfallHuntersMark","Hunter's Mark",1,"RANGER",

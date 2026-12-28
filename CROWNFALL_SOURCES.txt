@@ -169,3 +169,5 @@ com/planet_ink/coffee_mud/MOBS/StdMOB.java
 com/planet_ink/coffee_mud/core/database/MOBloader.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eRanger2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eCleric2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eDruid2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eWildShape.java
