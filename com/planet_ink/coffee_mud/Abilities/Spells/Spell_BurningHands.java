@@ -15,6 +15,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat.SavingThrow;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkDefense;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMetamagic;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
 import com.planet_ink.coffee_mud.MOBS.interfaces.*;
 import com.planet_ink.coffee_mud.Races.interfaces.*;
@@ -115,11 +116,13 @@ public class Spell_BurningHands extends Spell
 			targets.add(target);
 			start=i+1;
 		}
+        if(!Crownfall5eMetamagic.selectSaveTargets(mob,targets)) return false;
 		final List<CMMsg> casts=new ArrayList<CMMsg>();
 		for(final MOB target:targets)
 		{
-			final CMMsg cast=CMClass.getMsg(mob,target,this,CMMsg.MASK_HANDS|somaticCastCode(mob,target,false),
-				casts.isEmpty()?L("^S<S-NAME> incant(s), and a fan of flames erupts!^?")+CMLib.protocol().msp("fireball.wav",40):null);
+			final CMMsg cast=CMClass.getMsg(mob,target,this,Crownfall5eMetamagic.castCode(mob,CMMsg.MASK_HANDS|somaticCastCode(mob,target,false)),
+                casts.isEmpty() ? Crownfall5eMetamagic.subtle(mob)?L("A fan of magic erupts!") :
+                    L("^S<S-NAME> incant(s), and a fan of magic erupts!^?")+CMLib.protocol().msp("fireball.wav",40) : null);
 			if(!room.okMessage(mob,cast)) return false;
 			casts.add(cast);
 		}
@@ -129,7 +132,9 @@ public class Spell_BurningHands extends Spell
 			return maliciousFizzle(mob,first,L("<S-NAME> incant(s), but flub(s) the spell."));
 
 		invoker=mob;
-		final int damage=Crownfall5eSpellcasting.burningHandsDamage(slotLevel,CMLib.dice());
+		final int damage=Crownfall5eMetamagic.damage(mob,CMLib.dice(),slotLevel+2,6);
+        final int damageType=Crownfall5eMetamagic.damageType(mob,Weapon.TYPE_BURNING);
+        final String damageName=damageType==Weapon.TYPE_BURNING?"fire":"transmuted";
 		for(final CMMsg cast:casts)
 		{
 			if(!(cast.target() instanceof MOB)) continue;
@@ -137,19 +142,25 @@ public class Spell_BurningHands extends Spell
 			if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()) continue;
 			room.send(mob,cast);
 			if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()) continue;
-			final int save=Crownfall5eSpellcasting.rollSpellSave(target,SavingThrow.DEXTERITY,saveDC);
+			if(Crownfall5eMetamagic.careful(mob,target))
+            {
+                mob.tell("Careful Spell protects "+target.name()+" from Burning Hands.");
+                continue;
+            }
+			final int save=Crownfall5eSpellcasting.rollSpellSaveWithModifiers(target,SavingThrow.DEXTERITY,saveDC,false,
+                Crownfall5eMetamagic.heightened(target));
 			final boolean evasion=Crownfall5eMonkDefense.hasEvasion(target) && !Crownfall5eConditions.incapacitated(target) && save!=Integer.MIN_VALUE
 				&& CMLib.flags().isAliveAwakeMobile(target,true);
 			final int resolved=Crownfall5eSpellcasting.dexterityHalfDamage(damage,save>=saveDC,evasion);
 			if(save==Integer.MIN_VALUE)
-				mob.tell(L("Burning Hands: @x1 automatically fails the Dexterity save. @x2 fire damage before defenses.",
-					target.name(mob),Integer.toString(resolved)));
+				mob.tell(L("Burning Hands: @x1 automatically fails the Dexterity save. @x2 @x3 damage before defenses.",
+					target.name(mob),Integer.toString(resolved),damageName));
 			else
-				mob.tell(L("Burning Hands: @x1 rolls @x2 vs Dexterity DC @x3. @x4 fire damage before defenses.",
-					target.name(mob),Integer.toString(save),Integer.toString(saveDC),Integer.toString(resolved)));
+				mob.tell(L("Burning Hands: @x1 rolls @x2 vs Dexterity DC @x3. @x4 @x5 damage before defenses.",
+					target.name(mob),Integer.toString(save),Integer.toString(saveDC),Integer.toString(resolved),damageName));
 			if(resolved>0)
-				CMLib.combat().postDamage(mob,target,this,resolved,CMMsg.MASK_ALWAYS|CMMsg.TYP_FIRE,
-					Weapon.TYPE_BURNING,L("The flaming hands <DAMAGE> <T-NAME>!"));
+				CMLib.combat().postDamage(mob,target,this,resolved,CMMsg.MASK_ALWAYS|(damageType==Weapon.TYPE_BURNING?CMMsg.TYP_FIRE:CMMsg.TYP_DAMAGE),
+                    damageType,L("Burning Hands <DAMAGES> <T-NAME>!"));
 		}
 		return true;
 	}

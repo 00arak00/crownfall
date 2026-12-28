@@ -14,6 +14,7 @@ import com.planet_ink.coffee_mud.Libraries.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMetamagic;
 import com.planet_ink.coffee_mud.Libraries.MUDFight;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
 import com.planet_ink.coffee_mud.MOBS.interfaces.*;
@@ -71,6 +72,12 @@ public class Spell_ShockingGrasp extends Spell
 		return Ability.FLAG_ELECTRICBASED;
 	}
 
+    @Override
+    public int maxRange()
+    {
+        return Crownfall5eSpellcasting.resolvesCombat(this)?Crownfall5eMetamagic.touchRange():super.maxRange();
+    }
+
 	public boolean invokeCrownfall(final MOB mob, final List<String> commands, final int level, final int attackBonus)
 	{
 		return Crownfall5eSpellcasting.withResolvedCombat(this,()->invokeSpellAttack(mob,commands,level,attackBonus));
@@ -80,24 +87,24 @@ public class Spell_ShockingGrasp extends Spell
 	{
 		final MOB target=getTarget(mob,commands,null);
 		if(target==null) return false;
-		if(!Crownfall5eSpellcasting.inSpellRange(mob,target,0))
+		if(!Crownfall5eSpellcasting.inSpellRange(mob,target,Crownfall5eMetamagic.touchRange(mob)))
 		{
-			mob.tell(L("Shocking Grasp requires a target within touch range."));
+			mob.tell(L("Shocking Grasp requires a target within the spell’s range."));
 			return false;
 		}
 		final Room room=mob.location();
-		final CMMsg cast=CMClass.getMsg(mob,target,this,CMMsg.MASK_HANDS|verbalCastCode(mob,target,false),
-			L("^S<S-NAME> grab(s) at <T-NAMESELF>.^?")+CMLib.protocol().msp("shock.wav",40));
+		final CMMsg cast=CMClass.getMsg(mob,target,this,Crownfall5eMetamagic.castCode(mob,CMMsg.MASK_HANDS|verbalCastCode(mob,target,false)),
+            Crownfall5eMetamagic.subtle(mob)?null:L("^S<S-NAME> reach(es) toward <T-NAMESELF>.^?")+CMLib.protocol().msp("shock.wav",40));
 		if(!room.okMessage(mob,cast) || !super.invoke(mob,commands,target,false,0)) return false;
 		if(!proficiencyCheck(mob,0,false))
 			return maliciousFizzle(mob,target,L("<S-NAME> grab(s) at <T-NAMESELF>, but fizzle(s) the spell."));
 		room.send(mob,cast);
 		if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()) return true;
 
-		final int natural=Crownfall5eSpellcasting.rollMeleeSpellAttack(mob,target);
 		final int armorClass=Crownfall5eCombat.armorClass(target);
+        final int natural=Crownfall5eMetamagic.seek(mob,Crownfall5eSpellcasting.rollMeleeSpellAttack(mob,target),attackBonus,armorClass);
 		final boolean hit=Crownfall5eSpellcasting.spellAttackHits(natural,attackBonus,armorClass);
-		final boolean critical=hit && (natural==20 || Crownfall5eConditions.downed(target));
+		final boolean critical=hit && (natural==20 || (Crownfall5eConditions.downed(target) && Crownfall5eSpellcasting.inSpellRange(mob,target,0)));
 		mob.tell(L("Shocking Grasp: d20 @x1, total @x2 vs AC @x3. @x4",
 			Integer.toString(natural),Integer.toString(natural+attackBonus),Integer.toString(armorClass),
 			hit?(critical?L("Critical hit."):L("Hit.")):L("Miss.")));
@@ -105,12 +112,15 @@ public class Spell_ShockingGrasp extends Spell
 		{
 			com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.suppressOpportunity(target);
 			invoker=mob;
-			final int damage=Crownfall5eSpellcasting.shockingGraspDamage(level,critical,CMLib.dice());
+			final int dice=level>=17?4:level>=11?3:level>=5?2:1;
+            final int damage=Crownfall5eMetamagic.damage(mob,CMLib.dice(),dice*(critical?2:1),8);
+            final int type=Crownfall5eMetamagic.damageType(mob,Weapon.TYPE_STRIKING);
+            final int code=CMMsg.MASK_ALWAYS|(type==Weapon.TYPE_STRIKING?CMMsg.TYP_ELECTRIC:CMMsg.TYP_DAMAGE);
 			final CombatLibrary combat=CMLib.combat();
 			final String effect=L("The shocking grasp <DAMAGES> <T-NAME>!");
 			if(combat instanceof MUDFight)
-				((MUDFight)combat).postSpellAttackDamage(mob,target,this,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_ELECTRIC,Weapon.TYPE_STRIKING,effect,critical);
-			else combat.postDamage(mob,target,this,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_ELECTRIC,Weapon.TYPE_STRIKING,effect);
+				((MUDFight)combat).postSpellAttackDamage(mob,target,this,damage,code,type,effect,critical);
+			else combat.postDamage(mob,target,this,damage,code,type,effect);
 		}
 		return true;
 	}

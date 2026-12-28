@@ -16,6 +16,7 @@ public final class Crownfall5eResources2024 {
   if(c.equals("BARBARIAN")&&r.equals("RAGE")) return level>=17?6:level>=12?5:level>=6?4:level>=3?3:2;
   if(c.equals("FIGHTER")&&r.equals("SECOND WIND")) return level>=10?4:level>=4?3:2;
   if(c.equals("MONK")&&r.equals("FOCUS POINTS")) return level>=2?level:0;
+  if(c.equals("SORCERER")&&r.equals("INNATE SORCERY")) return 2;
   if(c.equals("SORCERER")&&r.equals("SORCERY POINTS")) return level>=2?level:0;
   if(c.equals("CLERIC")&&r.equals("CHANNEL DIVINITY")) return level>=18?4:level>=6?3:level>=2?2:0;
   if(c.equals("PALADIN")) {

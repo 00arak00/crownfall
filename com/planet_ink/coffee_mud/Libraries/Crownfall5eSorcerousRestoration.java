@@ -1,46 +1,48 @@
 package com.planet_ink.coffee_mud.Libraries;
 
-import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 
-/** 2014 Sorcerer level-20 Sorcerous Restoration. */
 public final class Crownfall5eSorcerousRestoration
 {
+    private static final String USED="CROWNFALL5E_SORCEROUS_RESTORATION";
     private Crownfall5eSorcerousRestoration() {}
 
-    public static boolean eligible(final String classID, final int level)
+    public static boolean eligible(final String cls, final int level)
     {
-        return (classID!=null) && classID.equalsIgnoreCase("SORCERER") && (level>=20);
+        return "SORCERER".equalsIgnoreCase(cls) && level>=5;
     }
 
-    /** Restore up to four expended points, never exceeding the Sorcerer's maximum. */
-    public static int recoveryAmount(final int current, final int maximum)
+    static int recoveryAmount(final int current, final int level)
     {
-        if((current<0)||(maximum<0)||(current>maximum))
-            throw new IllegalArgumentException("Sorcery point values must satisfy 0 <= current <= maximum.");
-        return Math.min(4,maximum-current);
+        if(current<0 || current>level) throw new IllegalArgumentException("Invalid Sorcery Point balance.");
+        return level<5?0:Math.min(level/2,level-current);
     }
 
-    /** Called when the adapter processes a short rest; returns points actually restored. */
     public static int onShortRest(final MOB mob)
     {
         if(mob==null) return 0;
-        final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(mob);
-        if(!eligible(record.characterClass==null?null:record.characterClass.name(),record.level)) return 0;
-        final int charisma=mob.charStats().getStat(CharStats.STAT_CHARISMA);
-        return Crownfall5eFeatureData.restore(mob,"SORCERER",record.level,charisma,"Sorcery Points",4);
+        final int level=Crownfall5eSorcerer2024.level(mob);
+        if(level<5) return 0;
+        synchronized(mob)
+        {
+            if(mob.findTattoo(USED)!=null) return 0;
+            final int amount=recoveryAmount(Crownfall5eSorcerer2024.points(mob,level),level);
+            final int restored=Crownfall5eSorcerer2024.restore(mob,level,amount);
+            if(restored>0) mob.addTattoo(USED);
+            return restored;
+        }
+    }
+
+    static void onLongRest(final MOB mob)
+    {
+        if(mob.findTattoo(USED)!=null) mob.delTattoo(USED);
     }
 
     public static String status(final MOB mob)
     {
-        if(mob==null) return "Sorcerous Restoration requires a Sorcerer of level 20.";
-        final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(mob);
-        if(!eligible(record.characterClass==null?null:record.characterClass.name(),record.level))
-            return "Sorcerous Restoration unlocks at Sorcerer level 20.";
-        final int charisma=mob.charStats().getStat(CharStats.STAT_CHARISMA);
-        for(final Crownfall5eFeatureData.Entry entry:Crownfall5eFeatureData.load(mob,"SORCERER",record.level,charisma))
-            if(entry.name.equalsIgnoreCase("Sorcery Points"))
-                return "Sorcerous Restoration is active. Sorcery Points: "+entry.current+"/"+entry.maximum+". Each short rest restores up to 4 expended points.";
-        return "Sorcerous Restoration is unlocked, but the Sorcery Points resource pool is unavailable.";
+        final int level=Crownfall5eSorcerer2024.level(mob);
+        if(level<5) return "Sorcerous Restoration requires Sorcerer level 5.";
+        return mob.findTattoo(USED)!=null?"Sorcerous Restoration returns after a long rest."
+            :"Sorcerous Restoration can return up to "+level/2+" points on your next short rest.";
     }
 }

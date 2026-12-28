@@ -222,6 +222,7 @@ public final class Crownfall5eRest
     static void death(final MOB mob)
     {
         Crownfall5eDruid2024.leaveWorld(mob);
+        Crownfall5eSorcerer2024.endInnate(mob);
         if(mob.playerStats()==null) return;
         synchronized(mob) { write(mob,PREFIX,null); }
     }
@@ -323,6 +324,7 @@ public final class Crownfall5eRest
         else
         {
             if(r.characterClass==Crownfall5eCombat.CoreClass.DRUID) Crownfall5eDruid2024.onLongRest(mob,r.level);
+            if(r.characterClass==Crownfall5eCombat.CoreClass.SORCERER) Crownfall5eSorcerer2024.onLongRest(mob,r.level);
             Crownfall5eMobMastery2024.onLongRest(mob);
             Crownfall5eMonkFeatures.clearTemporaryEffects(mob);
             Crownfall5eSpellSlots.restoreLongRest(mob);

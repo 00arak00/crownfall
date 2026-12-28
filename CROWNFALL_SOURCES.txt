@@ -171,3 +171,5 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eRanger2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eCleric2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eDruid2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eWildShape.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eSorcerer2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eMetamagic.java

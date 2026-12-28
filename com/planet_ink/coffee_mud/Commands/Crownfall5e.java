@@ -2,6 +2,7 @@ package com.planet_ink.coffee_mud.Commands;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 import java.util.ArrayList;
 import java.util.Enumeration;
 
@@ -31,6 +32,8 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eBardFeatures;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5ePaladin2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eRanger2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSorcerousRestoration;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSorcerer2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMetamagic;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eArchdruid;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eDruid2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildShape;
@@ -91,7 +94,7 @@ public class Crownfall5e extends StdCommand
         if(cls.equalsIgnoreCase("Barbarian")) resource="Rage";
         else if(cls.equalsIgnoreCase("Fighter")) resource="Second Wind";
         else if(cls.equalsIgnoreCase("Monk")) resource="Focus Points";
-        else if(cls.equalsIgnoreCase("Sorcerer")) resource="Sorcery Points";
+        else if(cls.equalsIgnoreCase("Sorcerer")) { mob.tell(Crownfall5eSorcerer2024.status(mob)); return; }
         else if(cls.equalsIgnoreCase("Cleric")) { mob.tell(Crownfall5eCleric2024.status(mob)); return; }
         else
         {
@@ -200,6 +203,8 @@ public class Crownfall5e extends StdCommand
                 + "  5E SORCEROUS          Show Sorcerer level-20 Sorcerous Restoration status\n"
                 + "  5E WILDSHAPE [LEARN <form>|SWAP <old> <new>|<form>|REVERT]   Druid forms\n"
                 + "  5E DRUID [ORDER|COMPANION|RESURGENCE|FURY|NATURE]   2024 Druid features\n"
+                + "  5E SORCERER [INNATE|FONT CREATE/SPEND <slot>]   Innate Sorcery and Font of Magic\n"
+                + "  5E METAMAGIC [LEARN|REPLACE]   Learn options; use CAST <slot> <spell> META <options> [targets]\n"
                 + "  5E ARCHDRUID         Show Evergreen Wild Shape and Nature Magician\n"
                 + "  5E MASTERY <1st ID> <2nd ID>  Set Wizard level-18 Spell Mastery choices\n"
                 + "  5E SIGNATURE <3rd ID> <3rd ID> Set Wizard level-20 Signature Spells\n"
@@ -279,6 +284,11 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("ARCHDRUID"))
         {
             mob.tell(Crownfall5eArchdruid.status(mob));
+            return false;
+        }
+        if(sub.equals("SORCERER") || sub.equals("METAMAGIC"))
+        {
+            sorcererFeatures(mob,sub,commands);
             return false;
         }
         if(sub.equals("WILDSHAPE") || sub.equals("DRUID"))
@@ -1055,6 +1065,25 @@ public class Crownfall5e extends StdCommand
         return mob.charStats().getStat(CharStats.STAT_CHARISMA);
     }
 
+    private void sorcererFeatures(final MOB mob, final String sub, final List<String> args)
+    {
+        final String cmd=args.size()>2?args.get(2).toUpperCase(java.util.Locale.ROOT):"STATUS";
+        final String result;
+        if(sub.equals("METAMAGIC"))
+        {
+            if(cmd.equals("STATUS")) result=Crownfall5eMetamagic.status(mob);
+            else if(cmd.equals("LEARN") && args.size()==4) result=Crownfall5eMetamagic.choose(mob,args.get(3),null);
+            else if(cmd.equals("REPLACE") && args.size()==5) result=Crownfall5eMetamagic.choose(mob,args.get(4),args.get(3));
+            else result="Use 5E METAMAGIC [LEARN <option>|REPLACE <old> <new>].";
+        }
+        else if(cmd.equals("STATUS")) result=Crownfall5eSorcerer2024.status(mob);
+        else if(cmd.equals("INNATE") && args.size()==3) result=Crownfall5eSorcerer2024.innate(mob);
+        else if(cmd.equals("FONT") && args.size()==5 && (args.get(3).equalsIgnoreCase("CREATE") || args.get(3).equalsIgnoreCase("SPEND")))
+            result=Crownfall5eSorcerer2024.font(mob,featureSlot(args.get(4)),args.get(3).equalsIgnoreCase("CREATE"));
+        else result="Use 5E SORCERER [INNATE|FONT <CREATE|SPEND> <slot>].";
+        if(result!=null) mob.tell(result);
+    }
+
     private void druidFeatures(final MOB mob, final String sub, final List<String> args)
     {
         final String cmd=args.size()>2?args.get(2).toUpperCase(java.util.Locale.ROOT):"STATUS";
@@ -1565,7 +1594,7 @@ public class Crownfall5e extends StdCommand
         if(stat<0) { mob.tell("Your 5e class does not have spellcasting."); return; }
         final int score=mob.charStats().getStat(stat);
         mob.tell("5e spellcasting ability: "+(stat==CharStats.STAT_INTELLIGENCE?"Intelligence":(stat==CharStats.STAT_WISDOM?"Wisdom":"Charisma")));
-        mob.tell("Spell save DC: "+Crownfall5eSpellcasting.spellSaveDC(r.characterClass.name(),r.level,score));
+        mob.tell("Spell save DC: "+(Crownfall5eSpellcasting.spellSaveDC(r.characterClass.name(),r.level,score)+Crownfall5eSorcerer2024.saveBonus(mob)));
         mob.tell("Spell attack bonus: +"+Crownfall5eSpellcasting.spellAttackBonus(r.characterClass.name(),r.level,score));
         mob.tell("These are 5e reference values; CoffeeMud's native spell resistance and mana rules still apply.");
     }
@@ -1648,21 +1677,26 @@ public class Crownfall5e extends StdCommand
         }
         if(selected==null && !custom)
         { mob.tell("You must know the mapped CoffeeMud ability "+requested+" before casting it."); return; }
-        final List<String> spellArgs=new ArrayList<>(commands.subList(4,commands.size()));
+        final boolean hasMeta=commands.size()>4 && commands.get(4).equalsIgnoreCase("META");
+        if(hasMeta && commands.size()<6) { mob.tell("Specify Metamagic options after META."); return; }
+        final Crownfall5eMetamagic.Plan metamagic;
+        try { metamagic=Crownfall5eMetamagic.plan(mob,spell,hasMeta?commands.get(5):null); }
+        catch(final IllegalArgumentException invalid) { mob.tell(invalid.getMessage()); return; }
+        final List<String> spellArgs=new ArrayList<>(commands.subList(hasMeta?6:4,commands.size()));
         final Ability castingAbility=selected;
         final boolean cureWounds=spell.id.equals("Prayer_CureLight");
         final boolean burningHands=spell.id.equals("Spell_BurningHands");
-        final java.util.function.BooleanSupplier invoke=()->invokeMapped(mob,r,spell,castingAbility,spellArgs,slotLevel,false);
+        final java.util.function.BooleanSupplier invoke=()->metamagic.invoke(()->invokeMapped(mob,r,spell,castingAbility,spellArgs,slotLevel,false));
         final CastResult result;
-        final Cost cost=spell.castingTime.equals("Bonus action") ? Cost.BONUS : Cost.MAGIC;
+        final Cost cost=metamagic.quickened() || spell.castingTime.equals("Bonus action") ? Cost.BONUS : Cost.MAGIC;
         try(final Use use=Crownfall5eInitiative.reserve(mob,cost,true))
         {
-            if(use==null) return;
+            if(!metamagic.actionAvailable(use)) return;
             final java.util.function.BooleanSupplier authorized=()->Crownfall5eInitiative.invokeSpell(mob,invoke);
             result=usesSlot
                 ? Crownfall5eSpellSlots.castWithSlot(mob,r.characterClass.name(),r.level,slotLevel,authorized)
                 : (authorized.getAsBoolean() ? CastResult.CAST : CastResult.INVOKE_FAILED);
-            if(result==CastResult.CAST || result==CastResult.SPEND_FAILED) use.spend();
+            if(result==CastResult.CAST || result==CastResult.SPEND_FAILED) metamagic.spendAction(use);
         }
         if(result==CastResult.NOT_YOUR_TURN)
         { mob.tell("Wait for your Crownfall turn."); return; }
@@ -1693,7 +1727,7 @@ public class Crownfall5e extends StdCommand
         }
         else if(spell.level==0) mob.tell("You cast the cantrip without expending a 5e spell slot.");
         if(wizardFreeCast) mob.tell("Wizard capstone: "+spell.name+" was cast without expending a spell slot.");
-        if(slotLevel>spell.level && !cureWounds && !burningHands)
+        if(slotLevel>spell.level && !cureWounds && !burningHands && !("SORCERER".equals(r.characterClass.name()) && spell.id.equals("Spell_Invisibility")))
             mob.tell("The selected higher-level slot is tracked, but CoffeeMud's native spell effect is not yet scaled for upcasting.");
         mob.tell("Native CoffeeMud mana costs and resistance rules still apply. Only spells in the current mapped catalog are accepted.");
     }
@@ -1711,11 +1745,46 @@ public class Crownfall5e extends StdCommand
             if(ability instanceof Prayer_CureLight)
                 return ((Prayer_CureLight)ability).invokeCrownfall(mob,args,slot,score,intervention);
             if(ability instanceof Spell_BurningHands)
-                return ((Spell_BurningHands)ability).invokeCrownfall(mob,args,slot,Crownfall5eSpellcasting.spellSaveDC(cls,record.level,score));
+                return ((Spell_BurningHands)ability).invokeCrownfall(mob,args,slot,Crownfall5eSpellcasting.spellSaveDC(cls,record.level,score)+Crownfall5eSorcerer2024.saveBonus(mob));
             if(ability instanceof Spell_ShockingGrasp)
                 return ((Spell_ShockingGrasp)ability).invokeCrownfall(mob,args,record.level,Crownfall5eSpellcasting.spellAttackBonus(cls,record.level,score));
+            if(cls.equals("SORCERER") && spell.id.equals("Spell_Invisibility") && (slot>2 || Crownfall5eMetamagic.twinned(mob)))
+                return castInvisibility(mob,ability,args,slot-1+(Crownfall5eMetamagic.twinned(mob)?1:0));
             return ability.invoke(mob,args,null,intervention,0);
         });
+    }
+
+    private boolean castInvisibility(final MOB caster, final Ability ability, final List<String> args, final int maximum)
+    {
+        final Set<MOB> targets=new java.util.LinkedHashSet<>();
+        final String text=String.join(" ",args);
+        if(text.isEmpty()) targets.add(caster);
+        else for(final String name:text.split("\\+",-1))
+        {
+            final MOB target=name.trim().isEmpty()?null:classTarget(caster,name.trim());
+            if(target==null || target.amDead() || target.location()!=caster.location()
+            || (target!=caster && (!Crownfall5eSpellcasting.inSpellRange(caster,target,0) || !CMLib.flags().canBeSeenBy(target,caster))))
+            {
+                caster.tell("Choose living targets within touch range separated by +.");
+                return false;
+            }
+            targets.add(target);
+        }
+        if(targets.size()>maximum || (Crownfall5eMetamagic.twinned(caster) && targets.size()<2))
+        {
+            caster.tell("Choose "+(Crownfall5eMetamagic.twinned(caster)?"at least two and ":"")+"up to "+maximum+" target(s).");
+            return false;
+        }
+        boolean applied=false;
+        for(final MOB target:targets)
+        {
+            if(!ability.invoke(caster,new ArrayList<>(),target,applied,0))
+            {
+                if(!applied) return false;
+            }
+            else applied=true;
+        }
+        return applied;
     }
 
     private void spendSpellSlot(final MOB mob, final List<String> commands)

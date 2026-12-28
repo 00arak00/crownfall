@@ -28,6 +28,7 @@ public final class Crownfall5eConcentration
     {
         final Crownfall5eSpellCatalog.Spell spell;
         final long deadline;
+        final boolean extended;
         final WeakReference<MOB> caster;
         final List<String> ritualArgs;
         final WeakReference<Room> ritualRoom;
@@ -39,6 +40,7 @@ public final class Crownfall5eConcentration
         {
             this.caster=new WeakReference<MOB>(mob);
             this.spell=spell;
+            this.extended=Crownfall5eMetamagic.extended(mob);
             this.ritualArgs=ritualArgs;
             ritualRoom=ritualArgs==null ? null : new WeakReference<Room>(mob.location());
             deadline=now+(ritualArgs==null ? TimeUnit.SECONDS.toNanos(seconds) : RITUAL_NANOS);
@@ -62,7 +64,8 @@ public final class Crownfall5eConcentration
     static boolean invokeTimed(final MOB caster, final Crownfall5eSpellCatalog.Spell spell, final int seconds,
                                final BooleanSupplier nativeCast)
     {
-        final Cast cast=new Cast(caster,spell,null,System.nanoTime(),seconds);
+        final int duration=Crownfall5eMetamagic.extended(caster)?(int)Math.min(86400L,2L*seconds):seconds;
+        final Cast cast=new Cast(caster,spell,null,System.nanoTime(),duration);
         return invoke(caster,cast,ACTIVE.put(caster,cast),nativeCast);
     }
 
@@ -98,6 +101,15 @@ public final class Crownfall5eConcentration
         {
             if(!cast.ended)
             {
+                if(cast.extended)
+                {
+                    final int ticks=com.planet_ink.coffee_mud.core.CMath.s_int(effect.getStat("TICKDOWN"));
+                    if(ticks>0 && ticks<Integer.MAX_VALUE)
+                    {
+                        final long tickMillis=Math.max(1,com.planet_ink.coffee_mud.core.CMProps.getTickMillis());
+                        effect.setStat("TICKDOWN",Long.toString(Math.min(2L*ticks,86_400_000L/tickMillis)));
+                    }
+                }
                 cast.effects.add(new WeakReference<Ability>(effect));
                 return;
             }
@@ -288,7 +300,7 @@ public final class Crownfall5eConcentration
         if(damage<=0 || !refresh(caster,cast)) return;
         if(cast.spell.id.equals(Crownfall5eRanger2024.MARK) && Crownfall5eRanger2024.level(caster)>=13) return;
         final int dc=damageSaveDC(damage);
-        final int total=Crownfall5eSpellcasting.rollSpellSave(caster,Crownfall5eCombat.SavingThrow.CONSTITUTION,dc);
+        final int total=Crownfall5eSpellcasting.rollSpellSaveWithModifiers(caster,Crownfall5eCombat.SavingThrow.CONSTITUTION,dc,cast.extended,false);
         if(total>=dc)
             caster.tell("Concentration maintained ("+total+" vs. DC "+dc+").");
         else if(end(caster,cast))

@@ -65,6 +65,29 @@ public final class Crownfall5eSpellSlots
         }
     }
 
+    private static final String FONT_SLOTS="CROWNFALL2024_FONT_SLOTS:";
+
+    private static int fontSlots(final MOB mob, final int slot)
+    {
+        final String prefix=FONT_SLOTS+slot+":";
+        final Tattoo saved=Crownfall5eCharacterData.findByName(mob,prefix);
+        if(saved==null) return 0;
+        try { return Math.max(0,Integer.parseInt(saved.getTattooName().substring(prefix.length()))); }
+        catch(final NumberFormatException invalid) { return 0; }
+    }
+
+    static boolean createFontSlot(final MOB mob, final int level, final int slot)
+    {
+        synchronized(mob)
+        {
+            if(Crownfall5eSorcerer2024.slotCost(level,slot)==0 || Crownfall5eActiveFeatures.timing(mob).slotCastPending()) return false;
+            final Slot balance=load(mob,"SORCERER",level).get(slot-1);
+            final int count=fontSlots(mob,slot);
+            if(!saveBalance(mob,PREFIX+slot+":",balance.current+1)) return false;
+            return saveBalance(mob,FONT_SLOTS+slot+":",count+1);
+        }
+    }
+
     private static final String NATURE_SLOT="CROWNFALL2024_NATURE_SLOT:";
     private static final String RESURGENCE_SLOT="CROWNFALL2024_RESURGENCE_SLOT";
 
@@ -101,7 +124,7 @@ public final class Crownfall5eSpellSlots
             final int n=i+1; final Tattoo t=Crownfall5eCharacterData.findByName(mob,PREFIX+n+":");
             final int bonus="DRUID".equalsIgnoreCase(className) && max[i]>0
                 && (mob.findTattoo(NATURE_SLOT+n)!=null || (n==1 && mob.findTattoo(RESURGENCE_SLOT)!=null))?1:0;
-            final int limit=max[i]+bonus;
+            final int limit=max[i]+bonus+("SORCERER".equalsIgnoreCase(className) && max[i]>0 && n<=5?fontSlots(mob,n):0);
             int cur=max[i];
             if(t!=null) try { cur=Math.max(0,Math.min(limit,Integer.parseInt(t.getTattooName().substring((PREFIX+n+":").length())))); } catch(final Exception e) { cur=max[i]; }
             out.add(new Slot(n,limit,cur));
@@ -178,6 +201,7 @@ public final class Crownfall5eSpellSlots
                 clearBalance(mob,PREFIX+i+":");
             clearBalance(mob,PACT_PREFIX);
             clearBalance(mob,NATURE_SLOT);
+            clearBalance(mob,FONT_SLOTS);
             if(mob.findTattoo(RESURGENCE_SLOT)!=null) mob.delTattoo(RESURGENCE_SLOT);
         }
     }

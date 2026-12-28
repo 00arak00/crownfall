@@ -79,10 +79,12 @@ public final class Crownfall5eSpellcasting
         final boolean prone=Crownfall5eMobTopple2024.prone(target);
         final boolean aim=Crownfall5eInitiative.consumeAim(caster);
         final boolean conditionAdvantage=Crownfall5eMartialConditions.grantsAttackAdvantage(target);
+        final boolean innate=Crownfall5eSorcerer2024.active(caster);
         final boolean advantage=!Crownfall5eRogueFeatures.suppressesAttackAdvantage(target)
-            && (aim || conditionAdvantage || Crownfall5eRanger2024.precise(caster,target) || Crownfall5eRanger2024.unseenInCombat(caster,target) || prone || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
+            && (aim || conditionAdvantage || innate || Crownfall5eRanger2024.precise(caster,target) || Crownfall5eRanger2024.unseenInCombat(caster,target) || (prone && Crownfall5eMobTopple2024.range(caster,target)<=0) || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
         final boolean disadvantage=Crownfall5eRanger2024.unseenInCombat(target,caster) || Crownfall5ePaladin2024.seesFearSource(caster) || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
             || (Crownfall5eMonkFocus2024.dodgeActive(target) && CMLib.flags().canBeSeenBy(caster,target));
+        if(innate && advantage && !disadvantage) caster.tell("Innate Sorcery grants advantage on the spell attack.");
         return Crownfall5eCombat.rollD20(advantage,disadvantage);
     }
 
@@ -93,6 +95,18 @@ public final class Crownfall5eSpellcasting
 
     static int rollSpellSave(final MOB target, final SavingThrow save, final int dc, final boolean fearOrCharm)
     {
+        return rollSpellSave(target,save,dc,fearOrCharm,false,false);
+    }
+
+    public static int rollSpellSaveWithModifiers(final MOB target, final SavingThrow save, final int dc,
+                                                final boolean advantage, final boolean disadvantage)
+    {
+        return rollSpellSave(target,save,dc,false,advantage,disadvantage);
+    }
+
+    private static int rollSpellSave(final MOB target, final SavingThrow save, final int dc, final boolean fearOrCharm,
+                                    final boolean grantedAdvantage, final boolean imposedDisadvantage)
+    {
         if((Crownfall5eConditions.downed(target) || Crownfall5eMartialConditions.incapacitated(target)) && (save==SavingThrow.STRENGTH || save==SavingThrow.DEXTERITY))
             return Integer.MIN_VALUE;
         final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(target);
@@ -100,9 +114,9 @@ public final class Crownfall5eSpellcasting
         final boolean proficient=Crownfall5eCombat.classSavingThrowProficient(className,save)
             || (className!=null && Crownfall5eRogueFeatures.hasSlipperyMind(className,record.level,save))
             || (className!=null && Crownfall5eMonkFeatures.hasDiamondSoul(className,record.level));
-        final boolean advantage=(save==SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(target))
+        final boolean advantage=grantedAdvantage || (save==SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(target))
             || Crownfall5eBarbarian2024.advantageOnSave(target,save);
-        final boolean disadvantage=Crownfall5eRecklessAttack.staggeredSave(target);
+        final boolean disadvantage=imposedDisadvantage || Crownfall5eRecklessAttack.staggeredSave(target);
         final int modifier=Crownfall5eCombat.savingThrowBonus(target.charStats().getStat(save.abilityCode),record.level,proficient)
             +Crownfall5eAuraOfProtection.bonusFor(target);
         final int rolled=Crownfall5eCombat.rollD20(advantage,disadvantage)+modifier;
