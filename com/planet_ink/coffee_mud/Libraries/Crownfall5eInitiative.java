@@ -591,6 +591,7 @@ public final class Crownfall5eInitiative
     {
         if(!automatic && Crownfall5eConditions.downed(mob)) return "Initiative resolves your turn while you are unconscious.";
         final MOB next;
+        final long ended;
         final String result;
         synchronized(Crownfall5eInitiative.class)
         {
@@ -598,12 +599,14 @@ public final class Crownfall5eInitiative
             if(encounter==null) return "You are not in Crownfall initiative.";
             if(encounter.owner.mob!=mob || encounter.npcActing) return "Only the current combatant can end their turn.";
             if(!encounter.owner.budget.pending.isEmpty()) return "Wait for your current action to resolve.";
+            ended=encounter.turn;
             advance(encounter,encounter.order.indexOf(encounter.owner)+1);
             if(!MEMBERS.containsKey(mob)) return "The initiative encounter ended.";
             next=encounter.owner.mob;
             result=describe(encounter);
         }
         Crownfall5eMartialConditions.endTurn(mob);
+        Crownfall5eIllusionist2024.endTurn(mob,ended);
         if(next!=mob && !next.isMonster()) next.tell("It is your Crownfall turn.");
         return result;
     }

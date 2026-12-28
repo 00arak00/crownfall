@@ -385,7 +385,7 @@ public final class Crownfall5eDruid2024
         final int ac=Crownfall5eCombat.armorClass(target);
         if(roll!=1 && !Crownfall5eSpellcasting.spellAttackHits(roll,bonus,ac))
             bonus+=Crownfall5eActiveFeatures.consumeBardicInspirationBonus(caster);
-        if(!Crownfall5eSpellcasting.spellAttackHits(roll,bonus,ac))
+        if(!Crownfall5eSpellcasting.attackLands(caster,target,roll,bonus,ac))
         {
             caster.tell("Starry Wisp misses.");
             return true;

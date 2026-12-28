@@ -147,7 +147,46 @@ public class Crownfall5eSpellSlotsTest
   verifyConcentration(command);
   verifyAbjurer(d20Rolls);
   verifyDiviner(d20Rolls);
+  verifyIllusionist();
   verifyRitualCasting(command);
+ }
+
+ private static void verifyIllusionist()
+ {
+  final FakeMob caster=new FakeMob(), attacker=new FakeMob();
+  Crownfall5eCharacterData.save(caster.mob,Crownfall5eCombat.CoreClass.WIZARD,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(caster.mob,"WIZARD",3,"Illusionist"),"choose 2024 Illusionist alias");
+  require(Crownfall5eIllusionist2024.grantsCantrip(caster.mob,Crownfall5eIllusionist2024.MINOR),"Improved Illusions grants Minor Illusion");
+  require(Crownfall5eIllusionist2024.savant(caster.mob,Crownfall5eIllusionist2024.SILENT).contains("adds")
+      && Crownfall5eIllusionist2024.savant(caster.mob,"Spell_MirrorImage").contains("adds")
+      && !Crownfall5eIllusionist2024.savant(caster.mob,"Spell_Invisibility").contains("adds"),"two starting Illusion Savant choices");
+  final Crownfall5eIllusionist2024.Cast minor=Crownfall5eIllusionist2024.cast(caster.mob,
+      Crownfall5eSpellCatalog.find(Crownfall5eIllusionist2024.MINOR),0,false,new ArrayList<>(Arrays.asList("BOTH","BENCH","Footsteps")));
+  require(minor.bonus() && minor.custom() && minor.invoke(()->Crownfall5eIllusionist2024.verbalOmitted(caster.mob))
+      && !Crownfall5eIllusionist2024.verbalOmitted(caster.mob),"Minor Illusion supports paired effects and scoped silent casting");
+  require(Crownfall5eIllusionist2024.rangeFeet(30,true)==90 && Crownfall5eIllusionist2024.rangeFeet(5,true)==5,"only ranges of at least 10 feet increase");
+  Crownfall5eCharacterData.save(caster.mob,Crownfall5eCombat.CoreClass.WIZARD,Crownfall5eCombat.xpForLevel(10));
+  require(Crownfall5eIllusionist2024.alwaysPrepared(caster.mob,Crownfall5eIllusionist2024.BEAST)
+      && Crownfall5eIllusionist2024.alwaysPrepared(caster.mob,Crownfall5eIllusionist2024.FEY),"both Phantasmal Creatures spells are always prepared");
+  final Crownfall5eIllusionist2024.Cast free=Crownfall5eIllusionist2024.cast(caster.mob,
+      Crownfall5eSpellCatalog.find(Crownfall5eIllusionist2024.BEAST),2,true,new ArrayList<>());
+  require(!free.invoke(()->false) && free.invoke(()->true) && !free.invoke(()->true),"a failed summon preserves the free cast");
+  require(Crownfall5eIllusionist2024.spiritHP(true,"AIR",2,true)==10 && Crownfall5eIllusionist2024.spiritHP(true,"LAND",3,false)==35
+      && Crownfall5eIllusionist2024.spiritHP(false,"FUMING",4,false)==40,"spectral summon HP uses the correct form and slot");
+  Crownfall5eIllusionist2024.rest(caster.mob,false);
+  require(!free.invoke(()->true),"short rest preserves free-cast expenditure");
+  Crownfall5eIllusionist2024.rest(caster.mob,true);
+  require(free.invoke(()->true),"long rest restores a free summon");
+  require(Crownfall5eIllusionist2024.ready(caster.mob,true).contains("readied"),"ready Illusory Self");
+  require(!Crownfall5eSpellcasting.attackLands(attacker.mob,caster.mob,1,20,10)
+      && Crownfall5eIllusionist2024.status(caster.mob).contains("Illusory Self: available"),"a miss does not spend Illusory Self");
+  require(!Crownfall5eSpellcasting.attackLands(attacker.mob,caster.mob,20,20,10)
+      && Crownfall5eIllusionist2024.status(caster.mob).contains("Illusory Self: spent"),"a critical hit can be redirected");
+  require(Crownfall5eIllusionist2024.recharge(caster.mob,1).contains("level 2 or higher")
+      && Crownfall5eIllusionist2024.recharge(caster.mob,2).contains("restored"),"only level 2 or higher restores Illusory Self");
+  require(Crownfall5eIllusionist2024.reality(caster.mob,"").contains("level 14"),"Illusory Reality has a level gate");
+  Crownfall5eCharacterData.save(caster.mob,Crownfall5eCombat.CoreClass.WIZARD,Crownfall5eCombat.xpForLevel(14));
+  require(Crownfall5eIllusionist2024.reality(caster.mob,"").contains("slotted Silent Image"),"Illusory Reality needs a qualifying active image");
  }
 
  private static void verifyDiviner(final int[] d20Rolls)

@@ -153,7 +153,7 @@ public abstract class Crownfall5eCombatSpell extends Spell
     {
         final int armor=Crownfall5eCombat.armorClass(target);
         final int die=Crownfall5eMetamagic.seek(caster,Crownfall5eSpellcasting.rollRangedSpellAttack(caster,target),attackBonus,armor);
-        final boolean hit=Crownfall5eSpellcasting.spellAttackHits(die,attackBonus,armor);
+        final boolean hit=Crownfall5eSpellcasting.attackLands(caster,target,die,attackBonus,armor);
         final boolean critical=hit && (die==20 || (Crownfall5eConditions.downed(target)
             && Crownfall5eSpellcasting.inSpellRange(caster,target,0)));
         caster.tell(name()+": d20 "+die+", total "+(die+attackBonus)+" vs AC "+armor+". "+(hit?"Hit.":"Miss."));

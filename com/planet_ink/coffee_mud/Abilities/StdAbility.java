@@ -2633,6 +2633,8 @@ public class StdAbility implements Ability
 			affectType=CMMsg.MSG_CAST_ATTACK_VERBAL_SPELL;
 		if(auto)
 			affectType=affectType|CMMsg.MASK_ALWAYS;
+		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eIllusionist2024.verbalOmitted(mob))
+			affectType &= ~(CMMsg.MASK_MOUTH|CMMsg.MASK_SOUND);
 		return modifyCastCode(affectType, mob, target, auto);
 	}
 

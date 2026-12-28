@@ -305,7 +305,7 @@ public final class Crownfall5eInvocations
         final int bonus=Crownfall5eSpellcasting.spellAttackBonus("WARLOCK",level,charisma);
         final int die=Crownfall5eSpellcasting.rollRangedSpellAttack(caster,target);
         final int ac=Crownfall5eCombat.armorClass(target);
-        if(!Crownfall5eSpellcasting.spellAttackHits(die,bonus,ac))
+        if(!Crownfall5eSpellcasting.attackLands(caster,target,die,bonus,ac))
         {
             caster.tell("Eldritch Blast misses "+target.name()+" ("+(die+bonus)+" vs. AC "+ac+").");
             return;

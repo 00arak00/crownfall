@@ -461,6 +461,8 @@ public final class Crownfall5eCombat
     {
         if(defender == null)
             return 10;
+        final int spiritArmor=Crownfall5eIllusionist2024.spiritArmor(defender);
+        if(spiritArmor>=0) return spiritArmor;
         final int shapeArmor=Crownfall5eWildShape.armor(defender);
         if(shapeArmor>=0) return shapeArmor;
         final int dex = defender.charStats().getStat(CharStats.STAT_DEXTERITY);
@@ -535,6 +537,7 @@ public final class Crownfall5eCombat
         if(attacker!=null && defender!=null)
         {
             result.hit=hitTest(attacker,defender,attackTool,primaryWeaponRoll,result);
+            if(result.hit && Crownfall5eIllusionist2024.deflect(attacker,defender)) { result.hit=false; result.critical=false; }
             if(!result.hit) Crownfall5eFighterFeatures.missed(attacker,defender);
         }
         return result;

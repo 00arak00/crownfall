@@ -74,6 +74,12 @@ public final class Crownfall5eSpellcasting
         return natural==20 || (natural!=1 && natural+attackBonus>=armorClass);
     }
 
+    public static boolean attackLands(final MOB caster, final MOB target, final int natural,
+                                      final int attackBonus, final int armorClass)
+    {
+        return spellAttackHits(natural,attackBonus,armorClass) && !Crownfall5eIllusionist2024.deflect(caster,target);
+    }
+
     public static int rollMeleeSpellAttack(final MOB caster, final MOB target)
     {
         return rollSpellAttack(caster,target,false);

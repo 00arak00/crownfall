@@ -16,7 +16,7 @@ public final class Crownfall5eSpellCatalog
         public final String classes;
         public final int concentrationSeconds;
         public final boolean ritual;
-        public final boolean evocation, abjuration, divination, resolvedDamage, sculptable;
+        public final boolean evocation, abjuration, divination, illusion, resolvedDamage, sculptable;
         public final String castingTime;
         public final String range;
         public final String duration;
@@ -58,6 +58,8 @@ public final class Crownfall5eSpellCatalog
             this.concentrationSeconds=concentrationSeconds;
             this.ritual=ritual;
             this.evocation=evocation;
+            this.illusion=id.equals(Crownfall5eIllusionist2024.MINOR) || id.equals(Crownfall5eIllusionist2024.SILENT)
+                || id.equals("Spell_Invisibility") || id.equals("Spell_MirrorImage") || id.equals("Spell_Blur");
             this.divination=id.equals("Spell_DetectMagic") || id.equals("Spell_ComprehendLangs")
                 || id.equals("Spell_IdentifyObject") || id.equals("Spell_DetectInvisible");
             this.abjuration=id.equals("Spell_MageArmor") || id.equals("Spell_Shield") || id.equals("Spell_Alarm")
@@ -97,6 +99,14 @@ public final class Crownfall5eSpellCatalog
             "Bonus action","90 feet","Up to 1 hour","Adds necrotic damage on hits and disadvantages one kind of ability check. Higher Pact slots extend concentration.",3600,false),
         new Spell(Crownfall5eWarlockSpells.AGATHYS,"Armor of Agathys",1,"WARLOCK",
             "Bonus action","Self","1 hour","Offers 5 temporary hit points and retaliates on melee hits for 5 cold damage per slot level."),
+        new Spell(Crownfall5eIllusionist2024.SILENT,"Silent Image",1,"BARD|SORCERER|WIZARD",
+            "Action","60 feet","Up to 10 minutes","Creates an illusory object. Use BENCH, TABLE, SCREEN, STATUE, or BRIDGE.",600,false),
+        new Spell(Crownfall5eIllusionist2024.BEAST,"Summon Beast",2,"DRUID|RANGER",
+            "Action","90 feet","Up to 1 hour","An Illusionist can summon a spectral spirit. Use LAND, AIR, or WATER.",3600,false),
+        new Spell(Crownfall5eIllusionist2024.FEY,"Summon Fey",3,"DRUID|RANGER|WARLOCK|WIZARD",
+            "Action","90 feet","Up to 1 hour","An Illusionist can summon a spectral spirit. Use FUMING, MIRTHFUL, or TRICKSY.",3600,false),
+        new Spell("Spell_Blur","Blur",2,"SORCERER|WIZARD",
+            "Action","Self","Up to 1 minute","Uses native blur with a Crownfall concentration cap.",60,false),
         new Spell("Spell_MinorImage","Minor Illusion",0,"BARD|SORCERER|WARLOCK|WIZARD",
             "Action","30 feet","1 minute","Uses the native illusion effect and targeting."),
         new Spell("Spell_Levitate","Levitate",2,"SORCERER|WIZARD",
@@ -198,6 +208,7 @@ public final class Crownfall5eSpellCatalog
         if(spell.evocation) b.append("School: Evocation\n");
         if(spell.abjuration) b.append("School: Abjuration\n");
         if(spell.divination) b.append("School: Divination\n");
+        if(spell.illusion) b.append("School: Illusion\n");
         b.append("2024 casting time: ").append(spell.castingTime).append(" | Range: ").append(spell.range)
             .append(" | Duration: ").append(spell.duration);
         if(spell.concentrationSeconds>0) b.append(" (concentration)");
