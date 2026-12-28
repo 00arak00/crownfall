@@ -109,7 +109,7 @@ public final class Crownfall5eSpellcasting
         final boolean disadvantage=(ranged && ((prone && !nearby) || threatened(caster))) || Crownfall5eRanger2024.unseenInCombat(target,caster) || Crownfall5ePaladin2024.seesFearSource(caster) || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
             || (Crownfall5eMonkFocus2024.dodgeActive(target) && CMLib.flags().canBeSeenBy(caster,target));
         if(innate && advantage && !disadvantage) caster.tell("Innate Sorcery grants advantage on the spell attack.");
-        return Crownfall5eCombat.rollD20(advantage,disadvantage);
+        return Crownfall5eDiviner2024.roll(caster,Crownfall5eDiviner2024.Test.ATTACK,advantage,disadvantage);
     }
 
     public static int rollSpellSave(final MOB target, final SavingThrow save, final int dc)
@@ -149,7 +149,7 @@ public final class Crownfall5eSpellcasting
         final boolean disadvantage=imposedDisadvantage || Crownfall5eRecklessAttack.staggeredSave(target);
         final int modifier=Crownfall5eCombat.savingThrowBonus(target.charStats().getStat(save.abilityCode),record.level,proficient)
             +Crownfall5eAuraOfProtection.bonusFor(target);
-        final int rolled=Crownfall5eCombat.rollD20(advantage,disadvantage)+modifier;
+        final int rolled=Crownfall5eDiviner2024.roll(target,Crownfall5eDiviner2024.Test.SAVE,advantage,disadvantage)+modifier;
         final int result=save==SavingThrow.STRENGTH?Crownfall5eBarbarian2024.strengthTotal(target,rolled):rolled;
         final int countered=fearOrCharm?Crownfall5eBardFeatures.countercharm(target,result,dc,modifier,disadvantage):result;
         final int inspired=countered<dc ? countered+Crownfall5eBardFeatures.consume(target):countered;

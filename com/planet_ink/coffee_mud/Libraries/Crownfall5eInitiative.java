@@ -178,7 +178,7 @@ public final class Crownfall5eInitiative
 
     private static int initiativeRoll(final MOB actor)
     {
-        return Crownfall5eCombat.rollD20(Crownfall5eBarbarian2024.initiativeAdvantage(actor),Crownfall5eConditions.incapacitated(actor));
+        return Crownfall5eDiviner2024.roll(actor,Crownfall5eDiviner2024.Test.CHECK,Crownfall5eBarbarian2024.initiativeAdvantage(actor),Crownfall5eConditions.incapacitated(actor));
     }
 
     static synchronized String enter(final MOB actor, final MOB opponent, final int actorRoll, final int opponentRoll)

@@ -123,7 +123,7 @@ public final class Crownfall5eWizardTranscription
             final int dc=10+study.spell.level;
             final int bonus=Crownfall5eCombat.skillCheckBonus(mob.charStats().getStat(CharStats.STAT_INTELLIGENCE),level,
                 Crownfall5eWizard2024.proficient(mob,Skill.ARCANA),Crownfall5eWizard2024.expertise(mob,Skill.ARCANA));
-            final int total=Crownfall5eCombat.rollD20(false,Crownfall5eWarlockSpells.hexDisadvantage(mob,CharStats.STAT_INTELLIGENCE))+bonus;
+            final int total=Crownfall5eDiviner2024.roll(mob,Crownfall5eDiviner2024.Test.CHECK,false,Crownfall5eWarlockSpells.hexDisadvantage(mob,CharStats.STAT_INTELLIGENCE))+bonus;
             CMLib.beanCounter().subtractMoney(mob,GOLD,study.cost);
             if(scroll.usesRemaining()==1) scroll.destroy();
             else scroll.setUsesRemaining(scroll.usesRemaining()-1);

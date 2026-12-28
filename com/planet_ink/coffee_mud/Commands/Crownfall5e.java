@@ -2,6 +2,7 @@ package com.planet_ink.coffee_mud.Commands;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.ArrayList;
 import java.util.Enumeration;
@@ -60,6 +61,7 @@ import com.planet_ink.coffee_mud.Abilities.Spells.Spell_BurningHands;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_ShockingGrasp;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eEvoker2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eAbjurer2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eDiviner2024;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_DispelMagic;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_Fireball;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_Frost;
@@ -89,6 +91,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eAuraOfProtection;
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.core.CMSecurity;
 import com.planet_ink.coffee_mud.core.CMLib;
+import com.planet_ink.coffee_mud.core.CMProps;
 import com.planet_ink.coffee_mud.core.CMClass;
 
 /** Player-facing command shell for the Crownfall 5e rules layer. */
@@ -162,6 +165,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E CLASS <class>      Choose your core 5e class (once)\n"
                 + "  5E SUBCLASS [name|LIST] Choose or show a subclass for your class\n"
                 + "  5E EVOKER [SAVANT <spell ID>] Show Evoker features or claim a Savant spell\n"
+                + "  5E DIVINER [SAVANT <spell ID>|PORTENT <die> <ATTACK|CHECK|SAVE|ANY> [creature]|EYE <mode>]  Diviner features\n"
                 + "  5E ABJURER [SAVANT <spell ID>|RECHARGE <slot>|PROJECT <ally>|COUNTER <caster>]  Abjurer features\n"
                 + "  5E STYLE [style]      Choose/show Fighting Style (Archery, Defense, Dueling)\n"
                 + "  5E XP                 Show your 5e XP and level\n"
@@ -1038,6 +1042,11 @@ public class Crownfall5e extends StdCommand
                 mob.tell("That Fighting Style choice is unavailable. Use 5E STYLE to see the supported feats.");
             return false;
         }
+        if(sub.equals("DIVINER"))
+        {
+            useDiviner(mob,commands);
+            return false;
+        }
         if(sub.equals("ABJURER"))
         {
             useAbjurer(mob,commands);
@@ -1439,6 +1448,22 @@ public class Crownfall5e extends StdCommand
         catch(final IllegalArgumentException | IllegalStateException invalid) { mob.tell(invalid.getMessage()); }
     }
 
+    private void useDiviner(final MOB mob, final List<String> args)
+    {
+        if(args.size()==2) { mob.tell(Crownfall5eDiviner2024.status(mob)); return; }
+        final String option=args.get(2).toUpperCase(Locale.ROOT);
+        final String result;
+        if(args.size()==4 && option.equals("SAVANT")) result=Crownfall5eDiviner2024.savant(mob,args.get(3));
+        else if(args.size()==4 && option.equals("EYE")) result=Crownfall5eDiviner2024.activate(mob,args.get(3));
+        else if(args.size()==4 && option.equals("PORTENT") && args.get(3).equalsIgnoreCase("CANCEL"))
+            result=Crownfall5eDiviner2024.cancel(mob);
+        else if(args.size()>=5 && option.equals("PORTENT"))
+            result=Crownfall5eDiviner2024.ready(mob,CMath.s_int(args.get(3)),args.get(4),
+                args.size()==5?mob:classTarget(mob,String.join(" ",args.subList(5,args.size()))));
+        else result="Use 5E DIVINER [SAVANT <spell ID>|PORTENT <die> <ATTACK|CHECK|SAVE|ANY> [creature]|PORTENT CANCEL|EYE <DARKVISION|COMPREHENSION|SIGHT>].";
+        if(result!=null) mob.tell(result);
+    }
+
     private void useAbjurer(final MOB mob, final List<String> args)
     {
         if(args.size()==2) { mob.tell(Crownfall5eAbjurer2024.status(mob)); return; }
@@ -1779,7 +1804,9 @@ public class Crownfall5e extends StdCommand
         { mob.tell("You cannot cast that spell in Wild Shape. Beast Spells unlocks at Druid level 18."); return; }
         if(Crownfall5eDruid2024.armorBlocksSpells(mob))
         { mob.tell("You lack training with your worn armor."); return; }
-        final int slotLevel=featureSlot(commands.get(2));
+        final boolean freeRequested=commands.get(2).equalsIgnoreCase("FREE");
+        final boolean eyeCast=freeRequested && Crownfall5eDiviner2024.freeSight(mob,spell.id);
+        final int slotLevel=eyeCast?spell.level:featureSlot(commands.get(2));
         if(spell.id.equals(Crownfall5eRanger2024.MARK) || spell.id.equals(Crownfall5ePaladin2024.STEED_SPELL)
         || spell.id.equals(Crownfall5ePaladin2024.SMITE_SPELL))
         {
@@ -1792,7 +1819,7 @@ public class Crownfall5e extends StdCommand
             if(result!=null) mob.tell(result);
             return;
         }
-        if(slotLevel<0 || commands.get(2).equalsIgnoreCase("FREE"))
+        if(slotLevel<0 || (freeRequested && !eyeCast))
         { mob.tell("Spell-slot level must be 0 for a cantrip or 1 to 9 for a leveled spell."); return; }
         if(spell.id.equals(Crownfall5eAbjurer2024.COUNTER))
         { mob.tell("Set the Counterspell reaction with 5E ABJURER COUNTER <caster>."); return; }
@@ -1808,11 +1835,11 @@ public class Crownfall5e extends StdCommand
         if(wizard && spell.level==0 && !Crownfall5eWizardSpellbook.knowsCantrip(mob,spell.id))
         { mob.tell("Choose this Wizard cantrip before casting it. Use 5E LEARN or your long-rest cantrip swap."); return; }
         final boolean breakerPrepared=wizard && Crownfall5eAbjurer2024.alwaysPrepared(mob,spell.id);
-        if(wizard && spell.level>0 && !breakerPrepared && !Crownfall5eWizardSpellbook.knows(mob,spell.id))
+        if(wizard && spell.level>0 && !eyeCast && !breakerPrepared && !Crownfall5eWizardSpellbook.knows(mob,spell.id))
         { mob.tell(spell.name+" must be in your Wizard spellbook."); return; }
         if(spell.level>0 && Crownfall5ePreparedSpells.isPreparedCaster(className)
             && !Crownfall5ePreparedSpells.isPrepared(mob,spell.id)
-            && !breakerPrepared && !Crownfall5eWizardCapstones.alwaysPrepared(mob,className,r.level,spell.id))
+            && !eyeCast && !breakerPrepared && !Crownfall5eWizardCapstones.alwaysPrepared(mob,className,r.level,spell.id))
         { mob.tell(spell.name+" is not prepared. Use 5E PREPARE "+spell.id+" first."); return; }
         if(slotLevel<spell.level || slotLevel>9)
         { mob.tell(spell.name+" requires a level "+spell.level+" slot or higher. Use 0 only for cantrips."); return; }
@@ -1831,10 +1858,19 @@ public class Crownfall5e extends StdCommand
         catch(final IllegalArgumentException invalid) { mob.tell(invalid.getMessage()); return; }
         final boolean dispelBonus=breakerPrepared && (spellArgs.isEmpty() || !spellArgs.get(0).equalsIgnoreCase("ACTION"));
         if(breakerPrepared && !dispelBonus) spellArgs.remove(0);
-        final boolean wizardFreeCast=!evoker.overchannel() && Crownfall5eWizardCapstones.isFreeCast(mob,spell.id,spell.level,
+        final boolean wizardFreeCast=!eyeCast && !evoker.overchannel() && Crownfall5eWizardCapstones.isFreeCast(mob,spell.id,spell.level,
             r.characterClass.name(),r.level) && slotLevel==spell.level;
         final boolean freeSignature=wizardFreeCast && spell.level==3;
-        final boolean usesSlot=spell.level>0 && !wizardFreeCast;
+        final boolean usesSlot=spell.level>0 && !wizardFreeCast && !eyeCast;
+        final int recoverSlot;
+        if(spell.divination && spellArgs.size()>=2 && spellArgs.get(spellArgs.size()-2).equalsIgnoreCase("RECOVER"))
+        {
+            recoverSlot=featureSlot(spellArgs.get(spellArgs.size()-1));
+            if(!usesSlot || recoverSlot<1 || Crownfall5eDiviner2024.recovery(mob,spell,slotLevel,recoverSlot)==0)
+            { mob.tell("Expert Divination requires an expended slot of level 5 or lower and below the paid slot."); return; }
+            spellArgs.subList(spellArgs.size()-2,spellArgs.size()).clear();
+        }
+        else recoverSlot=0;
         final Crownfall5eAbjurer2024.Cast abjurer=Crownfall5eAbjurer2024.cast(mob,spell,slotLevel,usesSlot);
         final boolean pact=r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK;
         if(usesSlot && pact)
@@ -1904,7 +1940,11 @@ public class Crownfall5e extends StdCommand
             else mob.tell("The ability did not successfully invoke; no 5e spell slot was spent.");
             return;
         }
-        if(usesSlot && result==CastResult.CAST) Crownfall5eAbjurer2024.onSlotCast(mob,spell,slotLevel);
+        if(usesSlot && result==CastResult.CAST)
+        {
+            Crownfall5eAbjurer2024.onSlotCast(mob,spell,slotLevel);
+            Crownfall5eDiviner2024.onSlotCast(mob,spell,slotLevel,recoverSlot);
+        }
         Crownfall5eWarlock2024.interrupt(mob);
         if(spell.level>0) Crownfall5eRest.cast(mob,castingAbility);
         if(usesSlot)
@@ -1916,6 +1956,7 @@ public class Crownfall5e extends StdCommand
             else mob.tell("5e level "+slotLevel+" spell slot expended.");
         }
         else if(spell.level==0) mob.tell("You cast the cantrip without expending a 5e spell slot.");
+        if(eyeCast) mob.tell("The Third Eye casts See Invisibility without expending a spell slot.");
         if(wizardFreeCast) mob.tell("Wizard capstone: "+spell.name+" was cast without expending a spell slot.");
         if(slotLevel>spell.level && !warlockSpell && !cureWounds && !spell.resolvedDamage && !("SORCERER".equals(r.characterClass.name()) && spell.id.equals("Spell_Invisibility")))
             mob.tell("The selected higher-level slot is tracked, but CoffeeMud's native spell effect is not yet scaled for upcasting.");
@@ -1972,6 +2013,14 @@ public class Crownfall5e extends StdCommand
                 return ((Spell_ShockingGrasp)ability).invokeCrownfall(mob,args,record.level,attack);
             if(cls.equals("SORCERER") && spell.id.equals("Spell_Invisibility") && (slot>2 || Crownfall5eMetamagic.twinned(mob)))
                 return castInvisibility(mob,ability,args,slot-1+(Crownfall5eMetamagic.twinned(mob)?1:0));
+            if(spell.id.equals(Crownfall5eDiviner2024.SEE_INVISIBILITY))
+            {
+                if(!ability.invoke(mob,args,null,intervention,0)) return false;
+                final Ability sight=mob.fetchEffect(spell.id);
+                if(sight==null) return false;
+                sight.setStat("TICKDOWN",Long.toString((3600000L+CMProps.getTickMillis()-1)/CMProps.getTickMillis()));
+                return true;
+            }
             return ability.invoke(mob,args,null,intervention,0);
         });
     }
@@ -2258,9 +2307,10 @@ public class Crownfall5e extends StdCommand
         proficient|=Crownfall5eBarbarian2024.knowsSkill(mob,skill);
         disadvantage|=Crownfall5ePaladin2024.seesFearSource(mob) || Crownfall5eWarlockSpells.hexDisadvantage(mob,stat);
         advantage|=stat==CharStats.STAT_STRENGTH && Crownfall5eActiveFeatures.isRaging(mob);
-        final int first=Crownfall5eCombat.rollD20(false,false);
-        final int second=(advantage||disadvantage)?Crownfall5eCombat.rollD20(false,false):0;
-        final int die=Crownfall5eRogueFeatures.resolveReliableTalentRoll(first,second,advantage,disadvantage,
+        final int portent=Crownfall5eDiviner2024.replacement(mob,Crownfall5eDiviner2024.Test.CHECK);
+        final int first=portent==0?Crownfall5eCombat.rollD20(false,false):portent;
+        final int second=(portent==0 && (advantage||disadvantage))?Crownfall5eCombat.rollD20(false,false):0;
+        final int die=Crownfall5eRogueFeatures.resolveReliableTalentRoll(first,second,portent==0 && advantage,portent==0 && disadvantage,
                 proficient,record.characterClass.name(),record.level);
         final int score=mob.charStats().getStat(stat);
         final int bonus=Crownfall5eCombat.skillCheckBonus(score,record.level,proficient,expertise)
@@ -2378,7 +2428,7 @@ public class Crownfall5e extends StdCommand
         if(Crownfall5eBarbarian2024.advantageOnSave(mob,save)
         || (save==Crownfall5eCombat.SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(mob)))
             adv=true;
-        final int natural=Crownfall5eCombat.rollD20(adv,dis);
+        final int natural=Crownfall5eDiviner2024.roll(mob,Crownfall5eDiviner2024.Test.SAVE,adv,dis);
         final int base=save==Crownfall5eCombat.SavingThrow.STRENGTH
             ?Crownfall5eBarbarian2024.strengthTotal(mob,natural+bonus+aura):natural+bonus+aura;
         final int total=base+(base<dc?Crownfall5eActiveFeatures.consumeBardicInspirationBonus(mob):0);

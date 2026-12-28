@@ -12,6 +12,7 @@ import com.planet_ink.coffee_mud.Exits.interfaces.*;
 import com.planet_ink.coffee_mud.Items.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eAbjurer2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eDiviner2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
@@ -106,7 +107,7 @@ public class Spell_DispelMagic extends Spell
 				final int bonus=Crownfall5eCombat.abilityModifier(intelligence)
 					+(Crownfall5eAbjurer2024.spellBreaker(mob)?Crownfall5eCombat.proficiencyBonus(level):0);
 				final int dc=10+spellLevel;
-				final int result=Crownfall5eCombat.rollD20(false,false)+bonus;
+				final int result=Crownfall5eDiviner2024.roll(mob,Crownfall5eDiviner2024.Test.CHECK,false,false)+bonus;
 				mob.tell("Dispel Magic checks "+effect.name()+": "+result+" vs DC "+dc+".");
 				if(result<dc) continue;
 			}

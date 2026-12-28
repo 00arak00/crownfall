@@ -597,7 +597,7 @@ public final class Crownfall5eCombat
         final int sundering=Crownfall5eRecklessAttack.sundering(attacker,defender,result.window);
         result.advantage=advantage && !disadvantage;
         result.disadvantage=disadvantage && !advantage;
-        final int naturalRoll=rollD20(advantage,disadvantage);
+        final int naturalRoll=Crownfall5eDiviner2024.roll(attacker,Crownfall5eDiviner2024.Test.ATTACK,advantage,disadvantage);
 
         if(naturalRoll == 1)
         {

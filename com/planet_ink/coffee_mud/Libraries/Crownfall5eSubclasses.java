@@ -71,6 +71,7 @@ public final class Crownfall5eSubclasses
         {
             if("EVOKER".equals(normalize(subclass))) return "EVOCATION";
             if("ABJURER".equals(normalize(subclass))) return "ABJURATION";
+            if("DIVINER".equals(normalize(subclass))) return "DIVINATION";
         }
         return canonical(subclass);
     }
@@ -116,6 +117,9 @@ public final class Crownfall5eSubclasses
             return c+" subclass choice is available at level "+choiceLevel(c)+". Options: "+join(choices)+". "+milestones(c,level)+". Selection records the archetype; most subclass abilities are not yet mechanically implemented.";
         if(!supports(c,subclass)) return "The recorded subclass does not belong to "+c+".";
         final String chosen=canonicalChoice(c,subclass);
+        if(c.equals("WIZARD") && chosen.equals("DIVINATION"))
+            return "Wizard / Diviner (level "+level+"). Level 3: Divination Savant and Portent. Level 6: Expert Divination. "
+                +"Level 10: The Third Eye. Level 14: Greater Portent. Use 5E DIVINER for current feature status.";
         if(c.equals("WIZARD") && chosen.equals("ABJURATION"))
             return "Wizard / Abjurer (level "+level+"). Level 3: Abjuration Savant and Arcane Ward. Level 6: Projected Ward. "
                 +"Level 10: Spell Breaker. Level 14: Spell Resistance. Use 5E ABJURER for current feature status.";

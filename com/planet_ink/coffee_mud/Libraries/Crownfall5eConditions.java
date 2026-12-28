@@ -276,9 +276,7 @@ public final class Crownfall5eConditions
     {
         final State state=state(mob,false);
         if(state==null || (mob.playerStats()!=null && awaitingLoginRestore(mob))) return;
-        final Outcome outcome;
-        final MOB attacker;
-        final int die;
+        final long saveDeadline;
         synchronized(mob.curState())
         {
             if(!state.downed || state.deathPending || mob.amDead()) return;
@@ -290,17 +288,24 @@ public final class Crownfall5eConditions
             if(state.stable)
             {
                 if(System.currentTimeMillis()<state.recoverAt) return;
-                die=0;
-                outcome=Outcome.REVIVED;
+                saveDeadline=0;
             }
             else
             {
                 if(ownedTurn<0 || (ownedTurn>0 ? state.lastTurn==ownedTurn : System.nanoTime()-state.nextSaveAt<0)) return;
                 state.lastTurn=ownedTurn;
-                state.nextSaveAt=System.nanoTime()+Crownfall5eActionTiming2024.ROUND_NANOS;
-                die=CMLib.dice().roll(1,20,0);
-                outcome=state.roll(die);
+                saveDeadline=System.nanoTime()+Crownfall5eActionTiming2024.ROUND_NANOS;
+                state.nextSaveAt=saveDeadline;
             }
+        }
+        final int die=saveDeadline==0?0:Crownfall5eDiviner2024.roll(mob,Crownfall5eDiviner2024.Test.SAVE,false,false);
+        final Outcome outcome;
+        final MOB attacker;
+        synchronized(mob.curState())
+        {
+            if(!state.downed || state.deathPending || mob.amDead() || mob.curState().getHitPoints()>0) return;
+            if(die==0 ? !state.stable : (state.stable || state.nextSaveAt!=saveDeadline)) return;
+            outcome=die==0?Outcome.REVIVED:state.roll(die);
             attacker=state.attacker==null?null:state.attacker.get();
             if(outcome==Outcome.STABLE) state.recoverAt=recoveryDeadline();
             if(outcome==Outcome.REVIVED)
@@ -361,7 +366,7 @@ public final class Crownfall5eConditions
         {
             if(use==null) return null;
             if(!canStabilize(target)) return "That creature no longer needs stabilization.";
-            final int total=CMLib.dice().roll(1,20,0)
+            final int total=Crownfall5eDiviner2024.roll(actor,Crownfall5eDiviner2024.Test.CHECK,false,false)
                 +Crownfall5eCombat.abilityModifier(actor.charStats().getStat(CharStats.STAT_WISDOM));
             use.spend();
             if(!stabilize(target,total)) return "First aid fails (Medicine "+total+" vs DC 10).";

@@ -16,7 +16,7 @@ public final class Crownfall5eSpellCatalog
         public final String classes;
         public final int concentrationSeconds;
         public final boolean ritual;
-        public final boolean evocation, abjuration, resolvedDamage, sculptable;
+        public final boolean evocation, abjuration, divination, resolvedDamage, sculptable;
         public final String castingTime;
         public final String range;
         public final String duration;
@@ -58,6 +58,8 @@ public final class Crownfall5eSpellCatalog
             this.concentrationSeconds=concentrationSeconds;
             this.ritual=ritual;
             this.evocation=evocation;
+            this.divination=id.equals("Spell_DetectMagic") || id.equals("Spell_ComprehendLangs")
+                || id.equals("Spell_IdentifyObject") || id.equals("Spell_DetectInvisible");
             this.abjuration=id.equals("Spell_MageArmor") || id.equals("Spell_Shield") || id.equals("Spell_Alarm")
                 || id.equals("Spell_WizardLock") || id.equals("Spell_Counterspell") || id.equals("Spell_DispelMagic");
             this.resolvedDamage=resolvedDamage;
@@ -99,6 +101,10 @@ public final class Crownfall5eSpellCatalog
             "Action","30 feet","1 minute","Uses the native illusion effect and targeting."),
         new Spell("Spell_Levitate","Levitate",2,"SORCERER|WIZARD",
             "Action","60 feet","Up to 10 minutes","Native levitation with a Crownfall concentration cap.",600,false),
+        new Spell("Spell_IdentifyObject","Identify",1,"BARD|WIZARD",
+            "1 minute or ritual","Touch","Instantaneous","Uses native item identification.",0,true),
+        new Spell("Spell_DetectInvisible","See Invisibility",2,"BARD|SORCERER|WIZARD",
+            "Action","Self","1 hour","Uses native detection of invisible creatures and objects."),
         new Spell("Spell_ComprehendLangs","Comprehend Languages",1,"BARD|SORCERER|WARLOCK|WIZARD",
             "Action or ritual","Self","1 hour","Provides the native language-understanding effect.",0,true),
         new Spell("Chant_SpeakWithAnimals","Speak with Animals",1,"BARD|DRUID|RANGER|WARLOCK",
@@ -191,6 +197,7 @@ public final class Crownfall5eSpellCatalog
         b.append("2024 base classes: ").append(spell.classes.replace("|",", ")).append('\n');
         if(spell.evocation) b.append("School: Evocation\n");
         if(spell.abjuration) b.append("School: Abjuration\n");
+        if(spell.divination) b.append("School: Divination\n");
         b.append("2024 casting time: ").append(spell.castingTime).append(" | Range: ").append(spell.range)
             .append(" | Duration: ").append(spell.duration);
         if(spell.concentrationSeconds>0) b.append(" (concentration)");

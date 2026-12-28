@@ -664,6 +664,12 @@ public class StdLanguage extends StdAbility implements Language
 				str=msg.targetMessage().substring(msg.targetMessage().indexOf("::",2)+2);
 			else
 				str=msg.targetMessage();
+			if(com.planet_ink.coffee_mud.Libraries.Crownfall5eDiviner2024.readsAll(msg.source()))
+			{
+				msg.setSourceMessage(L("It says '@x1'.",str.trim()));
+				msg.setTargetMessage(str);
+				return super.okMessage(myHost,msg);
+			}
 			int numToMess=numChars(str);
 			if(numToMess>0)
 			{

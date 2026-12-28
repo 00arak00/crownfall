@@ -380,7 +380,7 @@ public final class Crownfall5eDruid2024
         final boolean disadvantage=Crownfall5eMobTopple2024.range(caster,target)==0
             || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
             || Crownfall5eRanger2024.unseenInCombat(target,caster);
-        final int roll=Crownfall5eCombat.rollD20(advantage,disadvantage);
+        final int roll=Crownfall5eDiviner2024.roll(caster,Crownfall5eDiviner2024.Test.ATTACK,advantage,disadvantage);
         int bonus=Crownfall5eSpellcasting.spellAttackBonus(cls,level,score);
         final int ac=Crownfall5eCombat.armorClass(target);
         if(roll!=1 && !Crownfall5eSpellcasting.spellAttackHits(roll,bonus,ac))

@@ -146,7 +146,50 @@ public class Crownfall5eSpellSlotsTest
   verifyPendingCast();
   verifyConcentration(command);
   verifyAbjurer(d20Rolls);
+  verifyDiviner(d20Rolls);
   verifyRitualCasting(command);
+ }
+
+ private static void verifyDiviner(final int[] d20Rolls)
+ {
+  final FakeMob diviner=new FakeMob();
+  Crownfall5eCharacterData.save(diviner.mob,Crownfall5eCombat.CoreClass.WIZARD,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(diviner.mob,"WIZARD",3,"Diviner"),"choose 2024 Diviner alias");
+  Crownfall5eDiviner2024.rest(diviner.mob,false);
+  require(Crownfall5eDiviner2024.status(diviner.mob).contains("Portent dice: []"),"a short rest does not roll Portent");
+  Crownfall5eDiviner2024.rest(diviner.mob,true);
+  require(Crownfall5eDiviner2024.status(diviner.mob).contains("[1=10, 2=10]"),"level 3 long rest records two dice");
+  require(Crownfall5eDiviner2024.ready(diviner.mob,1,"SAVE",diviner.mob).contains("readied"),"declare a specific test before rolling");
+  final int before=d20Rolls[0];
+  require(Crownfall5eDiviner2024.replacement(diviner.mob,Crownfall5eDiviner2024.Test.ATTACK)==0,"wrong test leaves the die ready");
+  Crownfall5eSpellcasting.rollSpellSave(diviner.mob,Crownfall5eCombat.SavingThrow.CONSTITUTION,15);
+  require(d20Rolls[0]==before && Crownfall5eDiviner2024.status(diviner.mob).contains("[2=10]"),"save consumes one recorded result without rolling");
+  Crownfall5eDiviner2024.ready(diviner.mob,2,"CHECK",diviner.mob);
+  require(Crownfall5eDiviner2024.replacement(diviner.mob,Crownfall5eDiviner2024.Test.CHECK)==0
+      && Crownfall5eDiviner2024.status(diviner.mob).contains("[2=10]"),"same window preserves the second die");
+  require(Crownfall5eDiviner2024.savant(diviner.mob,"Spell_DetectMagic").contains("adds")
+      && Crownfall5eDiviner2024.savant(diviner.mob,"Spell_DetectInvisible").contains("adds")
+      && !Crownfall5eDiviner2024.savant(diviner.mob,"Spell_IdentifyObject").contains("adds"),"Savant enforces two initial choices");
+  Crownfall5eCharacterData.save(diviner.mob,Crownfall5eCombat.CoreClass.WIZARD,Crownfall5eCombat.xpForLevel(6));
+  final Crownfall5eSpellCatalog.Spell detection=Crownfall5eSpellCatalog.find("Spell_DetectMagic");
+  require(Crownfall5eDiviner2024.savant(diviner.mob,"Spell_IdentifyObject").contains("adds"),"new slot tier can add a lower-level spell");
+  require(Crownfall5eSpellSlots.spend(diviner.mob,"WIZARD",6,1)
+      && Crownfall5eSpellSlots.spend(diviner.mob,"WIZARD",6,2),"set up expended slots");
+  require(Crownfall5eDiviner2024.recovery(diviner.mob,detection,2,2)==0
+      && Crownfall5eDiviner2024.recovery(diviner.mob,detection,3,0)==2,"recovery is strictly lower and defaults to highest");
+  Crownfall5eDiviner2024.onSlotCast(diviner.mob,detection,3,1);
+  final List<Crownfall5eSpellSlots.Slot> slots=Crownfall5eSpellSlots.load(diviner.mob,"WIZARD",6);
+  require(slots.get(0).current==slots.get(0).maximum && slots.get(1).current<slots.get(1).maximum,
+      "Expert Divination can choose an eligible lower slot");
+  Crownfall5eCharacterData.save(diviner.mob,Crownfall5eCombat.CoreClass.WIZARD,Crownfall5eCombat.xpForLevel(14));
+  require(Crownfall5eDiviner2024.activate(diviner.mob,"SIGHT").contains("opens")
+      && Crownfall5eDiviner2024.freeSight(diviner.mob,Crownfall5eDiviner2024.SEE_INVISIBILITY),"The Third Eye enables free See Invisibility");
+  Crownfall5eDiviner2024.startRest(diviner.mob);
+  require(!Crownfall5eDiviner2024.freeSight(diviner.mob,Crownfall5eDiviner2024.SEE_INVISIBILITY)
+      && Crownfall5eDiviner2024.activate(diviner.mob,"COMPREHENSION").contains("refreshes"),"rest start ends the mode without refreshing it");
+  Crownfall5eDiviner2024.rest(diviner.mob,true);
+  require(Crownfall5eDiviner2024.status(diviner.mob).contains("[1=10, 2=10, 3=10]")
+      && Crownfall5eDiviner2024.status(diviner.mob).contains("Third Eye: available"),"Greater Portent replaces the dice and long rest restores Third Eye");
  }
 
  private static void verifyAbjurer(final int[] d20Rolls)
@@ -480,6 +523,8 @@ public class Crownfall5eSpellSlotsTest
    if(n.equals("findTattooStartsWith")) return null;
    if(n.equals("items")) return java.util.Collections.enumeration(java.util.Collections.emptyList());
    if(n.equals("phyStats")) return stats;
+   if(n.equals("hashCode")) return System.identityHashCode(proxy);
+   if(n.equals("equals")) return proxy==args[0];
    if(n.equals("charStats")) return Proxy.newProxyInstance(CharStats.class.getClassLoader(),
        new Class<?>[]{CharStats.class},(self,m,a)->a!=null && a.length==1 && Integer.valueOf(CharStats.STAT_INTELLIGENCE).equals(a[0])?intelligence:10);
    if(n.equals("fetchEffect")) return effects.get(args[0]);

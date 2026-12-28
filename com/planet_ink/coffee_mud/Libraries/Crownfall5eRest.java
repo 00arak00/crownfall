@@ -243,6 +243,7 @@ public final class Crownfall5eRest
             final Plan plan=new Plan(type,false,now+(type==RestType.SHORT?hour:8*hour),now+hour,0,dice,choices,location);
             Crownfall5eWarlock2024.interrupt(mob);
             Crownfall5eWizardTranscription.interrupt(mob);
+            Crownfall5eDiviner2024.startRest(mob);
             write(mob,PREFIX,plan.encode());
             save(mob);
             return "You begin a "+label(type)+" rest. "+seconds(plan.due-now)+" remaining.";
@@ -275,6 +276,7 @@ public final class Crownfall5eRest
             final String room=room(mob.location());
             if(room.isEmpty() || room.contains(";") || room.contains("<") || room.contains("&"))
                 return "Find a permanent room before resting.";
+            Crownfall5eDiviner2024.startRest(mob);
             write(mob,PREFIX,plan.resume(now,room).encode());
             save(mob);
             return "You resume your long rest. "+seconds(plan.due)+" remaining.";
@@ -417,6 +419,7 @@ public final class Crownfall5eRest
         Crownfall5eBattleMaster.restoreOnRest(mob);
         Crownfall5eStrokeOfLuck.restoreOnRest(mob);
         Crownfall5eWizardCapstones.restoreOnRest(mob);
+        Crownfall5eDiviner2024.rest(mob,type==RestType.LONG);
         if(type==RestType.SHORT)
         {
             Crownfall5eSpellSlots.restoreShortRest(mob,className,r.level);
