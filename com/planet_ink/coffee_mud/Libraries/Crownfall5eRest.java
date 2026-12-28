@@ -21,6 +21,51 @@ public final class Crownfall5eRest
     private static final String COOLDOWN="CROWNFALL5E_NEXT_LONG_REST:";
     private static final String DICE_USED="CROWNFALL5E_HIT_DICE_USED:";
 
+    static final class Choices
+    {
+        final List<String> swaps, recovery, cantrip, mastery;
+
+        Choices(final List<String> swaps, final List<String> recovery,
+                       final List<String> cantrip, final List<String> mastery)
+        {
+            this.swaps=immutable(swaps);
+            this.recovery=immutable(recovery);
+            this.cantrip=immutable(cantrip);
+            this.mastery=immutable(mastery);
+        }
+
+        private static List<String> immutable(final List<String> values)
+        {
+            return Collections.unmodifiableList(new java.util.ArrayList<>(values));
+        }
+
+        static Choices swaps(final List<String> swaps)
+        {
+            final List<String> none=Collections.emptyList();
+            return new Choices(swaps,none,none,none);
+        }
+
+        String encode()
+        {
+            final String base=String.join(",",swaps);
+            if(recovery.isEmpty() && cantrip.isEmpty() && mastery.isEmpty()) return base;
+            return String.join("/",base,String.join(",",recovery),String.join(",",cantrip),String.join(",",mastery));
+        }
+
+        static Choices decode(final String value)
+        {
+            final String[] groups=value.split("/",-1);
+            if(groups.length==1) return swaps(tokens(value));
+            if(groups.length!=4) throw new IllegalArgumentException("Invalid rest choices.");
+            return new Choices(tokens(groups[0]),tokens(groups[1]),tokens(groups[2]),tokens(groups[3]));
+        }
+
+        private static List<String> tokens(final String csv)
+        {
+            return csv.isEmpty()?Collections.<String>emptyList():Arrays.asList(csv.split(",",-1));
+        }
+    }
+
     static final class Plan
     {
         final RestType type;
@@ -28,10 +73,17 @@ public final class Crownfall5eRest
         final long due, shortAt;
         final int credit, dice;
         final List<String> swaps;
+        final Choices choices;
         final String room;
 
         Plan(final RestType type, final boolean paused, final long due, final long shortAt,
              final int credit, final int dice, final List<String> swaps, final String room)
+        {
+            this(type,paused,due,shortAt,credit,dice,Choices.swaps(swaps),room);
+        }
+
+        Plan(final RestType type, final boolean paused, final long due, final long shortAt,
+             final int credit, final int dice, final Choices choices, final String room)
         {
             this.type=type;
             this.paused=paused;
@@ -39,29 +91,30 @@ public final class Crownfall5eRest
             this.shortAt=shortAt;
             this.credit=credit;
             this.dice=dice;
-            this.swaps=swaps;
+            this.choices=choices;
+            this.swaps=choices.swaps;
             this.room=room;
         }
 
         Plan interrupt(final long now, final long hour)
         {
             return new Plan(type,true,Math.max(0,due-now)+hour,Math.max(0,shortAt-now),
-                credit==0 && now>=shortAt?1:credit,dice,swaps,room);
+                credit==0 && now>=shortAt?1:credit,dice,choices,room);
         }
 
         Plan resume(final long now, final String roomID)
         {
-            return new Plan(type,false,now+due,now+shortAt,credit,dice,swaps,roomID);
+            return new Plan(type,false,now+due,now+shortAt,credit,dice,choices,roomID);
         }
 
         Plan credited()
         {
-            return new Plan(type,paused,due,shortAt,2,dice,swaps,room);
+            return new Plan(type,paused,due,shortAt,2,dice,choices,room);
         }
 
         String encode()
         {
-            return type+":"+(paused?1:0)+":"+due+":"+shortAt+":"+credit+":"+dice+":"+String.join(",",swaps)+":"+room;
+            return type+":"+(paused?1:0)+":"+due+":"+shortAt+":"+credit+":"+dice+":"+choices.encode()+":"+room;
         }
 
         static Plan decode(final String data)
@@ -75,7 +128,7 @@ public final class Crownfall5eRest
                 final int credit=Integer.parseInt(parts[4]), dice=Integer.parseInt(parts[5]);
                 if(due<=0 || shortAt<0 || credit<0 || credit>2 || dice<0 || parts[7].isEmpty()) return null;
                 return new Plan(type,"1".equals(parts[1]),due,shortAt,credit,dice,
-                    parts[6].isEmpty()?Collections.<String>emptyList():Arrays.asList(parts[6].split(",")),parts[7]);
+                    Choices.decode(parts[6]),parts[7]);
             }
             catch(final IllegalArgumentException badData) { return null; }
         }
@@ -143,6 +196,17 @@ public final class Crownfall5eRest
 
     public static String start(final MOB mob, final RestType type, final int dice, final List<String> swaps)
     {
+        return start(mob,type,dice,Choices.swaps(swaps));
+    }
+
+    public static String start(final MOB mob, final RestType type, final int dice, final List<String> swaps,
+                               final List<String> recovery, final List<String> cantrip, final List<String> mastery)
+    {
+        return start(mob,type,dice,new Choices(swaps,recovery,cantrip,mastery));
+    }
+
+    private static String start(final MOB mob, final RestType type, final int dice, final Choices choices)
+    {
         synchronized(mob)
         {
             if(Plan.decode(saved(mob,PREFIX))!=null) return "A rest is already recorded. Use 5E REST STATUS, RESUME, or CANCEL.";
@@ -157,11 +221,28 @@ public final class Crownfall5eRest
                 return "You can start another long rest in "+seconds(number(mob,COOLDOWN)-now)+".";
             if(dice<0 || dice>availableDice(mob,record.level) || (dice>0 && type!=RestType.SHORT))
                 return "Choose a short rest and a number within your available Hit Point Dice.";
-            if(!swaps.isEmpty())
-                Crownfall5eRestSpellSwaps.validate(mob,record.characterClass.name(),record.level,type,swaps);
+            if(!choices.swaps.isEmpty())
+                Crownfall5eRestSpellSwaps.validate(mob,record.characterClass.name(),record.level,type,choices.swaps);
+            if(!choices.recovery.isEmpty())
+            {
+                if(type!=RestType.SHORT) throw new IllegalArgumentException("Arcane Recovery requires a short rest.");
+                Crownfall5eWizard2024.validateRecovery(mob,record.characterClass,record.level,choices.recovery);
+            }
+            if(!choices.cantrip.isEmpty())
+                Crownfall5eWizardSpellbook.validateCantripSwap(mob,record.characterClass,record.level,type,choices.cantrip);
+            if(!choices.mastery.isEmpty())
+            {
+                if(type!=RestType.LONG || record.characterClass!=Crownfall5eCombat.CoreClass.WIZARD)
+                    throw new IllegalArgumentException("Spell Mastery replacement requires a Wizard's long rest.");
+                Crownfall5eWizardCapstones.validateSwap(mob,record.level,choices.mastery);
+                for(final String id:choices.swaps)
+                    if(id.equalsIgnoreCase(choices.mastery.get(1)))
+                        throw new IllegalArgumentException("Choose separate spells for prepared and mastery replacements.");
+            }
             final long hour=hour();
-            final Plan plan=new Plan(type,false,now+(type==RestType.SHORT?hour:8*hour),now+hour,0,dice,swaps,location);
+            final Plan plan=new Plan(type,false,now+(type==RestType.SHORT?hour:8*hour),now+hour,0,dice,choices,location);
             Crownfall5eWarlock2024.interrupt(mob);
+            Crownfall5eWizardTranscription.interrupt(mob);
             write(mob,PREFIX,plan.encode());
             save(mob);
             return "You begin a "+label(type)+" rest. "+seconds(plan.due-now)+" remaining.";
@@ -266,13 +347,13 @@ public final class Crownfall5eRest
             if(Crownfall5eActiveFeatures.timing(mob).slotCastPending() || mob.curState().getHitPoints()<=0) return;
             if(plan.credit==1)
             {
-                recover(mob,RestType.SHORT,0,Collections.<String>emptyList());
+                recover(mob,RestType.SHORT,0,Choices.swaps(Collections.<String>emptyList()));
                 plan=plan.credited();
                 write(mob,PREFIX,plan.encode());
                 save(mob);
             }
             if(plan.paused || System.currentTimeMillis()<plan.due) return;
-            recover(mob,plan.type,plan.dice,plan.swaps);
+            recover(mob,plan.type,plan.dice,plan.choices);
             write(mob,PREFIX,null);
             if(plan.type==RestType.LONG) write(mob,COOLDOWN,Long.toString(System.currentTimeMillis()+16*hour()));
             save(mob);
@@ -303,14 +384,14 @@ public final class Crownfall5eRest
         }
     }
 
-    private static void recover(final MOB mob, final RestType type, final int dice, final List<String> swaps)
+    private static void recover(final MOB mob, final RestType type, final int dice, final Choices choices)
     {
         final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
         if(r.characterClass==null) return;
         int spellsSwapped=0;
-        if(!swaps.isEmpty())
+        if(!choices.swaps.isEmpty())
         {
-            try { spellsSwapped=Crownfall5eRestSpellSwaps.apply(mob,r.characterClass.name(),r.level,type,swaps); }
+            try { spellsSwapped=Crownfall5eRestSpellSwaps.apply(mob,r.characterClass.name(),r.level,type,choices.swaps); }
             catch(final IllegalArgumentException | IllegalStateException invalid)
             { mob.tell("Your queued spell swaps were skipped. "+invalid.getMessage()); }
         }
@@ -339,6 +420,16 @@ public final class Crownfall5eRest
         if(type==RestType.SHORT)
         {
             Crownfall5eSpellSlots.restoreShortRest(mob,className,r.level);
+            if(!choices.recovery.isEmpty())
+            {
+                try
+                {
+                    Crownfall5eWizard2024.recover(mob,r.characterClass,r.level,choices.recovery);
+                    mob.tell("Arcane Recovery restored spell slots of levels "+String.join(", ",choices.recovery)+".");
+                }
+                catch(final IllegalArgumentException | IllegalStateException invalid)
+                { mob.tell("Arcane Recovery was skipped. "+invalid.getMessage()); }
+            }
             final int sorcery=Crownfall5eSorcerousRestoration.onShortRest(mob);
             if(sorcery>0) mob.tell("Sorcerous Restoration returns "+sorcery+" Sorcery Point(s).");
             healWithDice(mob,r,dice);
@@ -351,6 +442,18 @@ public final class Crownfall5eRest
             Crownfall5eMobMastery2024.onLongRest(mob);
             Crownfall5eMonkFeatures.clearTemporaryEffects(mob);
             Crownfall5eSpellSlots.restoreLongRest(mob);
+            if(r.characterClass==Crownfall5eCombat.CoreClass.WIZARD)
+                Crownfall5eWizard2024.onLongRest(mob,r.level);
+            if(!choices.cantrip.isEmpty())
+            {
+                try { mob.tell(Crownfall5eWizardSpellbook.swapCantrip(mob,r.characterClass,r.level,choices.cantrip)); }
+                catch(final IllegalArgumentException invalid) { mob.tell("Your cantrip swap was skipped. "+invalid.getMessage()); }
+            }
+            if(!choices.mastery.isEmpty() && r.characterClass==Crownfall5eCombat.CoreClass.WIZARD)
+            {
+                try { mob.tell(Crownfall5eWizardCapstones.swap(mob,r.level,choices.mastery)); }
+                catch(final IllegalArgumentException invalid) { mob.tell("Your mastery swap was skipped. "+invalid.getMessage()); }
+            }
             Crownfall5eConditions.longRest(mob);
             Crownfall5eWarlockSpells.clearArmor(mob);
             Crownfall5eMysticArcanum.restoreLongRest(mob);

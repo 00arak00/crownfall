@@ -555,6 +555,7 @@ public final class Crownfall5eCombat
         {
             if(character.characterClass==CoreClass.CLERIC) proficient=Crownfall5eCleric2024.weaponProficiency(attacker,(Weapon)wielded);
             if(character.characterClass==CoreClass.DRUID) proficient=Crownfall5eDruid2024.weaponProficiency(attacker,(Weapon)wielded);
+            if(character.characterClass==CoreClass.WIZARD) proficient=!Crownfall5eCleric2024.martialWeapon((Weapon)wielded);
         }
         final int proficiency=proficient?proficiencyBonus(level):0;
         final boolean monkWeapon=character.characterClass==CoreClass.MONK && wielded instanceof Weapon

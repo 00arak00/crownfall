@@ -207,7 +207,8 @@ public final class Crownfall5eConcentration
 
     static boolean canCastRitual(final MOB caster, final Crownfall5eSpellCatalog.Spell spell)
     {
-        if(spell==null || !spell.ritual || !Crownfall5eDruid2024.canCastShaped(caster,spell)) return false;
+        if(spell==null || !spell.ritual || !Crownfall5eDruid2024.canCastShaped(caster,spell)
+            || Crownfall5eWizard2024.armorBlocksSpells(caster)) return false;
         final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(caster);
         if(record.characterClass==null) return false;
         if(record.characterClass==Crownfall5eCombat.CoreClass.WARLOCK && Crownfall5eInvocations.tomeGrants(caster,spell.id)) return true;
@@ -227,6 +228,12 @@ public final class Crownfall5eConcentration
             final Ability ability=abilities.nextElement();
             if(ability.ID().equalsIgnoreCase(id) && Crownfall5eSpellcasting.isSpellAbility(ability)) return ability;
         }
+        if(Crownfall5eWizard2024.level(caster)>0 && Crownfall5eWizardSpellbook.knows(caster,id))
+        {
+            final Ability ability=com.planet_ink.coffee_mud.core.CMClass.getAbility(id);
+            if(ability!=null) ability.setProficiency(100);
+            return ability;
+        }
         return Crownfall5eInvocations.tomeAbility(caster,id);
     }
 
@@ -238,6 +245,7 @@ public final class Crownfall5eConcentration
     static String startRitual(final MOB caster, final String id, final List<String> args, final long now)
     {
         final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(id);
+        if(Crownfall5eWizard2024.armorBlocksSpells(caster)) return "Remove armor or your shield before casting a Wizard ritual.";
         if(!canCastRitual(caster,spell))
             return "Choose a mapped ritual from your prepared list or your Wizard spellbook.";
         if(nativeAbility(caster,spell.id)==null)
@@ -254,6 +262,7 @@ public final class Crownfall5eConcentration
         endEffects(previous);
         Crownfall5eRest.interrupt(caster,"starting a ritual");
         Crownfall5eWarlock2024.interrupt(caster);
+        Crownfall5eWizardTranscription.interrupt(caster);
         return "You began casting "+spell.name+" as a ritual. Remain here and concentrate for one minute.";
     }
 

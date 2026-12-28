@@ -148,6 +148,23 @@ public class Crownfall5eSpellSlotsTest
   final Crownfall5eSpellCatalog.Spell detect=Crownfall5eSpellCatalog.find("Spell_DetectMagic");
   final Room room=(Room)Proxy.newProxyInstance(Room.class.getClassLoader(),new Class<?>[]{Room.class},
       (self,method,args)->null);
+  final FakeMob recovery=new FakeMob();
+  Crownfall5eCharacterData.save(recovery.mob,Crownfall5eCombat.CoreClass.WIZARD,Crownfall5eCombat.xpForLevel(5));
+  require(Crownfall5eWizard2024.chooseSkill(recovery.mob,"ARCANA",true).contains("requires proficiency"),
+      "Scholar requires existing proficiency");
+  require(Crownfall5eWizard2024.chooseSkill(recovery.mob,"ARCANA",false).contains("gain proficiency")
+      && Crownfall5eWizard2024.chooseSkill(recovery.mob,"ARCANA",true).contains("grants Expertise")
+      && Crownfall5eWizard2024.expertise(recovery.mob,Crownfall5eCombat.Skill.ARCANA),"Scholar applies persistent Wizard expertise");
+  require(Crownfall5eSpellSlots.spend(recovery.mob,"WIZARD",5,1)
+      && Crownfall5eSpellSlots.spend(recovery.mob,"WIZARD",5,2),"spend mixed spell slots before recovery");
+  Crownfall5eWizard2024.recover(recovery.mob,Crownfall5eCombat.CoreClass.WIZARD,5,Arrays.asList("1","2"));
+  require(Crownfall5eSpellSlots.load(recovery.mob,"WIZARD",5).get(0).current==4
+      && Crownfall5eSpellSlots.load(recovery.mob,"WIZARD",5).get(1).current==3,"Arcane Recovery restores selected mixed slots");
+  require(Crownfall5eResourceLedger2024.current(recovery.mob,"WIZARD","Arcane Recovery",5)==0,
+      "Arcane Recovery spends the long-rest use");
+  Crownfall5eWizard2024.onLongRest(recovery.mob,5);
+  require(Crownfall5eResourceLedger2024.current(recovery.mob,"WIZARD","Arcane Recovery",5)==1,
+      "long rest readies Arcane Recovery");
   final FakeMob wizard=new FakeMob();
   wizard.room=room;
   wizard.invokeSuccess=true;
@@ -396,6 +413,11 @@ public class Crownfall5eSpellSlotsTest
    if(n.equals("location")) return room;
    if(n.equals("getGroupMembers")) return args[0];
    if(n.equals("allAbilities")) return Collections.enumeration(abilities);
+   if(n.equals("fetchAbility"))
+   {
+    for(final Ability ability:abilities) if(ability.ID().equalsIgnoreCase(String.valueOf(args[0]))) return ability;
+    return null;
+   }
    if(n.equals("tattoos")){
     final List<Tattoo> tags=new ArrayList<Tattoo>();
     for(final String t:tattoos) tags.add(tattoo(t));

@@ -57,7 +57,8 @@ public final class Crownfall5ePreparedSpells
         if(mob==null || id==null || !canPrepare(className,level,id)) return false;
         synchronized(mob)
         {
-            if(isPrepared(mob,id) || count(mob)>=capacity(className,level)) return false;
+            if(isPrepared(mob,id) || Crownfall5eWizardCapstones.alwaysPrepared(mob,className,level,id)
+                || ordinaryList(mob,className,level).size()>=capacity(className,level)) return false;
             if(className.equalsIgnoreCase("WIZARD") && !Crownfall5eWizardSpellbook.knows(mob,id)) return false;
             mob.addTattoo(PREFIX+id);
             return true;
@@ -83,16 +84,28 @@ public final class Crownfall5ePreparedSpells
         return Collections.unmodifiableList(result);
     }
 
+    private static List<Crownfall5eSpellCatalog.Spell> ordinaryList(final MOB mob, final String className, final int level)
+    {
+        final List<Crownfall5eSpellCatalog.Spell> ordinary=new ArrayList<>();
+        for(final Crownfall5eSpellCatalog.Spell spell:prepared(mob))
+            if(!Crownfall5eWizardCapstones.alwaysPrepared(mob,className,level,spell.id)) ordinary.add(spell);
+        return ordinary;
+    }
+
     public static String summary(final MOB mob, final String className, final int level)
     {
         if(!isPreparedCaster(className)) return "Use 5E KNOWN to view Bard, Sorcerer, Ranger, and Warlock spell selections.";
-        final List<Crownfall5eSpellCatalog.Spell> list=prepared(mob);
+        final List<Crownfall5eSpellCatalog.Spell> list=ordinaryList(mob,className,level);
         final StringBuilder b=new StringBuilder("Prepared spells ("+list.size()+"/"+capacity(className,level)+"):\n");
         if(list.isEmpty()) b.append("  None prepared. Use 5E PREPARE <ability ID>.\n");
         else for(final Crownfall5eSpellCatalog.Spell spell:list)
             b.append("  ").append(spell.name).append(" (level ").append(spell.level).append(") - ").append(spell.id).append('\n');
         if(className.equalsIgnoreCase("WIZARD"))
+        {
+            final String always=Crownfall5eWizardCapstones.alwaysPreparedStatus(mob,level);
+            if(!always.isEmpty()) b.append(always).append('\n');
             b.append("Only spells in your spellbook can be prepared.\n");
+        }
         b.append("Use 5E REST LONG SWAP <old ID> <new ID> to replace preparations during a long rest.");
         if(className.equalsIgnoreCase("WIZARD") && level>=5)
             b.append("\nMemorize Spell allows one replacement with 5E REST SHORT SWAP <old ID> <new ID>.");

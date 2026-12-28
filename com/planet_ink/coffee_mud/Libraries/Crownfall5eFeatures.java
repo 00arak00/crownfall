@@ -155,8 +155,8 @@ public final class Crownfall5eFeatures
             f(15,"Eldritch Invocations Improvement","9 choices"),f(17,"Mystic Arcanum","9th-level spell"),
             f(18,"Eldritch Invocations Improvement","10 choices"),f(19,"Epic Boon"),f(20,"Eldritch Master"));
         else if(c.equals("WIZARD")) add(all,
-            f(1,"Spellcasting"),f(1,"Arcane Recovery"),f(2,"Arcane Tradition","subclass feature"),
-            f(18,"Spell Mastery"),f(20,"Signature Spells"));
+            f(1,"Spellcasting"),f(1,"Ritual Adept"),f(1,"Arcane Recovery"),f(2,"Scholar"),
+            f(3,"Wizard Subclass"),f(5,"Memorize Spell"),f(18,"Spell Mastery"),f(19,"Epic Boon"),f(20,"Signature Spells"));
         else return Collections.emptyList();
         final List<Feature> earned=new ArrayList<Feature>();
         for(final Feature feature:all) if(feature.level<=lv) earned.add(feature);

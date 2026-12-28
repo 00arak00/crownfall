@@ -26,7 +26,9 @@ public final class Crownfall5eResources2024Test {
   eq(4,Crownfall5eResources2024.recovered("Sorcerer","Sorcery Points",5,1,Crownfall5eResources2024.Rest.LONG));
   rejects(()->Crownfall5eResources2024.maximum("Fighter","Second Wind",21));
   rejects(()->Crownfall5eResources2024.recovered("Monk","Focus Points",5,6,Crownfall5eResources2024.Rest.LONG));
-  rejects(()->Crownfall5eResources2024.maximum("Wizard","Arcane Recovery",5));
+  eq(1,Crownfall5eResources2024.maximum("Wizard","Arcane Recovery",1));
+  eq(0,Crownfall5eResources2024.recovered("Wizard","Arcane Recovery",5,0,Crownfall5eResources2024.Rest.SHORT));
+  eq(1,Crownfall5eResources2024.recovered("Wizard","Arcane Recovery",5,0,Crownfall5eResources2024.Rest.LONG));
   eq(1,Crownfall5eResources2024.recovered("Cleric","Channel Divinity",6,0,Crownfall5eResources2024.Rest.SHORT));
   System.out.println("Stage 74 resource policy: "+checks+" checks passed");
  }

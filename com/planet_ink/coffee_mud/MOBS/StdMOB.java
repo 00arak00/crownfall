@@ -36,6 +36,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eRest;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eWizardTranscription;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWarlock2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInvocations;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5ePactBlade;
@@ -1184,6 +1185,7 @@ public class StdMOB implements MOB
 		removeFromGame = true;
 		Crownfall5eInitiative.leave(this);
 		Crownfall5eConcentration.end(this);
+		Crownfall5eWizardTranscription.interrupt(this);
 		final PlayerStats pStats = playerStats;
 		if((location != null)
 		&& (location.isInhabitant(this)))
@@ -3476,6 +3478,7 @@ public class StdMOB implements MOB
 		{
 			Crownfall5eConcentration.interruptRitual(this);
 			Crownfall5eWarlock2024.interrupt(this);
+			Crownfall5eWizardTranscription.interrupt(this);
 		}
 		if(msg.amISource(this) && msg.sourceMinor()==CMMsg.TYP_CAST_SPELL
 		&& !msg.sourceMajor(CMMsg.MASK_ALWAYS) && msg.targetMinor()!=CMMsg.TYP_DAMAGE
@@ -3484,6 +3487,7 @@ public class StdMOB implements MOB
 		{
 			Crownfall5eRest.cast(this,msg.tool());
 			Crownfall5eWarlock2024.interrupt(this);
+			Crownfall5eWizardTranscription.interrupt(this);
 		}
 		final Deity deity = charStats().getMyDeity();
 		if((deity != null) && (deity != this))
@@ -4092,6 +4096,7 @@ public class StdMOB implements MOB
 			Crownfall5eRest.tick(this);
 			Crownfall5eWarlock2024.tick(this);
 			Crownfall5ePactBlade.tick(this);
+			Crownfall5eWizardTranscription.tick(this);
 			final boolean isMonster = isMonster();
 			if(amDead)
 			{

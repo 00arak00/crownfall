@@ -2944,6 +2944,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		{
 			Crownfall5eRest.interrupt(target,"taking damage");
 			Crownfall5eWarlock2024.interrupt(target);
+			Crownfall5eWizardTranscription.interrupt(target);
 		}
 		final Crownfall5eConditions.Damage damage=Crownfall5eConditions.applyDamage(target,attacker,msg.value(),
 			CRITICAL_DAMAGE.get()==msg);
@@ -3019,6 +3020,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		final MOB deadmob=msg.source();
 		Crownfall5eRest.death(deadmob);
 		Crownfall5eWarlock2024.interrupt(deadmob);
+		Crownfall5eWizardTranscription.interrupt(deadmob);
 		Crownfall5ePactBlade.end(deadmob);
 		Crownfall5eWarlockSpells.clearArmor(deadmob);
 		Crownfall5eInvocations.clearTome(deadmob);

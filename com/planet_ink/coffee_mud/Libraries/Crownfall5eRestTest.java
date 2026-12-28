@@ -30,6 +30,12 @@ public final class Crownfall5eRestTest
         final Plan resumed=pausedFromDisk.credited().resume(now+10*hour,"Room#2");
         check(!resumed.paused && resumed.due==now+17*hour && resumed.credit==2
             && resumed.interrupt(now+11*hour,hour).credit==2,"short-rest credit cannot be earned twice on one long rest");
+        final Crownfall5eRest.Choices wizard=new Crownfall5eRest.Choices(
+            Arrays.asList("Spell_MageArmor","Spell_MagicMissile"),Arrays.asList("1","2"),
+            java.util.Collections.<String>emptyList(),java.util.Collections.<String>emptyList());
+        final Plan savedWizard=Plan.decode(new Plan(RestType.SHORT,false,now+hour,now+hour,0,0,wizard,"AREA:#1").encode());
+        check(savedWizard!=null && savedWizard.choices.recovery.equals(Arrays.asList("1","2"))
+            && savedWizard.swaps.equals(wizard.swaps) && savedWizard.room.equals("AREA:#1"),"Wizard rest choices round-trip without altering an extended room ID");
         check(Plan.decode("garbage")==null,"unknown saved values cannot grant rest recovery");
         System.out.println("Crownfall5eRestTest passed");
     }

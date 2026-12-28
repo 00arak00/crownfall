@@ -32,7 +32,7 @@ public class Crownfall5eSubclassesTest
         check(Crownfall5eSubclasses.choiceLevel("SORCERER")==1,"Sorcerous Origin at level 1");
         check(Crownfall5eSubclasses.choiceLevel("WARLOCK")==1,"Otherworldly Patron at level 1");
         check(Crownfall5eSubclasses.choiceLevel("DRUID")==2,"Druid Circle at level 2");
-        check(Crownfall5eSubclasses.choiceLevel("WIZARD")==2,"Arcane Tradition at level 2");
+        check(Crownfall5eSubclasses.choiceLevel("WIZARD")==3,"Wizard subclass at level 3");
         check(Crownfall5eSubclasses.choiceLevel("FIGHTER")==3,"Fighter archetype at level 3");
         check(Crownfall5eSubclasses.criticalThreshold("FIGHTER",2,"CHAMPION")==20,"no Champion feature before level 3");
         check(Crownfall5eSubclasses.criticalThreshold("FIGHTER",3,"CHAMPION")==19,"Improved Critical at level 3");

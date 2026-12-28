@@ -34,7 +34,38 @@ public class Crownfall5eWizardSpellbookTest
         check(!Crownfall5ePreparedSpells.prepare(f.mob,"WIZARD",1,"Spell_Sleep"),"four prepared spells exhaust level 1 capacity");
         check(Crownfall5ePreparedSpells.unprepare(f.mob,"Spell_Shield"),"unprepare to free a selection");
         check(Crownfall5ePreparedSpells.prepare(f.mob,"WIZARD",1,"Spell_Sleep"),"prepare another spell after freeing a selection");
-        System.out.println("PASS: Wizard spellbook learning, class/level gates, persistence, and preparation integration.");
+        check(Crownfall5eWizardSpellbook.learn(f.mob,1,"Spell_MageArmor"),"fill the level-1 research allowance");
+        check(!Crownfall5eWizardSpellbook.canLearn(f.mob,1,"Spell_DetectMagic"),"research allowance is bounded");
+        check(Crownfall5eWizardSpellbook.copy(f.mob,1,"Spell_DetectMagic"),"copied entries can exceed research allowance");
+        check(Crownfall5eWizardSpellbook.knows(f.mob,"Spell_DetectMagic"),"copied spell is available from the book");
+        check(!Crownfall5eWizardSpellbook.canLearn(f.mob,1,"Spell_ComprehendLangs"),"transcriptions preserve research allowance");
+        check(Crownfall5eWizardSpellbook.learnCantrip(f.mob,1,"Spell_Light")
+            && Crownfall5eWizardSpellbook.learnCantrip(f.mob,1,"Spell_Prestidigitation")
+            && Crownfall5eWizardSpellbook.learnCantrip(f.mob,1,"Spell_ShockingGrasp"),"Wizard level 1 gets three cantrips");
+        check(!Crownfall5eWizardSpellbook.learnCantrip(f.mob,1,"Spell_MinorImage"),"cantrips have a separate capacity");
+        Crownfall5eWizardSpellbook.swapCantrip(f.mob,Crownfall5eCombat.CoreClass.WIZARD,1,
+            java.util.Arrays.asList("Spell_Light","Spell_MinorImage"));
+        check(!Crownfall5eWizardSpellbook.knowsCantrip(f.mob,"Spell_Light")
+            && Crownfall5eWizardSpellbook.knowsCantrip(f.mob,"Spell_MinorImage"),"long-rest cantrip swap changes the known list");
+        check(Crownfall5eWizardSpellbook.learn(f.mob,18,"Spell_MirrorImage"),"record a level-2 mastery candidate");
+        f.mob.addTattoo("CROWNfall5E_MASTERY:Spell_Shield");
+        check(!Crownfall5eWizardCapstones.alwaysPrepared(f.mob,"WIZARD",18,"Spell_Shield"),"legacy reaction selection no longer gives free casts");
+        check(Crownfall5eWizardCapstones.setMastery(f.mob,18,"Spell_MagicMissile","Spell_MirrorImage"),"choose a legal mastery pair");
+        check(!Crownfall5eWizardCapstones.setMastery(f.mob,18,"Spell_Sleep","Spell_MirrorImage"),"existing mastery requires a rest for replacement");
+        check(!Crownfall5ePreparedSpells.isPrepared(f.mob,"Spell_MagicMissile"),"mastery frees the ordinary prep selection");
+        Crownfall5eWizardCapstones.swap(f.mob,18,java.util.Arrays.asList("Spell_MagicMissile","Spell_Sleep"));
+        check(Crownfall5eWizardCapstones.isFreeCast(f.mob,"Spell_Sleep",1,"WIZARD",18),"one same-level mastery choice changes");
+        check(Crownfall5eWizardSpellbook.learn(f.mob,20,"Spell_Fireball")
+            && Crownfall5eWizardSpellbook.learn(f.mob,20,"Spell_Fly"),"record two signature candidates");
+        check(Crownfall5eWizardCapstones.setSignatures(f.mob,20,"Spell_Fireball","Spell_Fly"),"select signatures once");
+        check(!Crownfall5eWizardCapstones.castSignature(f.mob,"Spell_Fireball",()->false)
+            && Crownfall5eWizardCapstones.isFreeCast(f.mob,"Spell_Fireball",3,"WIZARD",20),"failed cast leaves signature ready");
+        check(Crownfall5eWizardCapstones.castSignature(f.mob,"Spell_Fireball",()->true)
+            && !Crownfall5eWizardCapstones.setSignatures(f.mob,20,"Spell_Fireball","Spell_Fly")
+            && !Crownfall5eWizardCapstones.isFreeCast(f.mob,"Spell_Fireball",3,"WIZARD",20),"reselecting signatures cannot refill the use");
+        Crownfall5eWizardCapstones.restoreOnRest(f.mob);
+        check(Crownfall5eWizardCapstones.isFreeCast(f.mob,"Spell_Fireball",3,"WIZARD",20),"rest refills signature");
+        System.out.println("PASS: Wizard spellbook, cantrips, transcription allowance, preparation, and capstone state.");
     }
     private static void check(final boolean ok, final String label) { if(!ok) throw new RuntimeException("FAIL: "+label); }
     private static final class FakeMob implements InvocationHandler
@@ -47,6 +78,12 @@ public class Crownfall5eWizardSpellbookTest
             if(n.equals("addTattoo")) { tattoos.add((String)args[0]); return Boolean.TRUE; }
             if(n.equals("delTattoo")) { tattoos.remove((String)args[0]); return Boolean.TRUE; }
             if(n.equals("findTattoo")) return tattoos.contains((String)args[0])?tattoo((String)args[0]):null;
+            if(n.equals("tattoos"))
+            {
+                final java.util.List<Tattoo> all=new java.util.ArrayList<>();
+                for(final String tag:tattoos) all.add(tattoo(tag));
+                return java.util.Collections.enumeration(all);
+            }
             if(n.equals("isMonster")) return Boolean.FALSE;
             if(n.equals("toString")) return "FakeWizard";
             if(n.equals("hashCode")) return Integer.valueOf(System.identityHashCode(proxy));

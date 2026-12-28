@@ -18,6 +18,7 @@ public final class Crownfall5eResources2024 {
   if(c.equals("MONK")&&r.equals("FOCUS POINTS")) return level>=2?level:0;
   if(c.equals("SORCERER")&&r.equals("INNATE SORCERY")) return 2;
   if(c.equals("SORCERER")&&r.equals("SORCERY POINTS")) return level>=2?level:0;
+  if(c.equals("WIZARD") && r.equals("ARCANE RECOVERY")) return 1;
   if(c.equals("WARLOCK")) {
    if(r.equals("MAGICAL CUNNING")) return level>=2?1:0;
    if(r.equals("CONTACT PATRON")) return level>=9?1:0;
@@ -54,7 +55,7 @@ public final class Crownfall5eResources2024 {
   if(c.equals("MONK")&&r.equals("FOCUS POINTS")) return max-current;
   if(c.equals("CLERIC") && r.equals("CHANNEL DIVINITY")) return Math.min(1,max-current);
   if(c.equals("PALADIN")) return r.equals("CHANNEL DIVINITY")?Math.min(1,max-current):0;
-  if(c.equals("RANGER") || c.equals("WARLOCK")) return 0;
+  if(c.equals("RANGER") || c.equals("WARLOCK") || c.equals("WIZARD")) return 0;
   throw new UnsupportedOperationException("Short-rest policy requires further 2024 rules review: "+c+" / "+r);
  }
 }

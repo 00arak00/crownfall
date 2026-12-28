@@ -203,6 +203,27 @@ public final class Crownfall5eSpellSlots
         return spent ? CastResult.CAST : CastResult.SPEND_FAILED;
     }
 
+    static boolean recoverWizardSlots(final MOB mob, final int level, final int[] requested)
+    {
+        synchronized(mob)
+        {
+            if(Crownfall5eActiveFeatures.timing(mob).slotCastPending()) return false;
+            final List<Slot> balances=load(mob,"WIZARD",level);
+            for(int i=0;i<requested.length;i++)
+                if(requested[i]<0 || (requested[i]>0
+                    && (i>=balances.size() || requested[i]>balances.get(i).maximum-balances.get(i).current)))
+                    return false;
+            for(int i=0;i<requested.length;i++)
+                if(requested[i]>0 && !saveBalance(mob,PREFIX+(i+1)+":",balances.get(i).current+requested[i]))
+                {
+                    for(int j=0;j<i;j++)
+                        if(requested[j]>0) saveBalance(mob,PREFIX+(j+1)+":",balances.get(j).current);
+                    return false;
+                }
+            return true;
+        }
+    }
+
     public static void restoreLongRest(final MOB mob)
     {
         synchronized(mob)

@@ -9,6 +9,8 @@ import java.util.Enumeration;
 import com.planet_ink.coffee_mud.Commands.StdCommand;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eCharacterData;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWizardCapstones;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eWizard2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eWizardTranscription;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMobMastery2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMobTopple2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eResourceLedger2024;
@@ -215,7 +217,9 @@ public class Crownfall5e extends StdCommand
                 + "  5E ARCHDRUID         Show Evergreen Wild Shape and Nature Magician\n"
                 + "  5E MASTERY <1st ID> <2nd ID>  Set Wizard level-18 Spell Mastery choices\n"
                 + "  5E SIGNATURE <3rd ID> <3rd ID> Set Wizard level-20 Signature Spells\n"
-                + "  5E WIZARD FEATURES    Show Wizard capstone selections\n"
+                + "  5E WIZARD [FEATURES|SKILL <skill>|SCHOLAR <skill>|COPY <spell ID> <scroll>|CANCEL]  Wizard class features\n"
+                + "  5E REST SHORT RECOVER <slot levels>  Use Arcane Recovery when the rest completes\n"
+                + "  5E REST LONG CANTRIP|MASTERY <old ID> <new ID>  Change one choice of each kind\n"
                 + "  5E DIVINE [WISH] <spell ID> [target]  Cleric Divine Intervention\n"
                 + "  5E BARD [FONT <slot>|COUNTERCHARM ON/OFF]  Bard features\n"
                 + "  5E CLERIC [ORDER|SPARK|TURN]  Divine Order and Channel Divinity\n"
@@ -313,19 +317,38 @@ public class Crownfall5e extends StdCommand
             final Record wr=Crownfall5eCharacterData.load(mob);
             if(wr.characterClass!=Crownfall5eCombat.CoreClass.WIZARD)
             { mob.tell("Only Wizards can select Wizard capstone spells."); return false; }
-            if(commands.size()<4)
+            if(commands.size()!=4)
             { mob.tell("Usage: 5E "+sub+" <first ability ID> <second ability ID>"); return false; }
+            if(mob.isInCombat() || Crownfall5eInitiative.enrolled(mob) || Crownfall5eRest.isResting(mob))
+            { mob.tell("Choose Wizard capstones outside combat and rest."); return false; }
             final boolean ok=sub.equals("MASTERY")
                 ? Crownfall5eWizardCapstones.setMastery(mob,wr.level,commands.get(2),commands.get(3))
                 : Crownfall5eWizardCapstones.setSignatures(mob,wr.level,commands.get(2),commands.get(3));
             mob.tell(ok ? (sub.equals("MASTERY") ? "Spell Mastery choices saved." : "Signature Spell choices saved.")
-                : "Choices rejected. Check your Wizard level, spellbook entries, required spell levels, and distinct selections.");
+                : sub.equals("MASTERY") ? "Choose one level-1 and one level-2 action spell from your book at Wizard level 18. Use a long rest to replace an active mastery."
+                    : "Choose two distinct level-3 book spells when you reach Wizard level 20. Signature choices are fixed.");
             return false;
         }
         if(sub.equals("WIZARD"))
         {
-            final Record wr=Crownfall5eCharacterData.load(mob);
-            mob.tell(Crownfall5eWizardCapstones.status(mob,wr.level));
+            final Record wr=requireCharacter(mob);
+            if(wr.characterClass==null) return false;
+            if(wr.characterClass!=Crownfall5eCombat.CoreClass.WIZARD)
+            { mob.tell("This feature requires a Wizard."); return false; }
+            final String action=commands.size()>2?commands.get(2).toUpperCase(java.util.Locale.ROOT):"FEATURES";
+            if(action.equals("FEATURES") || action.equals("STATUS"))
+            {
+                mob.tell(Crownfall5eWizard2024.status(mob,wr.level));
+                mob.tell(Crownfall5eWizardCapstones.status(mob,wr.level));
+                mob.tell(Crownfall5eWizardTranscription.status(mob));
+            }
+            else if(commands.size()==4 && (action.equals("SKILL") || action.equals("SCHOLAR")))
+                mob.tell(Crownfall5eWizard2024.chooseSkill(mob,commands.get(3),action.equals("SCHOLAR")));
+            else if(action.equals("COPY") && commands.size()>4)
+                mob.tell(Crownfall5eWizardTranscription.start(mob,commands.get(3),String.join(" ",commands.subList(4,commands.size()))));
+            else if(action.equals("CANCEL") && commands.size()==3)
+                Crownfall5eWizardTranscription.cancel(mob);
+            else mob.tell("Use 5E WIZARD FEATURES | SKILL <skill> | SCHOLAR <skill> | COPY <spell ID> <scroll> | CANCEL.");
             return false;
         }
         if(sub.equals("DIVINE"))
@@ -1357,22 +1380,36 @@ public class Crownfall5e extends StdCommand
         try { type=Crownfall5eFeatures.RestType.valueOf(option); }
         catch(final IllegalArgumentException badType)
         { mob.tell("Use 5E REST SHORT [DICE n] or LONG, with optional SWAP pairs."); return; }
-        int index=3, dice=0;
-        if(index<commands.size() && commands.get(index).equalsIgnoreCase("DICE"))
+        final List<String> sections=java.util.Arrays.asList("DICE","SWAP","RECOVER","CANTRIP","MASTERY");
+        final java.util.Map<String,List<String>> choices=new java.util.HashMap<>();
+        final List<String> empty=java.util.Collections.emptyList();
+        int index=3;
+        while(index<commands.size())
         {
-            if(index+1>=commands.size()) { mob.tell("Choose how many Hit Point Dice to spend."); return; }
-            try { dice=Integer.parseInt(commands.get(index+1)); }
-            catch(final NumberFormatException badCount) { mob.tell("Choose a whole number of Hit Point Dice."); return; }
-            index+=2;
+            final String section=commands.get(index++).toUpperCase(java.util.Locale.ROOT);
+            if(!sections.contains(section) || choices.containsKey(section))
+            { mob.tell("Choose each rest option at most once: DICE, SWAP, RECOVER, CANTRIP, MASTERY."); return; }
+            final int from=index;
+            while(index<commands.size() && !sections.contains(commands.get(index).toUpperCase(java.util.Locale.ROOT))) index++;
+            if(from==index) { mob.tell("Supply choices after "+section+"."); return; }
+            choices.put(section,commands.subList(from,index));
         }
-        List<String> swaps=java.util.Collections.emptyList();
-        if(index<commands.size())
+        final List<String> diceChoice=choices.get("DICE");
+        int dice=0;
+        if(diceChoice!=null)
         {
-            if(!commands.get(index).equalsIgnoreCase("SWAP") || index+1==commands.size())
-            { mob.tell("Supply old and new spell IDs after SWAP."); return; }
-            swaps=commands.subList(index+1,commands.size());
+            try
+            {
+                if(diceChoice.size()!=1) throw new NumberFormatException();
+                dice=Integer.parseInt(diceChoice.get(0));
+            }
+            catch(final NumberFormatException badCount) { mob.tell("Choose one whole number of Hit Point Dice."); return; }
         }
-        try { mob.tell(Crownfall5eRest.start(mob,type,dice,swaps)); }
+        try
+        {
+            mob.tell(Crownfall5eRest.start(mob,type,dice,choices.getOrDefault("SWAP",empty),choices.getOrDefault("RECOVER",empty),
+                choices.getOrDefault("CANTRIP",empty),choices.getOrDefault("MASTERY",empty)));
+        }
         catch(final IllegalArgumentException | IllegalStateException invalid) { mob.tell(invalid.getMessage()); }
     }
 
@@ -1567,7 +1604,8 @@ public class Crownfall5e extends StdCommand
         { mob.tell("That spell is not in your spellbook. Use 5E LEARN only when the DM awards you a spell."); return; }
         if(!Crownfall5ePreparedSpells.prepare(mob,className,r.level,abilityID))
         { mob.tell("You already prepared that spell, or your prepared-spell capacity is full. Use 5E PREPARED to check your list."); return; }
-        mob.tell(spell.name+" is now prepared. You must also know its mapped CoffeeMud ability to cast it through the current bridge.");
+        mob.tell(spell.name+" is now prepared."+(className.equalsIgnoreCase("WIZARD")?""
+            :" You must also know its mapped CoffeeMud ability to cast it through the current bridge."));
     }
 
     private void showSpellbook(final MOB mob)
@@ -1589,9 +1627,16 @@ public class Crownfall5e extends StdCommand
         if(spell==null) { mob.tell("That spell is not in the mapped Crownfall 5e catalog."); return; }
         if(r.characterClass==Crownfall5eCombat.CoreClass.WIZARD)
         {
+            if(spell.level==0)
+            {
+                mob.tell(Crownfall5eWizardSpellbook.learnCantrip(mob,r.level,id)
+                    ? spell.name+" has been recorded as a Wizard cantrip."
+                    : "Check your Wizard cantrip list, available choices, and duplicate status.");
+                return;
+            }
             if(!spell.availableTo("WIZARD") || !Crownfall5eWizardSpellbook.learn(mob,r.level,id))
             { mob.tell("Cannot add that spell to your spellbook: check class access, spell level, duplicate status, and remaining book capacity."); return; }
-            mob.tell(spell.name+" has been added to your spellbook. This represents a DM-awarded spell; copying costs and downtime are not automated.");
+            mob.tell(spell.name+" has been added to your spellbook as a Wizard research choice.");
             return;
         }
         final String c=r.characterClass.name();
@@ -1674,6 +1719,8 @@ public class Crownfall5e extends StdCommand
         if(!Crownfall5eInitiative.allowAction(mob)) return;
         if(Crownfall5eCleric2024.heavyArmorBlocksSpells(mob))
         { mob.tell("Your Heavy armor requires Protector training to cast."); return; }
+        if(Crownfall5eWizard2024.armorBlocksSpells(mob))
+        { mob.tell("Wizards lack training with your worn armor or shield. Remove it to cast."); return; }
         if(Crownfall5eConcentration.isCastingRitual(mob))
         { mob.tell("Finish or cancel your ritual before casting another spell."); return; }
         final Record r=requireCharacter(mob);
@@ -1712,10 +1759,15 @@ public class Crownfall5e extends StdCommand
         { mob.tell("Your 5e class does not have access to "+spell.name+"."); return; }
         if(!tome && Crownfall5eKnownSpells.isKnownCaster(r.characterClass.name()) && !Crownfall5eKnownSpells.knows(mob,spell.id))
         { mob.tell(spell.name+" is not recorded as one of your known spells. Use 5E LEARN only when the DM awards it."); return; }
-        if(spell.level>0 && Crownfall5ePreparedSpells.isPreparedCaster(r.characterClass.name())
-           && !Crownfall5ePreparedSpells.isPrepared(mob,spell.id)
-            && !Crownfall5eWizardCapstones.isMasterySpell(mob,spell.id)
-            && !Crownfall5eWizardCapstones.isSignatureSpell(mob,spell.id))
+        final String className=r.characterClass.name();
+        final boolean wizard=r.characterClass==Crownfall5eCombat.CoreClass.WIZARD;
+        if(wizard && spell.level==0 && !Crownfall5eWizardSpellbook.knowsCantrip(mob,spell.id))
+        { mob.tell("Choose this Wizard cantrip before casting it. Use 5E LEARN or your long-rest cantrip swap."); return; }
+        if(wizard && spell.level>0 && !Crownfall5eWizardSpellbook.knows(mob,spell.id))
+        { mob.tell(spell.name+" must be in your Wizard spellbook."); return; }
+        if(spell.level>0 && Crownfall5ePreparedSpells.isPreparedCaster(className)
+            && !Crownfall5ePreparedSpells.isPrepared(mob,spell.id)
+            && !Crownfall5eWizardCapstones.alwaysPrepared(mob,className,r.level,spell.id))
         { mob.tell(spell.name+" is not prepared. Use 5E PREPARE "+spell.id+" first."); return; }
         if(slotLevel<spell.level || slotLevel>9)
         { mob.tell(spell.name+" requires a level "+spell.level+" slot or higher. Use 0 only for cantrips."); return; }
@@ -1723,6 +1775,7 @@ public class Crownfall5e extends StdCommand
         { mob.tell("Cantrips are cast at will: use 5E CAST 0 "+spell.id+"."); return; }
         final boolean wizardFreeCast=Crownfall5eWizardCapstones.isFreeCast(mob,spell.id,spell.level,
             r.characterClass.name(),r.level) && slotLevel==spell.level;
+        final boolean freeSignature=wizardFreeCast && spell.level==3;
         final boolean usesSlot=spell.level>0 && !wizardFreeCast;
         final boolean pact=r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK;
         if(usesSlot && pact)
@@ -1742,7 +1795,7 @@ public class Crownfall5e extends StdCommand
         final boolean custom=warlockSpell || spell.id.equals(Crownfall5eCleric2024.FLAME) || spell.id.equals(Crownfall5eDruid2024.WISP);
         final boolean secret=r.characterClass==Crownfall5eCombat.CoreClass.BARD && !spell.availableTo("BARD");
         final boolean granted=Crownfall5eCleric2024.grantsCantrip(mob,spell.id) || Crownfall5eDruid2024.grantsCantrip(mob,spell.id);
-        if(selected==null && (secret || granted || tome || spell.id.equals("Spell_CrownfallEldritchBlast")))
+        if(selected==null && (wizard || secret || granted || tome || spell.id.equals("Spell_CrownfallEldritchBlast")))
         {
             selected=CMClass.getAbility(spell.id);
             if(selected!=null) selected.setProficiency(100);
@@ -1767,7 +1820,8 @@ public class Crownfall5e extends StdCommand
             final java.util.function.BooleanSupplier authorized=()->Crownfall5eInitiative.invokeSpell(mob,invoke);
             result=usesSlot
                 ? Crownfall5eSpellSlots.castWithSlot(mob,r.characterClass.name(),r.level,slotLevel,authorized)
-                : (authorized.getAsBoolean() ? CastResult.CAST : CastResult.INVOKE_FAILED);
+                : ((freeSignature?Crownfall5eWizardCapstones.castSignature(mob,spell.id,authorized):authorized.getAsBoolean())
+                    ? CastResult.CAST : CastResult.INVOKE_FAILED);
             if(result==CastResult.CAST || result==CastResult.SPEND_FAILED)
             {
                 if(warlockSpell) Crownfall5eWarlockSpells.spendBonus(mob,use);
@@ -1792,8 +1846,6 @@ public class Crownfall5e extends StdCommand
         { mob.tell("The ability did not successfully invoke; no 5e spell slot was spent."); return; }
         Crownfall5eWarlock2024.interrupt(mob);
         if(spell.level>0) Crownfall5eRest.cast(mob,castingAbility);
-        if(wizardFreeCast && Crownfall5eWizardCapstones.isSignatureSpell(mob,spell.id))
-            Crownfall5eWizardCapstones.consumeSignature(mob,spell.id);
         if(usesSlot)
         {
             if(result==CastResult.SPEND_FAILED)
@@ -2119,8 +2171,8 @@ public class Crownfall5e extends StdCommand
             else { mob.tell("Unknown check option: "+commands.get(i)+"."); return; }
         }
         if(primal) stat=CharStats.STAT_STRENGTH;
-        expertise|=Crownfall5eRanger2024.expertise(mob,skill);
-        proficient|=expertise || Crownfall5eRanger2024.proficient(mob,skill);
+        expertise|=Crownfall5eRanger2024.expertise(mob,skill) || Crownfall5eWizard2024.expertise(mob,skill);
+        proficient|=expertise || Crownfall5eRanger2024.proficient(mob,skill) || Crownfall5eWizard2024.proficient(mob,skill);
         proficient|=Crownfall5eBarbarian2024.knowsSkill(mob,skill);
         disadvantage|=Crownfall5ePaladin2024.seesFearSource(mob) || Crownfall5eWarlockSpells.hexDisadvantage(mob,stat);
         advantage|=stat==CharStats.STAT_STRENGTH && Crownfall5eActiveFeatures.isRaging(mob);
