@@ -43,6 +43,10 @@ public class Crownfall5eSpellSlotsTest
   if(!Crownfall5eSpellSlots.spendPactSlot(f.mob,"WARLOCK",5) || Crownfall5eSpellSlots.currentPactSlots(f.mob,"WARLOCK",5)!=1) throw new RuntimeException("Warlock pact slot spend failed");
   if(Crownfall5eSpellSlots.spendPactSlot(f.mob,"WARLOCK",5)==false || Crownfall5eSpellSlots.currentPactSlots(f.mob,"WARLOCK",5)!=0) throw new RuntimeException("Second Warlock pact slot spend failed");
   if(Crownfall5eSpellSlots.spendPactSlot(f.mob,"WARLOCK",5)) throw new RuntimeException("Warlock should not spend below zero");
+  require(Crownfall5eSpellSlots.recoverPactSlots(f.mob,5,Crownfall5eWarlock2024.recoveryLimit(5))==1
+      && Crownfall5eSpellSlots.currentPactSlots(f.mob,"WARLOCK",5)==1,"Magical Cunning restores half rounded up");
+  require(Crownfall5eWarlock2024.recoveryLimit(11)==2 && Crownfall5eWarlock2024.recoveryLimit(17)==2
+      && Crownfall5eWarlock2024.recoveryLimit(20)==4,"Magical Cunning and Eldritch Master recovery caps");
   Crownfall5eSpellSlots.restoreShortRest(f.mob,"WARLOCK",5);
   if(Crownfall5eSpellSlots.currentPactSlots(f.mob,"WARLOCK",5)!=2) throw new RuntimeException("Short rest did not restore Pact slots");
   Crownfall5eSpellSlots.spendPactSlot(f.mob,"WARLOCK",5);
@@ -103,6 +107,23 @@ public class Crownfall5eSpellSlotsTest
   Crownfall5eCharacterData.save(warlock.mob,Crownfall5eCombat.CoreClass.WARLOCK,Crownfall5eCombat.xpForLevel(5));
   warlock.spell("Spell_DetectMagic",Ability.ACODE_SPELL);
   warlock.invokeSuccess=true;
+  require(Crownfall5eInvocations.capacity(1)==1 && Crownfall5eInvocations.capacity(2)==3
+      && Crownfall5eInvocations.capacity(5)==5 && Crownfall5eInvocations.capacity(18)==10,"2024 invocation progression");
+  require(Crownfall5eInvocations.select(warlock.mob,null,"THIRSTING_BLADE").contains("prerequisites"),
+      "dependent invocation requires Pact of the Blade");
+  require(Crownfall5eInvocations.select(warlock.mob,null,"PACT_OF_THE_BLADE").contains("learn")
+      && Crownfall5eInvocations.select(warlock.mob,null,"THIRSTING_BLADE").contains("learn"),"learn pact before its upgrade");
+  require(Crownfall5eInvocations.select(warlock.mob,"PACT_OF_THE_BLADE","ELDRITCH_MIND").contains("depends"),
+      "cannot replace an invocation required by another choice");
+  require(Crownfall5eInvocations.select(warlock.mob,null,"AGONIZING_BLAST").contains("prerequisites"),
+      "Agonizing Blast requires its mapped cantrip");
+  require(Crownfall5eKnownSpells.learn(warlock.mob,"WARLOCK",5,Crownfall5eInvocations.BLAST)
+      && Crownfall5eInvocations.select(warlock.mob,null,"AGONIZING_BLAST").contains("learn"),"known cantrip qualifies");
+  require(!Crownfall5eKnownSpells.replace(warlock.mob,"WARLOCK",5,Crownfall5eInvocations.BLAST,"Spell_Prestidigitation"),
+      "known-spell replacement preserves invocation prerequisites");
+  require(Crownfall5eInvocations.select(warlock.mob,"THIRSTING_BLADE","ELDRITCH_MIND").contains("replace")
+      && Crownfall5eInvocations.select(warlock.mob,"ELDRITCH_MIND","FIENDISH_VIGOR").contains("gain a Warlock level"),
+      "one invocation replacement per Warlock level");
   require(Crownfall5eKnownSpells.learn(warlock.mob,"WARLOCK",5,"Spell_DetectMagic"),"learn mapped Warlock spell");
   command.execute(warlock.mob,Arrays.asList("5E","CAST","1","Spell_DetectMagic"),0);
   require(warlock.invocations==0,"Pact Magic rejects the wrong slot level");

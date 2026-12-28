@@ -334,6 +334,7 @@ public final class Crownfall5eCombat
     /** Shared ability choice for an attack roll, its weapon damage and Graze. */
     static int attackAbilityCode(final MOB actor, final Item tool)
     {
+        if(Crownfall5ePactBlade.usesCharisma(actor,tool)) return CharStats.STAT_CHARISMA;
         if(tool instanceof Weapon)
         {
             final Weapon weapon=(Weapon)tool;

@@ -146,11 +146,14 @@ public final class Crownfall5eFeatures
             f(3,"Metamagic","2 options"),f(10,"Metamagic Improvement","3 options"),f(17,"Metamagic Improvement","4 options"),
             f(20,"Sorcerous Restoration"));
         else if(c.equals("WARLOCK")) add(all,
-            f(1,"Otherworldly Patron","subclass feature"),f(1,"Pact Magic"),f(2,"Eldritch Invocations","2 known"),
-            f(3,"Pact Boon"),f(5,"Eldritch Invocations Improvement","3 known"),f(7,"Eldritch Invocations Improvement","4 known"),
-            f(9,"Eldritch Invocations Improvement","5 known"),f(11,"Mystic Arcanum","6th-level spell"),
+            f(1,"Pact Magic"),f(1,"Eldritch Invocations","1 choice"),f(2,"Magical Cunning"),
+            f(2,"Eldritch Invocations Improvement","3 choices"),f(3,"Warlock Subclass"),
+            f(5,"Eldritch Invocations Improvement","5 choices"),f(7,"Eldritch Invocations Improvement","6 choices"),
+            f(9,"Contact Patron"),f(9,"Eldritch Invocations Improvement","7 choices"),
+            f(11,"Mystic Arcanum","6th-level spell"),f(12,"Eldritch Invocations Improvement","8 choices"),
             f(13,"Mystic Arcanum","7th-level spell"),f(15,"Mystic Arcanum","8th-level spell"),
-            f(17,"Mystic Arcanum","9th-level spell"),f(18,"Eldritch Invocations Improvement","8 known"));
+            f(15,"Eldritch Invocations Improvement","9 choices"),f(17,"Mystic Arcanum","9th-level spell"),
+            f(18,"Eldritch Invocations Improvement","10 choices"),f(19,"Epic Boon"),f(20,"Eldritch Master"));
         else if(c.equals("WIZARD")) add(all,
             f(1,"Spellcasting"),f(1,"Arcane Recovery"),f(2,"Arcane Tradition","subclass feature"),
             f(18,"Spell Mastery"),f(20,"Signature Spells"));
@@ -190,7 +193,7 @@ public final class Crownfall5eFeatures
         else if(c.equals("MONK") && lv>=2) r.add(new ResourceProfile("Focus Points",lv,RestType.SHORT));
         else if(c.equals("PALADIN")) r.add(new ResourceProfile("Lay on Hands",5*lv,RestType.LONG));
         else if(c.equals("SORCERER") && lv>=2) r.add(new ResourceProfile("Sorcery Points",lv,RestType.LONG));
-        else if(c.equals("WARLOCK")) r.add(new ResourceProfile("Pact Magic Slots",lv>=2?(lv>=11?3:2):1,RestType.SHORT));
+        else if(c.equals("WARLOCK")) r.add(new ResourceProfile("Pact Magic Slots",Crownfall5eSpellSlots.warlockPactSlotCount(lv),RestType.SHORT));
         return Collections.unmodifiableList(r);
     }
 }

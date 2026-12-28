@@ -36,6 +36,9 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eRest;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eWarlock2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eInvocations;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5ePactBlade;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.AchievementLibrary.Event;
 import com.planet_ink.coffee_mud.Libraries.interfaces.ChannelsLibrary.CMChannel;
@@ -832,6 +835,7 @@ public class StdMOB implements MOB
 		eachEffect(affectPhyStats);
 		for(final Enumeration<FData> e = factions.elements(); e.hasMoreElements();)
 			e.nextElement().affectPhyStats(this, phyStats);
+		Crownfall5eInvocations.senses(this,phyStats);
 		/* the follower light exception -- BUT WHY?  This is WEIRD! And location doesn't matter?! */
 		if((numFollowers()>0)&&(!CMLib.flags().isLightSource(this)))
 		{
@@ -951,6 +955,7 @@ public class StdMOB implements MOB
 			location().affectCharStats(this, charStats);
 		for(final Enumeration<FData> e = factions.elements(); e.hasMoreElements();)
 			e.nextElement().affectCharStats(this, charStats);
+		Crownfall5eInvocations.breathing(this,charStats);
 		if((playerStats != null) && (soulMate == null) && (playerStats.getHygiene() >= PlayerStats.HYGIENE_DELIMIT))
 		{
 			final int chaAdjust = (int) (playerStats.getHygiene() / PlayerStats.HYGIENE_DELIMIT);
@@ -3468,12 +3473,18 @@ public class StdMOB implements MOB
 	public void executeMsg(final Environmental myHost, final CMMsg msg)
 	{
 		if(msg.amISource(this) && msg.sourceMinor()==CMMsg.TYP_LEAVE)
+		{
 			Crownfall5eConcentration.interruptRitual(this);
+			Crownfall5eWarlock2024.interrupt(this);
+		}
 		if(msg.amISource(this) && msg.sourceMinor()==CMMsg.TYP_CAST_SPELL
 		&& !msg.sourceMajor(CMMsg.MASK_ALWAYS) && msg.targetMinor()!=CMMsg.TYP_DAMAGE
 		&& msg.tool() instanceof Ability && ((Ability)msg.tool()).affecting()==null
 		&& Crownfall5eSpellcasting.isSpellAbility((Ability)msg.tool()))
+		{
 			Crownfall5eRest.cast(this,msg.tool());
+			Crownfall5eWarlock2024.interrupt(this);
+		}
 		final Deity deity = charStats().getMyDeity();
 		if((deity != null) && (deity != this))
 			deity.executeMsg(this, msg);
@@ -4079,6 +4090,8 @@ public class StdMOB implements MOB
 			Crownfall5eConcentration.tick(this);
 			Crownfall5eInitiative.tick(this);
 			Crownfall5eRest.tick(this);
+			Crownfall5eWarlock2024.tick(this);
+			Crownfall5ePactBlade.tick(this);
 			final boolean isMonster = isMonster();
 			if(amDead)
 			{

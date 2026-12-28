@@ -76,13 +76,37 @@ public final class Crownfall5eSpellcasting
 
     public static int rollMeleeSpellAttack(final MOB caster, final MOB target)
     {
+        return rollSpellAttack(caster,target,false);
+    }
+
+    static int rollRangedSpellAttack(final MOB caster, final MOB target)
+    {
+        return rollSpellAttack(caster,target,true);
+    }
+
+    private static boolean threatened(final MOB caster)
+    {
+        if(caster.location()==null) return false;
+        for(final java.util.Enumeration<MOB> all=caster.location().inhabitants();all.hasMoreElements();)
+        {
+            final MOB foe=all.nextElement();
+            if(foe!=caster && !Crownfall5eConditions.incapacitated(foe) && CMLib.flags().canBeSeenBy(caster,foe)
+                && Crownfall5eMobTopple2024.range(caster,foe)==0)
+                return true;
+        }
+        return false;
+    }
+
+    private static int rollSpellAttack(final MOB caster, final MOB target, final boolean ranged)
+    {
         final boolean prone=Crownfall5eMobTopple2024.prone(target);
+        final boolean nearby=Crownfall5eMobTopple2024.range(caster,target)==0;
         final boolean aim=Crownfall5eInitiative.consumeAim(caster);
         final boolean conditionAdvantage=Crownfall5eMartialConditions.grantsAttackAdvantage(target);
         final boolean innate=Crownfall5eSorcerer2024.active(caster);
         final boolean advantage=!Crownfall5eRogueFeatures.suppressesAttackAdvantage(target)
-            && (aim || conditionAdvantage || innate || Crownfall5eRanger2024.precise(caster,target) || Crownfall5eRanger2024.unseenInCombat(caster,target) || (prone && Crownfall5eMobTopple2024.range(caster,target)<=0) || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
-        final boolean disadvantage=Crownfall5eRanger2024.unseenInCombat(target,caster) || Crownfall5ePaladin2024.seesFearSource(caster) || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
+            && (aim || conditionAdvantage || innate || Crownfall5eRanger2024.precise(caster,target) || Crownfall5eRanger2024.unseenInCombat(caster,target) || (prone && (nearby || (!ranged && Crownfall5eMobTopple2024.range(caster,target)<0))) || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
+        final boolean disadvantage=(ranged && ((prone && !nearby) || threatened(caster))) || Crownfall5eRanger2024.unseenInCombat(target,caster) || Crownfall5ePaladin2024.seesFearSource(caster) || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
             || (Crownfall5eMonkFocus2024.dodgeActive(target) && CMLib.flags().canBeSeenBy(caster,target));
         if(innate && advantage && !disadvantage) caster.tell("Innate Sorcery grants advantage on the spell attack.");
         return Crownfall5eCombat.rollD20(advantage,disadvantage);

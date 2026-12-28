@@ -52,6 +52,20 @@ public final class Crownfall5eSpellCatalog
     }
 
     private static final Spell[] SPELLS = {
+        new Spell(Crownfall5eInvocations.BLAST,"Eldritch Blast",0,"WARLOCK",
+            "Action","120 feet","Instantaneous","Crownfall resolves individual ranged spell attacks and force damage. Separate beam targets with +."),
+        new Spell(Crownfall5eWarlockSpells.HEX,"Hex",1,"WARLOCK",
+            "Bonus action","90 feet","Up to 1 hour","Adds necrotic damage on hits and disadvantages one kind of ability check. Higher Pact slots extend concentration.",3600,false),
+        new Spell(Crownfall5eWarlockSpells.AGATHYS,"Armor of Agathys",1,"WARLOCK",
+            "Bonus action","Self","1 hour","Offers 5 temporary hit points and retaliates on melee hits for 5 cold damage per slot level."),
+        new Spell("Spell_MinorImage","Minor Illusion",0,"BARD|SORCERER|WARLOCK|WIZARD",
+            "Action","30 feet","1 minute","Uses the native illusion effect and targeting."),
+        new Spell("Spell_Levitate","Levitate",2,"SORCERER|WIZARD",
+            "Action","60 feet","Up to 10 minutes","Native levitation with a Crownfall concentration cap.",600,false),
+        new Spell("Spell_ComprehendLangs","Comprehend Languages",1,"BARD|SORCERER|WARLOCK|WIZARD",
+            "Action or ritual","Self","1 hour","Provides the native language-understanding effect.",0,true),
+        new Spell("Chant_SpeakWithAnimals","Speak with Animals",1,"BARD|DRUID|RANGER|WARLOCK",
+            "Action or ritual","Self","10 minutes","Provides the native animal-language effect.",0,true),
         new Spell("Spell_CrownfallStarryWisp","Starry Wisp",0,"BARD|DRUID",
             "Action","60 feet","Until the end of your next turn","Crownfall resolves a ranged spell attack and radiant damage; the target glows and loses invisibility."),
         new Spell("Spell_CrownfallSacredFlame","Sacred Flame",0,"CLERIC",

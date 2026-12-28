@@ -51,7 +51,10 @@ public class Crownfall5eSpellCatalogTest
         check(Crownfall5eSpellCatalog.canCast("Spell_MirrorImage","WARLOCK",2),"Mirror Image Warlock mapping");
         check(Crownfall5eSpellCatalog.canCast(Crownfall5eRanger2024.MARK,"RANGER",1),"Hunter's Mark is mapped for Ranger");
         check(Crownfall5eSpellCatalog.canCast(Crownfall5ePaladin2024.STEED_SPELL,"PALADIN",2),"Find Steed is mapped for Paladin");
-        check(Crownfall5eSpellCatalog.all().size()==26,"catalog contains twenty-six mapped spells");
+        check(Crownfall5eSpellCatalog.canCast(Crownfall5eInvocations.BLAST,"WARLOCK",0),"Eldritch Blast is a Warlock cantrip");
+        check(Crownfall5eSpellCatalog.canCast(Crownfall5eWarlockSpells.HEX,"WARLOCK",5),"Hex accepts an upcast Pact Magic slot");
+        check(Crownfall5eSpellCatalog.canCast(Crownfall5eWarlockSpells.AGATHYS,"WARLOCK",1),"Armor of Agathys is a Warlock spell");
+        check(Crownfall5eSpellCatalog.find("Spell_ComprehendLangs").ritual,"Comprehend Languages can be ritual cast");
         for(final Crownfall5eSpellCatalog.Spell spell:Crownfall5eSpellCatalog.all())
             check(!spell.castingTime.isEmpty() && !spell.range.isEmpty() && !spell.duration.isEmpty()
                 && !spell.implementation.isEmpty(),"reference and runtime details exist for "+spell.id);

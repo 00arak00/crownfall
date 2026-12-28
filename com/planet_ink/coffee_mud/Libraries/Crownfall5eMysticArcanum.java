@@ -6,10 +6,11 @@ import java.util.List;
 import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 
-/** 2014 Warlock Mystic Arcanum: one chosen spell at each of levels 6-9, once per long rest. */
+/** Warlock Mystic Arcanum: one chosen spell at each of levels 6-9, once per long rest. */
 public final class Crownfall5eMysticArcanum
 {
     private static final String SPELL_PREFIX="CROWNfall5E_ARCANUM:";
+    private static final String REPLACED="CROWNFALL2024_ARCANUM_REPLACED:";
     private static final String USED_PREFIX="CROWNfall5E_ARCANUM_USED:";
     private Crownfall5eMysticArcanum() {}
 
@@ -48,6 +49,23 @@ public final class Crownfall5eMysticArcanum
             return false;
         mob.addTattoo(spellKey(arcanumLevel)+abilityID.trim());
         return true;
+    }
+
+    public static boolean replace(final MOB mob, final int classLevel, final int slot, final String newSpell)
+    {
+        if(mob==null || classLevel<12 || !unlocked(classLevel,slot) || newSpell==null
+            || !newSpell.matches("[A-Za-z0-9_]+")) return false;
+        synchronized(mob)
+        {
+            final String old=selectedSpell(mob,slot);
+            if(old==null || old.equalsIgnoreCase(newSpell) || mob.findTattoo(REPLACED+classLevel)!=null) return false;
+            for(int level=6;level<=9;level++)
+                if(newSpell.equalsIgnoreCase(selectedSpell(mob,level))) return false;
+            mob.delTattoo(spellKey(slot)+old);
+            mob.addTattoo(spellKey(slot)+newSpell);
+            mob.addTattoo(REPLACED+classLevel);
+            return true;
+        }
     }
 
     public static boolean isUsed(final MOB mob, final int arcanumLevel)

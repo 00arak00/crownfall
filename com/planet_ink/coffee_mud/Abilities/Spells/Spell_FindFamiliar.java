@@ -121,6 +121,24 @@ public class Spell_FindFamiliar extends Spell
 	@Override
 	public boolean invoke(final MOB mob, final List<String> commands, final Physical givenTarget, final boolean auto, final int asLevel)
 	{
+		return invokeFamiliar(mob,commands,givenTarget,auto,asLevel,-1,false);
+	}
+
+	public boolean invokePactFamiliar(final MOB mob, final List<String> commands)
+	{
+		final String form=String.join(" ",commands).trim().toUpperCase(java.util.Locale.ROOT);
+		final int choice=java.util.Arrays.asList("DOG","TURTLE","CAT","BAT","RAT","SNAKE","OWL","RABBIT","RAVEN").indexOf(form);
+		if(choice<0 && !form.isEmpty())
+		{
+			mob.tell("Choose DOG, TURTLE, CAT, BAT, RAT, SNAKE, OWL, RABBIT, or RAVEN.");
+			return false;
+		}
+		return invokeFamiliar(mob,commands,null,false,0,choice,true);
+	}
+
+	private boolean invokeFamiliar(final MOB mob, final List<String> commands, final Physical givenTarget, final boolean auto,
+								   final int asLevel, final int form, final boolean pact)
+	{
 		if((mob.numFollowers()>0)||(mob.isMonster()))
 		{
 			mob.tell(L("You cannot have any followers when casting this spell."));
@@ -130,9 +148,12 @@ public class Spell_FindFamiliar extends Spell
 		if(!super.invoke(mob,commands,givenTarget,auto,asLevel))
 			return false;
 
-		int experienceToLose=getXPCOSTAdjustment(mob,100);
-		experienceToLose=-CMLib.leveler().postExperience(mob,"ABILITY:"+ID(),null,null,-experienceToLose, false);
-		mob.tell(L("The effort causes you to lose @x1 experience.",""+experienceToLose));
+		if(!pact)
+		{
+			int experienceToLose=getXPCOSTAdjustment(mob,100);
+			experienceToLose=-CMLib.leveler().postExperience(mob,"ABILITY:"+ID(),null,null,-experienceToLose, false);
+			mob.tell(L("The effort causes you to lose @x1 experience.",""+experienceToLose));
+		}
 
 		final boolean success=proficiencyCheck(mob,0,auto);
 
@@ -143,7 +164,7 @@ public class Spell_FindFamiliar extends Spell
 			if(mob.location().okMessage(mob,msg))
 			{
 				mob.location().send(mob,msg);
-				final MOB target = determineMonster(mob, mob.phyStats().level());
+				final MOB target=pact?determineMonster(mob,mob.phyStats().level(),form):determineMonster(mob,mob.phyStats().level());
 				target.bringToLife(mob.location(),true);
 				CMLib.beanCounter().clearZeroMoney(target,null);
 				target.setMoneyVariation(0);
@@ -166,12 +187,17 @@ public class Spell_FindFamiliar extends Spell
 
 	protected MOB determineMonster(final MOB caster, final int level)
 	{
+		return determineMonster(caster,level,-1);
+	}
+
+	private MOB determineMonster(final MOB caster, final int level, final int form)
+	{
 		final MOB newMOB=CMClass.getMOB("GenMOB");
 		newMOB.basePhyStats().setAbility(CMProps.getMobHPBase()-4);
 		newMOB.basePhyStats().setLevel(level);
 		newMOB.basePhyStats().setRejuv(PhyStats.NO_REJUV);
 		newMOB.baseCharStats().setStat(CharStats.STAT_GENDER,'M');
-		final int choice=CMLib.dice().roll(1,9,-1);
+		final int choice=form<0?CMLib.dice().roll(1,9,-1):form;
 		switch(choice)
 		{
 		case 0:

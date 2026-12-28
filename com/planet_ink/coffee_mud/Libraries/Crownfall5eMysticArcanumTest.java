@@ -33,6 +33,14 @@ public class Crownfall5eMysticArcanumTest
         check(!Crownfall5eMysticArcanum.learn(f.mob,10,6,"Spell_Early"),"cannot record before unlock");
         check(!Crownfall5eMysticArcanum.learn(f.mob,20,5,"Spell_Invalid"),"only levels 6-9 are valid");
         check(!Crownfall5eMysticArcanum.learn(f.mob,20,6,"Bad:ID"),"reject malformed ability ID");
+        check(!Crownfall5eMysticArcanum.replace(f.mob,11,6,"Spell_Replacement"),"replacement requires gaining another Warlock level");
+        check(Crownfall5eMysticArcanum.markUsed(f.mob,17,6,"Spell_TestSix"),"spend arcanum before replacement");
+        check(Crownfall5eMysticArcanum.replace(f.mob,17,6,"Spell_Replacement"),"replace a selected arcanum at level-up");
+        check(Crownfall5eMysticArcanum.isUsed(f.mob,6) && !Crownfall5eMysticArcanum.canCast(f.mob,17,6,"Spell_Replacement"),
+            "replacing an arcanum does not refund the use");
+        check(!Crownfall5eMysticArcanum.replace(f.mob,17,7,"Spell_SecondReplacement"),"limit replacement to one per Warlock level");
+        Crownfall5eMysticArcanum.restoreLongRest(f.mob);
+        check(Crownfall5eMysticArcanum.canCast(f.mob,17,6,"Spell_Replacement"),"long rest readies the replacement");
         System.out.println("PASS: Warlock Mystic Arcanum unlocks, persistent selections, once-per-long-rest use, and recovery.");
     }
     private static void check(final boolean ok, final String label) { if(!ok) throw new RuntimeException("FAIL: "+label); }

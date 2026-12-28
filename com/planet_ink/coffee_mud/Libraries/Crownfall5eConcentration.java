@@ -209,7 +209,9 @@ public final class Crownfall5eConcentration
     {
         if(spell==null || !spell.ritual || !Crownfall5eDruid2024.canCastShaped(caster,spell)) return false;
         final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(caster);
-        if(record.characterClass==null || !spell.availableTo(record.characterClass.name())) return false;
+        if(record.characterClass==null) return false;
+        if(record.characterClass==Crownfall5eCombat.CoreClass.WARLOCK && Crownfall5eInvocations.tomeGrants(caster,spell.id)) return true;
+        if(!spell.availableTo(record.characterClass.name())) return false;
         final String className=record.characterClass.name();
         if(record.characterClass==Crownfall5eCombat.CoreClass.WIZARD && Crownfall5eWizardSpellbook.knows(caster,spell.id))
             return true;
@@ -225,7 +227,7 @@ public final class Crownfall5eConcentration
             final Ability ability=abilities.nextElement();
             if(ability.ID().equalsIgnoreCase(id) && Crownfall5eSpellcasting.isSpellAbility(ability)) return ability;
         }
-        return null;
+        return Crownfall5eInvocations.tomeAbility(caster,id);
     }
 
     public static String startRitual(final MOB caster, final String id, final List<String> args)
@@ -251,6 +253,7 @@ public final class Crownfall5eConcentration
         }
         endEffects(previous);
         Crownfall5eRest.interrupt(caster,"starting a ritual");
+        Crownfall5eWarlock2024.interrupt(caster);
         return "You began casting "+spell.name+" as a ritual. Remain here and concentrate for one minute.";
     }
 
@@ -296,11 +299,13 @@ public final class Crownfall5eConcentration
 
     public static void onDamage(final MOB caster, final int damage)
     {
+        if(damage<=0) return;
+        Crownfall5eWarlock2024.interrupt(caster);
         final Cast cast=ACTIVE.get(caster);
-        if(damage<=0 || !refresh(caster,cast)) return;
+        if(!refresh(caster,cast)) return;
         if(cast.spell.id.equals(Crownfall5eRanger2024.MARK) && Crownfall5eRanger2024.level(caster)>=13) return;
         final int dc=damageSaveDC(damage);
-        final int total=Crownfall5eSpellcasting.rollSpellSaveWithModifiers(caster,Crownfall5eCombat.SavingThrow.CONSTITUTION,dc,cast.extended,false);
+        final int total=Crownfall5eSpellcasting.rollSpellSaveWithModifiers(caster,Crownfall5eCombat.SavingThrow.CONSTITUTION,dc,cast.extended || Crownfall5eInvocations.eldritchMind(caster),false);
         if(total>=dc)
             caster.tell("Concentration maintained ("+total+" vs. DC "+dc+").");
         else if(end(caster,cast))
@@ -309,6 +314,7 @@ public final class Crownfall5eConcentration
 
     static void onIncapacitated(final MOB caster)
     {
+        Crownfall5eWarlock2024.interrupt(caster);
         if(isCastingRitual(caster))
         {
             interruptRitual(caster);

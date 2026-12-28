@@ -53,6 +53,16 @@ public final class Crownfall5eSpellSlots
         }
     }
 
+    static int recoverPactSlots(final MOB mob, final int level, final int amount)
+    {
+        synchronized(mob)
+        {
+            final int current=currentPactSlots(mob,"WARLOCK",level);
+            final int recovered=Math.max(0,Math.min(amount,warlockPactSlotCount(level)-current));
+            return recovered>0 && saveBalance(mob,PACT_PREFIX,current+recovered) ? recovered : 0;
+        }
+    }
+
     /** Warlock Pact Magic slots recover on a short or long rest. */
     public static void restoreShortRest(final MOB mob, final String className, final int level)
     {

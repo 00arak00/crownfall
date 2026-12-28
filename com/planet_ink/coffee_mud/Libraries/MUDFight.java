@@ -753,7 +753,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(attacker);
 				if(record.characterClass!=null)
 				{
-					final int extra=Crownfall5eFighterFeatures.additionalAttacksPerAction(record.characterClass.name(),record.level);
+					final int extra=Crownfall5eFighterFeatures.additionalAttacksPerAction(record.characterClass.name(),record.level)
+                        +Crownfall5ePactBlade.extraAttacks(attacker,weapon);
 					for(int attack=0;attack<extra;attack++)
 					{
 						if((attacker.location()!=R)||(target.location()!=R)
@@ -1007,6 +1008,13 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                                       final int messageCode, final int damageType, final String display, final boolean critical)
     {
         postDamage(attacker,target,spell,damage,messageCode,damageType,display,critical,true,false);
+    }
+
+    void postEldritchDamage(final MOB attacker, final MOB target, final Ability spell, final int damage,
+                            final boolean attackRoll, final boolean critical, final String effect)
+    {
+        postDamage(attacker,target,spell,damage,CMMsg.MASK_MALICIOUS|CMMsg.TYP_JUSTICE,Weapon.TYPE_BURSTING,
+            effect+" <DAMAGES> <T-NAME>.",critical,attackRoll,true);
     }
 
     void postRedirectDamage(final MOB monk, final MOB target, final int damage, final int damageType, final boolean force)
@@ -1373,7 +1381,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		if(item instanceof Weapon)
 		{
 			weapon=(Weapon)item;
-			damageType=source==null?weapon.weaponDamageType():Crownfall5eWildShape.damageType(source,weapon.weaponDamageType());
+			damageType=source==null?weapon.weaponDamageType():Crownfall5ePactBlade.damageType(source,weapon,Crownfall5eWildShape.damageType(source,weapon.weaponDamageType()));
 		}
         if(force) damageType=Weapon.TYPE_BURSTING;
         if(weapon!=null && target!=null)
@@ -1542,14 +1550,20 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			if(targetM.playerStats()!=null)
 				targetM.playerStats().bumpLevelCombatStat(PlayerCombatStat.HITS_TAKEN, targetM.basePhyStats().level(), 1);
             final int marked=rolledAttack?Crownfall5eRanger2024.extraDamage(sourceM,targetM,criticalHit):0;
+            final int retaliation=weapon!=null && Crownfall5eMovement.melee(weapon)
+                && Crownfall5eMobTopple2024.range(sourceM,targetM)<=Crownfall5eMovement.reach(weapon)
+                ? Crownfall5eWarlockSpells.retaliation(targetM) : 0;
             final CMMsg delivered=postWeaponDamage(sourceM,targetM,item,damageInt,false,criticalHit,force,radiant,marked);
             if(delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE)
             {
+                if(retaliation>0) Crownfall5eWarlockSpells.retaliate(targetM,sourceM,retaliation);
                 if(sneak!=null && delivered.value()>0) sneak.delivered(sourceM,targetM,weapon);
                 if(rolledAttack)
                 {
                     Crownfall5eMonk2024.stunningStrike(sourceM,targetM,weapon,unarmed);
                     Crownfall5eWildShape.hit(sourceM,targetM,weapon);
+                    Crownfall5ePactBlade.onHit(sourceM,targetM,weapon,criticalHit);
+                    Crownfall5eWarlockSpells.hexHit(sourceM,targetM,criticalHit);
                 }
             }
             if(rolledAttack && !monkStrike && delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE && weapon!=null)
@@ -2926,7 +2940,11 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		final MOB target=(MOB)msg.target();
 		if(target.amDead()) // already dead, don't take more damage.
 			return;
-		if(msg.value()>0) Crownfall5eRest.interrupt(target,"taking damage");
+		if(msg.value()>0)
+		{
+			Crownfall5eRest.interrupt(target,"taking damage");
+			Crownfall5eWarlock2024.interrupt(target);
+		}
 		final Crownfall5eConditions.Damage damage=Crownfall5eConditions.applyDamage(target,attacker,msg.value(),
 			CRITICAL_DAMAGE.get()==msg);
 		final int dmg=damage.lostHP;
@@ -3000,6 +3018,10 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	{
 		final MOB deadmob=msg.source();
 		Crownfall5eRest.death(deadmob);
+		Crownfall5eWarlock2024.interrupt(deadmob);
+		Crownfall5ePactBlade.end(deadmob);
+		Crownfall5eWarlockSpells.clearArmor(deadmob);
+		Crownfall5eInvocations.clearTome(deadmob);
 		Crownfall5eConditions.death(deadmob);
 		Crownfall5eInitiative.leave(deadmob);
 		Crownfall5eConcentration.end(deadmob);

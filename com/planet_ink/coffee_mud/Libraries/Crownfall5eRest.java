@@ -114,6 +114,27 @@ public final class Crownfall5eRest
         Crownfall5eConditions.checkpoint(mob,false);
     }
 
+    public static boolean isResting(final MOB mob)
+    {
+        final Plan plan=Plan.decode(saved(mob,PREFIX));
+        return plan!=null && !plan.paused;
+    }
+
+    static void spendHealingDie(final MOB mob)
+    {
+        synchronized(mob)
+        {
+            final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(mob);
+            final int available=availableDice(mob,record.level);
+            if(available==0 || mob.curState().getHitPoints()>=mob.maxState().getHitPoints()) return;
+            final int constitution=Crownfall5eCombat.abilityModifier(mob.charStats().getStat(CharStats.STAT_CONSTITUTION));
+            final int amount=Math.max(1,CMLib.dice().roll(1,record.characterClass.hitDie,constitution));
+            write(mob,DICE_USED,Integer.toString(record.level-available+1));
+            Crownfall5eConditions.heal(mob,amount);
+            mob.tell("Lifedrinker spends a Hit Point Die to heal you.");
+        }
+    }
+
     private static boolean restingAllowed(final MOB mob)
     {
         return mob.playerStats()!=null && !mob.amDead() && !mob.amDestroyed() && mob.curState().getHitPoints()>0
@@ -140,6 +161,7 @@ public final class Crownfall5eRest
                 Crownfall5eRestSpellSwaps.validate(mob,record.characterClass.name(),record.level,type,swaps);
             final long hour=hour();
             final Plan plan=new Plan(type,false,now+(type==RestType.SHORT?hour:8*hour),now+hour,0,dice,swaps,location);
+            Crownfall5eWarlock2024.interrupt(mob);
             write(mob,PREFIX,plan.encode());
             save(mob);
             return "You begin a "+label(type)+" rest. "+seconds(plan.due-now)+" remaining.";
@@ -325,15 +347,18 @@ public final class Crownfall5eRest
         {
             if(r.characterClass==Crownfall5eCombat.CoreClass.DRUID) Crownfall5eDruid2024.onLongRest(mob,r.level);
             if(r.characterClass==Crownfall5eCombat.CoreClass.SORCERER) Crownfall5eSorcerer2024.onLongRest(mob,r.level);
+            if(r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK) Crownfall5eWarlock2024.onLongRest(mob,r.level);
             Crownfall5eMobMastery2024.onLongRest(mob);
             Crownfall5eMonkFeatures.clearTemporaryEffects(mob);
             Crownfall5eSpellSlots.restoreLongRest(mob);
             Crownfall5eConditions.longRest(mob);
+            Crownfall5eWarlockSpells.clearArmor(mob);
             Crownfall5eMysticArcanum.restoreLongRest(mob);
             Crownfall5eDivineIntervention.onLongRest(mob);
             Crownfall5eConditions.heal(mob,mob.maxState().getHitPoints()-mob.curState().getHitPoints());
             write(mob,DICE_USED,null);
         }
+        if(r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK) Crownfall5eInvocations.completeTome(mob);
         mob.tell("Your "+label(type)+" rest recovery is complete.");
         if(spellsSwapped>0) mob.tell("Prepared spell replacements applied: "+spellsSwapped+".");
     }

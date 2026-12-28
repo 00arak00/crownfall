@@ -10,6 +10,7 @@ public final class Crownfall5eKnownSpells
 {
     static final String PREFIX="CROWNfall5E_KNOWN:";
     private static final String CANTRIP_PREFIX="CROWNfall5E_KNOWN_CANTRIP:";
+    private static final String REPLACED_CANTRIP="CROWNFALL2024_WARLOCK_CANTRIP_REPLACED:";
     private static final String REPLACED_LEVEL="CROWNfall5E_KNOWN_REPLACED_AT_LEVEL:";
     private Crownfall5eKnownSpells() {}
 
@@ -85,28 +86,37 @@ public final class Crownfall5eKnownSpells
         final Crownfall5eSpellCatalog.Spell oldSpell=Crownfall5eSpellCatalog.find(oldAbilityID);
         final Crownfall5eSpellCatalog.Spell newSpell=Crownfall5eSpellCatalog.find(newAbilityID);
         if(mob==null || !isKnownCaster(c) || "RANGER".equalsIgnoreCase(c) || level<2 || oldSpell==null || newSpell==null
-            || oldSpell.level==0 || !Crownfall5eBardFeatures.spellList(c,level,oldSpell) || newSpell.level==0 || !knows(mob,oldAbilityID)
+            || !Crownfall5eBardFeatures.spellList(c,level,oldSpell) || !knows(mob,oldAbilityID)
             || knows(mob,newAbilityID) || !Crownfall5eBardFeatures.spellList(c,level,newSpell)) return false;
-        final com.planet_ink.coffee_mud.Common.interfaces.Tattoo previous=Crownfall5eCharacterData.findByName(mob,REPLACED_LEVEL);
+        final boolean cantrip=oldSpell.level==0;
+        if(cantrip!= (newSpell.level==0) || (cantrip && (!"WARLOCK".equalsIgnoreCase(c)
+            || Crownfall5eInvocations.protectsCantrip(mob,oldSpell.id)))) return false;
+        final String key=cantrip?REPLACED_CANTRIP:REPLACED_LEVEL;
+        final com.planet_ink.coffee_mud.Common.interfaces.Tattoo previous=Crownfall5eCharacterData.findByName(mob,key);
         if(previous!=null)
         {
-            try { if(Integer.parseInt(previous.getTattooName().substring(REPLACED_LEVEL.length()))==level) return false; }
+            try { if(Integer.parseInt(previous.getTattooName().substring(key.length()))==level) return false; }
             catch(final Exception e) { /* malformed marker is treated as absent */ }
         }
-        return Crownfall5eSpellPreparation2024.canSelectLeveledSpell(c,level,newSpell);
+        return cantrip || Crownfall5eSpellPreparation2024.canSelectLeveledSpell(c,level,newSpell);
     }
 
     public static boolean replace(final MOB mob, final String c, final int level, final String oldAbilityID, final String newAbilityID)
     {
-        if(!canReplace(mob,c,level,oldAbilityID,newAbilityID)) return false;
-        final Crownfall5eSpellCatalog.Spell oldSpell=Crownfall5eSpellCatalog.find(oldAbilityID);
-        final Crownfall5eSpellCatalog.Spell newSpell=Crownfall5eSpellCatalog.find(newAbilityID);
-        mob.delTattoo(tattooPrefix(oldSpell)+oldSpell.id);
-        mob.addTattoo(tattooPrefix(newSpell)+newSpell.id);
-        com.planet_ink.coffee_mud.Common.interfaces.Tattoo previous=Crownfall5eCharacterData.findByName(mob,REPLACED_LEVEL);
-        while(previous!=null) { mob.delTattoo(previous.getTattooName()); previous=Crownfall5eCharacterData.findByName(mob,REPLACED_LEVEL); }
-        mob.addTattoo(REPLACED_LEVEL+level);
-        return true;
+        if(mob==null) return false;
+        synchronized(mob)
+        {
+            if(!canReplace(mob,c,level,oldAbilityID,newAbilityID)) return false;
+            final Crownfall5eSpellCatalog.Spell oldSpell=Crownfall5eSpellCatalog.find(oldAbilityID);
+            final Crownfall5eSpellCatalog.Spell newSpell=Crownfall5eSpellCatalog.find(newAbilityID);
+            mob.delTattoo(tattooPrefix(oldSpell)+oldSpell.id);
+            mob.addTattoo(tattooPrefix(newSpell)+newSpell.id);
+            final String key=oldSpell.level==0?REPLACED_CANTRIP:REPLACED_LEVEL;
+            final com.planet_ink.coffee_mud.Common.interfaces.Tattoo previous=Crownfall5eCharacterData.findByName(mob,key);
+            if(previous!=null) mob.delTattoo(previous.getTattooName());
+            mob.addTattoo(key+level);
+            return true;
+        }
     }
 
     public static List<Crownfall5eSpellCatalog.Spell> spells(final MOB mob)

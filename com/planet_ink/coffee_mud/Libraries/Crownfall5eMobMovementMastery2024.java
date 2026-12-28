@@ -48,11 +48,15 @@ public final class Crownfall5eMobMovementMastery2024 {
   if(!room.okMessage(m,msg)||m.location()!=room||m.getVictim()!=target||m.rangeToTarget()!=old||shiftDestination(m,level,steps)!=next){m.tell("Tactical Shift was blocked; Second Wind still activated.");return;}
   m.setRangeToTarget(next);target.setRangeToTarget(next);m.recoverPhyStats();target.recoverPhyStats();room.send(m,msg);
  }
- private static void push(MOB source,MOB target,Weapon weapon,Room room){
+ static void repel(MOB source,MOB target){
+  push(source,target,null,source.location(),"<S-NAME> push(es) <T-NAMESELF> away with Repelling Blast.");
+ }
+ private static void push(MOB source,MOB target,Weapon weapon,Room room,String message){
+  if(room==null)return;
   int old=source.rangeToTarget();
   int next=Crownfall5eMovementMastery2024.pushedRange(old,room.maxRange(),sizeEligible(target),isolatedPair(source,target,room));
   if(next==old)return;
-  CMMsg msg=CMClass.getMsg(source,target,weapon,CMMsg.MSG_OK_VISUAL,"<S-NAME> push(es) <T-NAMESELF> away with weapon mastery.");
+  CMMsg msg=CMClass.getMsg(source,target,weapon,CMMsg.MSG_OK_VISUAL,message);
   if(!room.okMessage(source,msg))return;
   // Revalidate after listeners. Never move to another room or alter either combat victim.
   if(!isolatedPair(source,target,room)||source.rangeToTarget()!=old||!sizeEligible(target))return;
@@ -109,7 +113,7 @@ public final class Crownfall5eMobMovementMastery2024 {
  public static void onHit(MOB source,MOB target,Weapon weapon,Crownfall5eWeaponMastery2024.Mastery mastery,boolean damaged){
   if(source==null||target==null||weapon==null)return;
   Room room=source.location();if(!present(source,target,room))return;
-  if(mastery==Crownfall5eWeaponMastery2024.Mastery.PUSH)push(source,target,weapon,room);
+  if(mastery==Crownfall5eWeaponMastery2024.Mastery.PUSH)push(source,target,weapon,room,"<S-NAME> push(es) <T-NAMESELF> away with weapon mastery.");
   if(mastery==Crownfall5eWeaponMastery2024.Mastery.SLOW&&Crownfall5eMovementMastery2024.slowApplies(true,damaged))reduceSpeed(source,target,room,-1);
  }
 }
