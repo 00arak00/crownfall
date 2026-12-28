@@ -11,6 +11,8 @@ import com.planet_ink.coffee_mud.Common.interfaces.*;
 import com.planet_ink.coffee_mud.Exits.interfaces.*;
 import com.planet_ink.coffee_mud.Items.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat.SavingThrow;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
 import com.planet_ink.coffee_mud.MOBS.interfaces.*;
 import com.planet_ink.coffee_mud.Races.interfaces.*;
@@ -32,7 +34,7 @@ import java.util.*;
    See the License for the specific language governing permissions and
    limitations under the License.
 */
-public class Spell_Fireball extends Spell
+public class Spell_Fireball extends Crownfall5eCombatSpell
 {
 	@Override
 	public String ID()
@@ -51,13 +53,13 @@ public class Spell_Fireball extends Spell
 	@Override
 	public int maxRange()
 	{
-		return adjustedMaxInvokerRange(5);
+		return Crownfall5eSpellcasting.resolvesCombat(this)?34:adjustedMaxInvokerRange(5);
 	}
 
 	@Override
 	public int minRange()
 	{
-		return 1;
+		return Crownfall5eSpellcasting.resolvesCombat(this)?0:1;
 	}
 
 	@Override
@@ -76,6 +78,11 @@ public class Spell_Fireball extends Spell
 	public long flags()
 	{
 		return Ability.FLAG_FIREBASED;
+	}
+
+	public boolean invokeCrownfall(final MOB caster, final List<String> args, final int slot, final int dc)
+	{
+		return castArea(caster,args,30,4,slot+5,6,SavingThrow.DEXTERITY,dc,true,CMMsg.TYP_FIRE,Weapon.TYPE_BURNING,null,null);
 	}
 
 	@Override

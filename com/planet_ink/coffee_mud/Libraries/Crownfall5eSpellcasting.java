@@ -79,7 +79,7 @@ public final class Crownfall5eSpellcasting
         return rollSpellAttack(caster,target,false);
     }
 
-    static int rollRangedSpellAttack(final MOB caster, final MOB target)
+    public static int rollRangedSpellAttack(final MOB caster, final MOB target)
     {
         return rollSpellAttack(caster,target,true);
     }

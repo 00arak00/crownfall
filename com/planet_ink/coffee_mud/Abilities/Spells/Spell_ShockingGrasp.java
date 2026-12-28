@@ -14,6 +14,7 @@ import com.planet_ink.coffee_mud.Libraries.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eEvoker2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMetamagic;
 import com.planet_ink.coffee_mud.Libraries.MUDFight;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
@@ -108,17 +109,19 @@ public class Spell_ShockingGrasp extends Spell
 		mob.tell(L("Shocking Grasp: d20 @x1, total @x2 vs AC @x3. @x4",
 			Integer.toString(natural),Integer.toString(natural+attackBonus),Integer.toString(armorClass),
 			hit?(critical?L("Critical hit."):L("Hit.")):L("Miss.")));
-		if(hit)
+		if(hit || Crownfall5eEvoker2024.potent(mob))
 		{
-			com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.suppressOpportunity(target);
+			if(hit) com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.suppressOpportunity(target);
 			invoker=mob;
 			final int dice=level>=17?4:level>=11?3:level>=5?2:1;
-            final int damage=Crownfall5eMetamagic.damage(mob,CMLib.dice(),dice*(critical?2:1),8);
+            final int raw=Crownfall5eEvoker2024.damage(mob,dice*(critical?2:1),8,0);
+            final int damage=hit?raw:raw/2;
+            if(!hit) mob.tell("Potent Cantrip deals half damage to "+target.name()+" on a miss.");
             final int type=Crownfall5eMetamagic.damageType(mob,Weapon.TYPE_STRIKING);
             final int code=CMMsg.MASK_ALWAYS|(type==Weapon.TYPE_STRIKING?CMMsg.TYP_ELECTRIC:CMMsg.TYP_DAMAGE);
 			final CombatLibrary combat=CMLib.combat();
 			final String effect=L("The shocking grasp <DAMAGES> <T-NAME>!");
-			if(combat instanceof MUDFight)
+			if(hit && combat instanceof MUDFight)
 				((MUDFight)combat).postSpellAttackDamage(mob,target,this,damage,code,type,effect,critical);
 			else combat.postDamage(mob,target,this,damage,code,type,effect);
 		}

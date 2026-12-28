@@ -16,6 +16,7 @@ public final class Crownfall5eSpellCatalog
         public final String classes;
         public final int concentrationSeconds;
         public final boolean ritual;
+        public final boolean evocation, resolvedDamage, sculptable;
         public final String castingTime;
         public final String range;
         public final String duration;
@@ -31,6 +32,21 @@ public final class Crownfall5eSpellCatalog
                       final String castingTime, final String range, final String duration, final String implementation,
                       final int concentrationSeconds, final boolean ritual)
         {
+            this(id,name,level,classes,castingTime,range,duration,implementation,concentrationSeconds,ritual,false,false,false);
+        }
+
+        private Spell(final String id, final String name, final int level, final String classes,
+                      final String castingTime, final String range, final String duration, final String implementation,
+                      final boolean evocation, final boolean resolvedDamage, final boolean sculptable)
+        {
+            this(id,name,level,classes,castingTime,range,duration,implementation,0,false,evocation,resolvedDamage,sculptable);
+        }
+
+        private Spell(final String id, final String name, final int level, final String classes,
+                      final String castingTime, final String range, final String duration, final String implementation,
+                      final int concentrationSeconds, final boolean ritual,
+                      final boolean evocation, final boolean resolvedDamage, final boolean sculptable)
+        {
             this.id=id;
             this.name=name;
             this.level=level;
@@ -41,6 +57,9 @@ public final class Crownfall5eSpellCatalog
             this.implementation=implementation;
             this.concentrationSeconds=concentrationSeconds;
             this.ritual=ritual;
+            this.evocation=evocation;
+            this.resolvedDamage=resolvedDamage;
+            this.sculptable=sculptable;
         }
 
         public boolean availableTo(final String className)
@@ -52,6 +71,16 @@ public final class Crownfall5eSpellCatalog
     }
 
     private static final Spell[] SPELLS = {
+        new Spell("Spell_CrownfallAcidSplash","Acid Splash",0,"SORCERER|WIZARD",
+            "Action","60 feet (5-foot-radius sphere)","Instantaneous","Choose nearby targets separated by +. Crownfall resolves Dexterity saves and scaled acid damage.",true,true,true),
+        new Spell("Spell_CrownfallThunderwave","Thunderwave",1,"BARD|DRUID|SORCERER|WIZARD",
+            "Action","Self (15-foot cube)","Instantaneous","Choose nearby targets separated by +. Crownfall resolves Constitution saves, upcast damage, and a push on a failed save where native combat range can be moved.",true,true,true),
+        new Spell("Spell_CrownfallScorchingRay","Scorching Ray",2,"SORCERER|WIZARD",
+            "Action","120 feet","Instantaneous","Rolls separate attacks for three or more upcast rays. Name one target or separate individual ray targets with +.",true,true,false),
+        new Spell("Spell_CrownfallShatter","Shatter",2,"BARD|SORCERER|WARLOCK|WIZARD",
+            "Action","60 feet (10-foot-radius sphere)","Instantaneous","Choose nearby targets separated by +. Crownfall resolves Constitution saves and upcast thunder damage.",true,true,true),
+        new Spell("Spell_CrownfallConeOfCold","Cone of Cold",5,"SORCERER|WIZARD",
+            "Action","Self (60-foot cone)","Instantaneous","Choose nearby targets separated by +. Crownfall resolves Constitution saves and upcast cold damage.",true,true,true),
         new Spell(Crownfall5eInvocations.BLAST,"Eldritch Blast",0,"WARLOCK",
             "Action","120 feet","Instantaneous","Crownfall resolves individual ranged spell attacks and force damage. Separate beam targets with +."),
         new Spell(Crownfall5eWarlockSpells.HEX,"Hex",1,"WARLOCK",
@@ -77,25 +106,25 @@ public final class Crownfall5eSpellCatalog
         new Spell("Spell_CrownfallFindSteed","Find Steed",2,"PALADIN",
             "Action","30 feet","Instantaneous","Faithful Steed always prepares this spell at Paladin level 5."),
         new Spell("Spell_Frost","Ray of Frost",0,"SORCERER|WIZARD",
-            "Action","60 feet","Instantaneous","Uses CoffeeMud's native Frost attack, range, and damage."),
+            "Action","60 feet","Instantaneous","Crownfall resolves an attack, scaled cold damage, and a movement penalty on a hit.",true,true,false),
         new Spell("Spell_Mend","Mending",0,"BARD|CLERIC|DRUID|SORCERER|WIZARD",
             "1 minute","Touch","Instantaneous","Uses CoffeeMud's native item repair and casting time."),
         new Spell("Spell_Light", "Light", 0, "BARD|CLERIC|SORCERER|WIZARD",
-            "Action", "Touch", "1 hour", "The native spell lights a creature for its native duration."),
+            "Action", "Touch", "1 hour", "The native spell lights a creature for its native duration.",true,false,false),
         new Spell("Spell_Prestidigitation", "Prestidigitation", 0, "BARD|SORCERER|WARLOCK|WIZARD",
             "Action", "10 feet", "Up to 1 hour", "Uses CoffeeMud's native effects and commands."),
         new Spell("Spell_ShockingGrasp", "Shocking Grasp", 0, "SORCERER|WIZARD",
-            "Action", "Touch", "Instantaneous", "Crownfall resolves the melee spell attack and scaled lightning damage. A hit blocks opportunity attacks until the target's next turn."),
+            "Action", "Touch", "Instantaneous", "Crownfall resolves the melee spell attack and scaled lightning damage. A hit blocks opportunity attacks until the target's next turn.",true,true,false),
         new Spell("Spell_ProduceFlame", "Produce Flame", 0, "DRUID",
             "Bonus action", "Self", "10 minutes", "Uses the native flame and attack effects. Casting uses a bonus action in initiative."),
         new Spell("Spell_DetectMagic", "Detect Magic", 1, "BARD|CLERIC|DRUID|PALADIN|RANGER|SORCERER|WARLOCK|WIZARD",
             "Action or ritual", "Self", "Up to 10 minutes", "Native detection with a Crownfall concentration cap.",600,true),
         new Spell("Spell_MagicMissile", "Magic Missile", 1, "SORCERER|WIZARD",
-            "Action", "120 feet", "Instantaneous", "Native missile timing, targeting, and damage. Higher slots are tracked without scaling the spell."),
+            "Action", "120 feet", "Instantaneous", "Crownfall resolves automatic force darts. Name one target or separate individual dart targets with +.",true,true,false),
         new Spell("Spell_Shield", "Shield", 1, "SORCERER|WIZARD",
             "Reaction", "Self", "1 round", "Manually cast native shield effect outside initiative. The hit and Magic Missile triggers are pending."),
         new Spell("Spell_BurningHands", "Burning Hands", 1, "SORCERER|WIZARD",
-            "Action", "Self (15-foot cone)", "Instantaneous", "Separate nearby targets with + to approximate the cone. Crownfall resolves Dexterity saves and upcast fire damage."),
+            "Action", "Self (15-foot cone)", "Instantaneous", "Separate nearby targets with + to approximate the cone. Crownfall resolves Dexterity saves and upcast fire damage.",true,true,true),
         new Spell("Spell_FeatherFall", "Feather Fall", 1, "BARD|SORCERER|WIZARD",
             "Reaction", "60 feet", "1 minute", "Manually cast native feather fall outside initiative. The fall trigger is pending."),
         new Spell("Spell_MageArmor", "Mage Armor", 1, "SORCERER|WIZARD",
@@ -107,7 +136,7 @@ public final class Crownfall5eSpellCatalog
         new Spell("Spell_MirrorImage", "Mirror Image", 2, "BARD|SORCERER|WARLOCK|WIZARD",
             "Action", "Self", "1 minute", "Uses native image count, defense triggers, and duration."),
         new Spell("Spell_Fireball", "Fireball", 3, "SORCERER|WIZARD",
-            "Action", "150 feet (20-foot-radius sphere)", "Instantaneous", "Native single-target damage and resistance. Area targeting and upcast damage are pending."),
+            "Action", "150 feet (20-foot-radius sphere)", "Instantaneous", "Choose targets separated by +. Crownfall resolves Dexterity saves and upcast fire damage.",true,true,true),
         new Spell("Spell_Fly", "Fly", 3, "SORCERER|WARLOCK|WIZARD",
             "Action", "Touch", "Up to 10 minutes", "Native flight with a Crownfall concentration cap. Higher slots do not add targets.",600,false),
         new Spell("Spell_Haste", "Haste", 3, "SORCERER|WIZARD",
@@ -152,6 +181,7 @@ public final class Crownfall5eSpellCatalog
         final StringBuilder b=new StringBuilder(spell.name).append(" (").append(levelLabel(spell)).append(") - ")
             .append(spell.id).append('\n');
         b.append("2024 base classes: ").append(spell.classes.replace("|",", ")).append('\n');
+        if(spell.evocation) b.append("School: Evocation\n");
         b.append("2024 casting time: ").append(spell.castingTime).append(" | Range: ").append(spell.range)
             .append(" | Duration: ").append(spell.duration);
         if(spell.concentrationSeconds>0) b.append(" (concentration)");

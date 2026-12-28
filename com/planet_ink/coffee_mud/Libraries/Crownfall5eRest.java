@@ -443,7 +443,10 @@ public final class Crownfall5eRest
             Crownfall5eMonkFeatures.clearTemporaryEffects(mob);
             Crownfall5eSpellSlots.restoreLongRest(mob);
             if(r.characterClass==Crownfall5eCombat.CoreClass.WIZARD)
+            {
                 Crownfall5eWizard2024.onLongRest(mob,r.level);
+                Crownfall5eEvoker2024.onLongRest(mob);
+            }
             if(!choices.cantrip.isEmpty())
             {
                 try { mob.tell(Crownfall5eWizardSpellbook.swapCantrip(mob,r.characterClass,r.level,choices.cantrip)); }

@@ -14,6 +14,7 @@ import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 public final class Crownfall5eWizardSpellbook
 {
     private static final String PREFIX="CROWNfall5E_WIZBOOK:";
+    private static final String SAVANT="CROWNFALL2024_WIZARD_SAVANT:";
     private static final String COPIED="CROWNFALL2024_WIZARD_COPY:";
     private static final String CANTRIP="CROWNFALL2024_WIZARD_CANTRIP:";
     private static final String CANTRIP_LIST="CROWNFALL2024_WIZARD_CANTRIPS_SELECTED";
@@ -33,7 +34,26 @@ public final class Crownfall5eWizardSpellbook
     {
         final Spell spell=Crownfall5eSpellCatalog.find(id);
         return mob!=null && spell!=null && spell.level>0
-            && (mob.findTattoo(PREFIX+spell.id)!=null || mob.findTattoo(COPIED+spell.id)!=null);
+            && (mob.findTattoo(PREFIX+spell.id)!=null || mob.findTattoo(COPIED+spell.id)!=null || savantSpell(mob,spell.id));
+    }
+
+    private static boolean savantSpell(final MOB mob, final String id)
+    {
+        for(int award=1;award<=9;award++)
+            if(mob.findTattoo(SAVANT+award+":"+id)!=null) return true;
+        return false;
+    }
+
+    static boolean savantUsed(final MOB mob, final int award)
+    {
+        return Crownfall5eCharacterData.findByName(mob,SAVANT+award+":")!=null;
+    }
+
+    static boolean addSavant(final MOB mob, final Spell spell, final int award)
+    {
+        if(savantUsed(mob,award) || knows(mob,spell.id)) return false;
+        mob.addTattoo(SAVANT+award+":"+spell.id);
+        return savantSpell(mob,spell.id);
     }
 
     public static int count(final MOB mob) { return spells(mob).size(); }
@@ -153,9 +173,14 @@ public final class Crownfall5eWizardSpellbook
     public static String summary(final MOB mob, final int level)
     {
         final List<Spell> entries=spells(mob);
+        int savant=0;
+        for(final Spell entry:entries) if(savantSpell(mob,entry.id)) savant++;
+        final int research=researchCount(mob);
         final StringBuilder text=new StringBuilder("Wizard spellbook (")
-            .append(researchCount(mob)).append('/').append(bookCapacity(level)).append(" research entries, ")
-            .append(entries.size()-researchCount(mob)).append(" transcribed):\n");
+            .append(research).append('/').append(bookCapacity(level)).append(" research entries, ")
+            .append(entries.size()-research-savant).append(" transcribed");
+        if(savant>0) text.append(", ").append(savant).append(" Savant");
+        text.append("):\n");
         if(entries.isEmpty()) text.append("  Empty. Use 5E LEARN <ability ID> to record a spell.\n");
         for(final Spell spell:entries)
             text.append("  ").append(spell.name).append(" (level ").append(spell.level).append(") - ").append(spell.id).append('\n');

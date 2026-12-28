@@ -15,6 +15,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat.SavingThrow;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkDefense;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eEvoker2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMetamagic;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
 import com.planet_ink.coffee_mud.MOBS.interfaces.*;
@@ -116,15 +117,22 @@ public class Spell_BurningHands extends Spell
 			targets.add(target);
 			start=i+1;
 		}
-        if(!Crownfall5eMetamagic.selectSaveTargets(mob,targets)) return false;
+        if(!Crownfall5eMetamagic.selectSaveTargets(mob,targets) || !Crownfall5eEvoker2024.selectTargets(mob,targets)) return false;
 		final List<CMMsg> casts=new ArrayList<CMMsg>();
 		for(final MOB target:targets)
 		{
+			if(Crownfall5eEvoker2024.protectedTarget(mob,target)) continue;
 			final CMMsg cast=CMClass.getMsg(mob,target,this,Crownfall5eMetamagic.castCode(mob,CMMsg.MASK_HANDS|somaticCastCode(mob,target,false)),
                 casts.isEmpty() ? Crownfall5eMetamagic.subtle(mob)?L("A fan of magic erupts!") :
                     L("^S<S-NAME> incant(s), and a fan of magic erupts!^?")+CMLib.protocol().msp("fireball.wav",40) : null);
 			if(!room.okMessage(mob,cast)) return false;
 			casts.add(cast);
+		}
+		if(casts.isEmpty())
+		{
+			final CMMsg visual=CMClass.getMsg(mob,null,this,CMMsg.MSG_CAST_SOMANTIC_SPELL,"<S-NAME> cast(s) Burning Hands.");
+			if(!room.okMessage(mob,visual)) return false;
+			casts.add(visual);
 		}
 		final MOB first=targets.iterator().next();
 		if(!super.invoke(mob,commands,first,false,0)) return false;
@@ -132,12 +140,13 @@ public class Spell_BurningHands extends Spell
 			return maliciousFizzle(mob,first,L("<S-NAME> incant(s), but flub(s) the spell."));
 
 		invoker=mob;
-		final int damage=Crownfall5eMetamagic.damage(mob,CMLib.dice(),slotLevel+2,6);
+		Crownfall5eEvoker2024.reportProtection(mob);
+		final int damage=Crownfall5eEvoker2024.damage(mob,slotLevel+2,6,0);
         final int damageType=Crownfall5eMetamagic.damageType(mob,Weapon.TYPE_BURNING);
         final String damageName=damageType==Weapon.TYPE_BURNING?"fire":"transmuted";
 		for(final CMMsg cast:casts)
 		{
-			if(!(cast.target() instanceof MOB)) continue;
+			if(!(cast.target() instanceof MOB)) { if(mob.location()==room) room.send(mob,cast); continue; }
 			final MOB target=(MOB)cast.target();
 			if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()) continue;
 			room.send(mob,cast);

@@ -47,7 +47,12 @@ public class Crownfall5eSubclassesTest
         check(!Crownfall5eSubclasses.choose(fighter.mob,"FIGHTER",2,"CHAMPION"),"Fighter cannot choose before level 3");
         check(Crownfall5eSubclasses.choose(fighter.mob,"FIGHTER",3,"BATTLE MASTER"),"subclass names accept spaces");
         check("BATTLE_MASTER".equals(Crownfall5eSubclasses.selected(fighter.mob)),"canonical subclass stored");
-        System.out.println("PASS: 2014 PHB subclass choices, unlock levels, persistence, and Champion critical thresholds for all twelve classes.");
+        final FakeMob wizard=new FakeMob();
+        check(!Crownfall5eSubclasses.choose(wizard.mob,"WIZARD",2,"Evoker"),"Evoker unlocks at level 3");
+        check(Crownfall5eSubclasses.choose(wizard.mob,"WIZARD",3,"Evoker"),"2024 Evoker name accepted");
+        check("EVOCATION".equals(Crownfall5eSubclasses.selected(wizard.mob)),"Evoker uses the existing persistent subclass ID");
+        check(Crownfall5eSubclasses.summary("WIZARD",14,"EVOCATION").contains("Overchannel"),"Evocation shows the Evoker milestones");
+        System.out.println("PASS: subclass choices, unlock levels, persistence, and implemented feature milestones.");
     }
     private static final class FakeMob implements InvocationHandler
     {
@@ -59,6 +64,12 @@ public class Crownfall5eSubclassesTest
             if(n.equals("addTattoo")){tattoos.add((String)args[0]);return Boolean.TRUE;}
             if(n.equals("findTattooStartsWith")){for(final String t:tattoos)if(t.startsWith((String)args[0]))return tattoo(t);return null;}
             if(n.equals("findTattoo"))return tattoos.contains((String)args[0])?tattoo((String)args[0]):null;
+            if(n.equals("tattoos"))
+            {
+                final java.util.List<Tattoo> tags=new java.util.ArrayList<>();
+                for(final String name:tattoos) tags.add(tattoo(name));
+                return java.util.Collections.enumeration(tags);
+            }
             if(n.equals("isMonster"))return Boolean.FALSE;
             if(n.equals("toString"))return "FakeSubclassMob";
             if(n.equals("hashCode"))return Integer.valueOf(System.identityHashCode(proxy));

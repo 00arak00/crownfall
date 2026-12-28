@@ -58,6 +58,15 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.Use;
 import com.planet_ink.coffee_mud.Abilities.Prayers.Prayer_CureLight;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_BurningHands;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_ShockingGrasp;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eEvoker2024;
+import com.planet_ink.coffee_mud.Abilities.Spells.Spell_Fireball;
+import com.planet_ink.coffee_mud.Abilities.Spells.Spell_Frost;
+import com.planet_ink.coffee_mud.Abilities.Spells.Spell_MagicMissile;
+import com.planet_ink.coffee_mud.Abilities.Spells.Spell_CrownfallAcidSplash;
+import com.planet_ink.coffee_mud.Abilities.Spells.Spell_CrownfallThunderwave;
+import com.planet_ink.coffee_mud.Abilities.Spells.Spell_CrownfallScorchingRay;
+import com.planet_ink.coffee_mud.Abilities.Spells.Spell_CrownfallShatter;
+import com.planet_ink.coffee_mud.Abilities.Spells.Spell_CrownfallConeOfCold;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eCharacterData.Record;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
@@ -149,7 +158,8 @@ public class Crownfall5e extends StdCommand
             mob.tell("Crownfall 5e commands:\n"
                 + "  5E SHEET              Show your 5e character sheet\n"
                 + "  5E CLASS <class>      Choose your core 5e class (once)\n"
-                + "  5E SUBCLASS [name|LIST] Choose/show a 2014 PHB subclass for your class\n"
+                + "  5E SUBCLASS [name|LIST] Choose or show a subclass for your class\n"
+                + "  5E EVOKER [SAVANT <spell ID>] Show Evoker features or claim a Savant spell\n"
                 + "  5E STYLE [style]      Choose/show Fighting Style (Archery, Defense, Dueling)\n"
                 + "  5E XP                 Show your 5e XP and level\n"
                 + "  5E AWARD <amount>     Award 5e XP to yourself (SysOp only)\n"
@@ -1025,6 +1035,14 @@ public class Crownfall5e extends StdCommand
                 mob.tell("That Fighting Style choice is unavailable. Use 5E STYLE to see the supported feats.");
             return false;
         }
+        if(sub.equals("EVOKER"))
+        {
+            if(commands.size()==2) mob.tell(Crownfall5eEvoker2024.status(mob));
+            else if(commands.size()==4 && commands.get(2).equalsIgnoreCase("SAVANT"))
+                mob.tell(Crownfall5eEvoker2024.savant(mob,commands.get(3)));
+            else mob.tell("Use 5E EVOKER or 5E EVOKER SAVANT <spell ID>.");
+            return false;
+        }
         if(sub.equals("SUBCLASS"))
         {
             final Record record=Crownfall5eCharacterData.load(mob);
@@ -1049,7 +1067,7 @@ public class Crownfall5e extends StdCommand
             final String requested=requestedBuilder.toString();
             if(!Crownfall5eSubclasses.supports(record.characterClass.name(),requested))
             {
-                mob.tell("That subclass is not in the 2014 PHB options for your class. Use 5E SUBCLASS LIST.");
+                mob.tell("That subclass is not listed for your class. Use 5E SUBCLASS LIST.");
                 return false;
             }
             if(record.level<Crownfall5eSubclasses.choiceLevel(record.characterClass.name()))
@@ -1058,7 +1076,7 @@ public class Crownfall5e extends StdCommand
                 return false;
             }
             if(Crownfall5eSubclasses.choose(mob,record.characterClass.name(),record.level,requested))
-                mob.tell("You have chosen "+record.characterClass.name()+" / "+requestedBuilder.toString()+". The choice is persistent. Use 5E SUBCLASS to view its feature milestones; most subclass effects are not yet mechanically integrated.");
+                mob.tell(Crownfall5eSubclasses.summary(record.characterClass.name(),record.level,Crownfall5eSubclasses.selected(mob)));
             else
                 mob.tell("A subclass is already selected: "+Crownfall5eSubclasses.selected(mob)+". Subclass changes are not enabled.");
             return false;
@@ -1773,7 +1791,18 @@ public class Crownfall5e extends StdCommand
         { mob.tell(spell.name+" requires a level "+spell.level+" slot or higher. Use 0 only for cantrips."); return; }
         if(spell.level==0 && slotLevel!=0)
         { mob.tell("Cantrips are cast at will: use 5E CAST 0 "+spell.id+"."); return; }
-        final boolean wizardFreeCast=Crownfall5eWizardCapstones.isFreeCast(mob,spell.id,spell.level,
+        final boolean hasMeta=commands.size()>4 && commands.get(4).equalsIgnoreCase("META");
+        if(hasMeta && commands.size()<6) { mob.tell("Specify Metamagic options after META."); return; }
+        final List<String> spellArgs=new ArrayList<>(commands.subList(hasMeta?6:4,commands.size()));
+        final Crownfall5eMetamagic.Plan metamagic;
+        final Crownfall5eEvoker2024.Cast evoker;
+        try
+        {
+            metamagic=Crownfall5eMetamagic.plan(mob,spell,hasMeta?commands.get(5):null);
+            evoker=Crownfall5eEvoker2024.cast(mob,spell,slotLevel,spellArgs);
+        }
+        catch(final IllegalArgumentException invalid) { mob.tell(invalid.getMessage()); return; }
+        final boolean wizardFreeCast=!evoker.overchannel() && Crownfall5eWizardCapstones.isFreeCast(mob,spell.id,spell.level,
             r.characterClass.name(),r.level) && slotLevel==spell.level;
         final boolean freeSignature=wizardFreeCast && spell.level==3;
         final boolean usesSlot=spell.level>0 && !wizardFreeCast;
@@ -1802,16 +1831,10 @@ public class Crownfall5e extends StdCommand
         }
         if(selected==null && !custom)
         { mob.tell("You must know the mapped CoffeeMud ability "+requested+" before casting it."); return; }
-        final boolean hasMeta=commands.size()>4 && commands.get(4).equalsIgnoreCase("META");
-        if(hasMeta && commands.size()<6) { mob.tell("Specify Metamagic options after META."); return; }
-        final Crownfall5eMetamagic.Plan metamagic;
-        try { metamagic=Crownfall5eMetamagic.plan(mob,spell,hasMeta?commands.get(5):null); }
-        catch(final IllegalArgumentException invalid) { mob.tell(invalid.getMessage()); return; }
-        final List<String> spellArgs=new ArrayList<>(commands.subList(hasMeta?6:4,commands.size()));
         final Ability castingAbility=selected;
         final boolean cureWounds=spell.id.equals("Prayer_CureLight");
-        final boolean burningHands=spell.id.equals("Spell_BurningHands");
-        final java.util.function.BooleanSupplier invoke=()->metamagic.invoke(()->invokeMapped(mob,r,spell,castingAbility,spellArgs,slotLevel,false));
+        final java.util.function.BooleanSupplier invoke=()->evoker.invoke(()->metamagic.invoke(
+            ()->invokeMapped(mob,r,spell,castingAbility,spellArgs,slotLevel,false)));
         final CastResult result;
         final Cost cost=metamagic.quickened() || spell.castingTime.equals("Bonus action") ? Cost.BONUS : Cost.MAGIC;
         try(final Use use=Crownfall5eInitiative.reserve(mob,cost,true))
@@ -1856,9 +1879,10 @@ public class Crownfall5e extends StdCommand
         }
         else if(spell.level==0) mob.tell("You cast the cantrip without expending a 5e spell slot.");
         if(wizardFreeCast) mob.tell("Wizard capstone: "+spell.name+" was cast without expending a spell slot.");
-        if(slotLevel>spell.level && !warlockSpell && !cureWounds && !burningHands && !("SORCERER".equals(r.characterClass.name()) && spell.id.equals("Spell_Invisibility")))
+        if(slotLevel>spell.level && !warlockSpell && !cureWounds && !spell.resolvedDamage && !("SORCERER".equals(r.characterClass.name()) && spell.id.equals("Spell_Invisibility")))
             mob.tell("The selected higher-level slot is tracked, but CoffeeMud's native spell effect is not yet scaled for upcasting.");
         mob.tell("Native CoffeeMud mana costs and resistance rules still apply. Only spells in the current mapped catalog are accepted.");
+        evoker.complete();
     }
 
     private boolean invokeMapped(final MOB mob, final Record record, final Crownfall5eSpellCatalog.Spell spell,
@@ -1882,12 +1906,30 @@ public class Crownfall5e extends StdCommand
                 return Crownfall5eCleric2024.sacredFlame(mob,classTarget(mob,String.join(" ",args)),record.level,cls.equals("CLERIC"));
             if(ability instanceof Prayer_CureLight)
                 return ((Prayer_CureLight)ability).invokeCrownfall(mob,args,slot,score,intervention);
+            final int dc=Crownfall5eSpellcasting.spellSaveDC(cls,record.level,score)+Crownfall5eSorcerer2024.saveBonus(mob);
+            final int attack=Crownfall5eSpellcasting.spellAttackBonus(cls,record.level,score);
             if(ability instanceof Spell_BurningHands)
-                return ((Spell_BurningHands)ability).invokeCrownfall(mob,args,slot,Crownfall5eSpellcasting.spellSaveDC(cls,record.level,score)+Crownfall5eSorcerer2024.saveBonus(mob));
+                return ((Spell_BurningHands)ability).invokeCrownfall(mob,args,slot,dc);
+            if(ability instanceof Spell_Fireball)
+                return ((Spell_Fireball)ability).invokeCrownfall(mob,args,slot,dc);
+            if(ability instanceof Spell_Frost)
+                return ((Spell_Frost)ability).invokeCrownfall(mob,args,record.level,attack);
+            if(ability instanceof Spell_MagicMissile)
+                return ((Spell_MagicMissile)ability).invokeCrownfall(mob,args,slot);
+            if(ability instanceof Spell_CrownfallAcidSplash)
+                return ((Spell_CrownfallAcidSplash)ability).invokeCrownfall(mob,args,record.level,dc);
+            if(ability instanceof Spell_CrownfallThunderwave)
+                return ((Spell_CrownfallThunderwave)ability).invokeCrownfall(mob,args,slot,dc);
+            if(ability instanceof Spell_CrownfallScorchingRay)
+                return ((Spell_CrownfallScorchingRay)ability).invokeCrownfall(mob,args,slot,attack);
+            if(ability instanceof Spell_CrownfallShatter)
+                return ((Spell_CrownfallShatter)ability).invokeCrownfall(mob,args,slot,dc);
+            if(ability instanceof Spell_CrownfallConeOfCold)
+                return ((Spell_CrownfallConeOfCold)ability).invokeCrownfall(mob,args,slot,dc);
             if(ability instanceof Spell_CrownfallEldritchBlast)
                 return ((Spell_CrownfallEldritchBlast)ability).invokeCrownfall(mob,args,record.level,score);
             if(ability instanceof Spell_ShockingGrasp)
-                return ((Spell_ShockingGrasp)ability).invokeCrownfall(mob,args,record.level,Crownfall5eSpellcasting.spellAttackBonus(cls,record.level,score));
+                return ((Spell_ShockingGrasp)ability).invokeCrownfall(mob,args,record.level,attack);
             if(cls.equals("SORCERER") && spell.id.equals("Spell_Invisibility") && (slot>2 || Crownfall5eMetamagic.twinned(mob)))
                 return castInvisibility(mob,ability,args,slot-1+(Crownfall5eMetamagic.twinned(mob)?1:0));
             return ability.invoke(mob,args,null,intervention,0);

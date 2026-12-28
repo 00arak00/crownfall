@@ -11,6 +11,8 @@ import com.planet_ink.coffee_mud.Common.interfaces.*;
 import com.planet_ink.coffee_mud.Exits.interfaces.*;
 import com.planet_ink.coffee_mud.Items.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMobMovementMastery2024;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
 import com.planet_ink.coffee_mud.MOBS.interfaces.*;
 import com.planet_ink.coffee_mud.Races.interfaces.*;
@@ -32,7 +34,7 @@ import java.util.*;
    See the License for the specific language governing permissions and
    limitations under the License.
 */
-public class Spell_Frost extends Spell
+public class Spell_Frost extends Crownfall5eCombatSpell
 {
 
 	@Override
@@ -60,7 +62,7 @@ public class Spell_Frost extends Spell
 	@Override
 	public int maxRange()
 	{
-		return adjustedMaxInvokerRange(2);
+		return Crownfall5eSpellcasting.resolvesCombat(this)?12:adjustedMaxInvokerRange(2);
 	}
 
 	@Override
@@ -79,6 +81,22 @@ public class Spell_Frost extends Spell
 	public long flags()
 	{
 		return Ability.FLAG_WATERBASED;
+	}
+
+	public boolean invokeCrownfall(final MOB caster, final List<String> args, final int level, final int attackBonus)
+	{
+		return Crownfall5eSpellcasting.withResolvedCombat(this,()->{
+			final List<MOB> targets=namedTargets(caster,args,12,-1);
+			if(targets.size()!=1 || !resolvedCasting(caster,args,targets,targets)) return false;
+			final MOB target=targets.get(0);
+			if(present(caster,target,caster.location()))
+			{
+				final int count=level>=17?4:level>=11?3:level>=5?2:1;
+				if(rangedHit(caster,target,count,8,attackBonus,CMMsg.TYP_COLD,Weapon.TYPE_FROSTING))
+					Crownfall5eMobMovementMastery2024.rayOfFrost(caster,target);
+			}
+			return true;
+		});
 	}
 
 	@Override

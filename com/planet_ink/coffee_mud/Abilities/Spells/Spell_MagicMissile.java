@@ -11,6 +11,7 @@ import com.planet_ink.coffee_mud.Common.interfaces.*;
 import com.planet_ink.coffee_mud.Exits.interfaces.*;
 import com.planet_ink.coffee_mud.Items.interfaces.*;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
 import com.planet_ink.coffee_mud.MOBS.interfaces.*;
 import com.planet_ink.coffee_mud.Races.interfaces.*;
@@ -32,7 +33,7 @@ import java.util.*;
    See the License for the specific language governing permissions and
    limitations under the License.
 */
-public class Spell_MagicMissile extends Spell
+public class Spell_MagicMissile extends Crownfall5eCombatSpell
 {
 
 	@Override
@@ -60,7 +61,7 @@ public class Spell_MagicMissile extends Spell
 	@Override
 	public int maxRange()
 	{
-		return adjustedMaxInvokerRange(1);
+		return Crownfall5eSpellcasting.resolvesCombat(this)?24:adjustedMaxInvokerRange(1);
 	}
 
 	@Override
@@ -73,6 +74,11 @@ public class Spell_MagicMissile extends Spell
 	public int classificationCode()
 	{
 		return Ability.ACODE_SPELL | Ability.DOMAIN_CONJURATION;
+	}
+
+	public boolean invokeCrownfall(final MOB caster, final List<String> args, final int slot)
+	{
+		return castProjectiles(caster,args,slot+2,24,1,4,1,0,true,CMMsg.TYP_JUSTICE,Weapon.TYPE_BURSTING);
 	}
 
 	@Override

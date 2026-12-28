@@ -10,7 +10,7 @@ import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 
 /**
- * 2014 PHB subclass selection registry for all twelve Crownfall core classes.
+ * Subclass selection registry for all twelve Crownfall core classes.
  * Selection and milestone display are implemented here; subclass feature effects
  * are deliberately not implied unless a separate combat adapter implements them.
  */
@@ -65,12 +65,18 @@ public final class Crownfall5eSubclasses
     { final Integer v=CHOICE_LEVEL.get(normalize(className)); return v==null?99:v.intValue(); }
     public static List<String> options(final String className)
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
+    private static String canonicalChoice(final String className, final String subclass)
+    {
+        return "WIZARD".equals(normalize(className)) && "EVOKER".equals(normalize(subclass))?"EVOCATION":canonical(subclass);
+    }
+
     public static boolean supports(final String className, final String subclass)
-    { return options(className).contains(canonical(subclass)) && canonical(subclass).length()>0; }
+    { return options(className).contains(canonicalChoice(className,subclass)); }
     public static String selected(final MOB mob)
     {
         if(mob==null) return "";
-        final Tattoo t=mob.findTattooStartsWith(PREFIX);
+        final Tattoo first=mob.findTattooStartsWith(PREFIX);
+        final Tattoo t=first==null?Crownfall5eCharacterData.findByName(mob,PREFIX):first;
         if(t==null) return "";
         return t.getTattooName().substring(PREFIX.length());
     }
@@ -79,7 +85,7 @@ public final class Crownfall5eSubclasses
     public static boolean choose(final MOB mob, final String className, final int level, final String subclass)
     {
         if(!canChoose(mob,className,level,subclass)) return false;
-        mob.addTattoo(PREFIX+canonical(subclass));
+        mob.addTattoo(PREFIX+canonicalChoice(className,subclass));
         return true;
     }
     public static int criticalThreshold(final String className, final int level, final String subclass)
@@ -104,7 +110,10 @@ public final class Crownfall5eSubclasses
         if(subclass==null || subclass.length()==0)
             return c+" subclass choice is available at level "+choiceLevel(c)+". Options: "+join(choices)+". "+milestones(c,level)+". Selection records the archetype; most subclass abilities are not yet mechanically implemented.";
         if(!supports(c,subclass)) return "The recorded subclass does not belong to "+c+".";
-        final String chosen=canonical(subclass);
+        final String chosen=canonicalChoice(c,subclass);
+        if(c.equals("WIZARD") && chosen.equals("EVOCATION"))
+            return "Wizard / Evoker (level "+level+"). Level 3: Evocation Savant and Potent Cantrip. Level 6: Sculpt Spells. "
+                +"Level 10: Empowered Evocation. Level 14: Overchannel. Use 5E EVOKER for current feature status.";
         if(c.equals("FIGHTER") && chosen.equals("CHAMPION"))
             return "Fighter / Champion (level "+level+"): Improved Critical "+(level>=15?"18-20":(level>=3?"19-20":"20"))+". Remarkable Athlete, Additional Fighting Style, and Survivor are not fully integrated.";
         return c+" / "+chosen+" (level "+level+"). "+milestones(c,level)+". Archetype selection is persistent; its listed feature effects are not yet all mechanically implemented.";

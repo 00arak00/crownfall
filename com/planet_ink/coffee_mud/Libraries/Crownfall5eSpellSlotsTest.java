@@ -148,6 +148,37 @@ public class Crownfall5eSpellSlotsTest
   final Crownfall5eSpellCatalog.Spell detect=Crownfall5eSpellCatalog.find("Spell_DetectMagic");
   final Room room=(Room)Proxy.newProxyInstance(Room.class.getClassLoader(),new Class<?>[]{Room.class},
       (self,method,args)->null);
+  final FakeMob evoker=new FakeMob();
+  Crownfall5eCharacterData.save(evoker.mob,Crownfall5eCombat.CoreClass.WIZARD,Crownfall5eCombat.xpForLevel(14));
+  require(Crownfall5eSubclasses.choose(evoker.mob,"WIZARD",14,"Evoker"),"activate Evoker with a real subclass choice");
+  evoker.intelligence=20;
+  final Crownfall5eEvoker2024.Cast ordinary=Crownfall5eEvoker2024.cast(evoker.mob,
+      Crownfall5eSpellCatalog.find("Spell_CrownfallScorchingRay"),2,new ArrayList<>());
+  ordinary.invoke(()->{
+   require(Crownfall5eEvoker2024.damage(evoker.mob,2,6,0)==13,"Empowered Evocation adds Intelligence to the first damage roll");
+   require(Crownfall5eEvoker2024.damage(evoker.mob,2,6,0)==8,"another ray gets its own roll without Empowered Evocation");
+   return true;
+  });
+  final List<String> noBonus=new ArrayList<>(Arrays.asList("NOEMPOWER","target"));
+  Crownfall5eEvoker2024.cast(evoker.mob,Crownfall5eSpellCatalog.find("Spell_CrownfallScorchingRay"),2,noBonus).invoke(()->{
+   require(Crownfall5eEvoker2024.damage(evoker.mob,2,6,0)==8,"Evoker may decline Empowered Evocation");
+   return true;
+  });
+  final List<String> overArgs=new ArrayList<>(Arrays.asList("OVERCHANNEL","target"));
+  final Crownfall5eEvoker2024.Cast over=Crownfall5eEvoker2024.cast(evoker.mob,
+      Crownfall5eSpellCatalog.find("Spell_Fireball"),4,overArgs);
+  require(overArgs.equals(Arrays.asList("target")),"Overchannel consumes only the modifier");
+  over.invoke(()->{
+   require(Crownfall5eEvoker2024.damage(evoker.mob,9,6,0)==59,"Overchannel maximizes dice and retains Empowered Evocation");
+   return true;
+  });
+  require(Crownfall5eEvoker2024.damage(evoker.mob,2,6,0)==8,"Evoker modifiers are scoped to the cast");
+  require(Crownfall5eEvoker2024.recoilDice(0,3)==0 && Crownfall5eEvoker2024.recoilDice(1,3)==6
+      && Crownfall5eEvoker2024.recoilDice(2,3)==9,"Overchannel recoil escalates per slot level");
+  over.complete();
+  require(Crownfall5eEvoker2024.uses(evoker.mob)==1,"successful Overchannel records a use");
+  Crownfall5eEvoker2024.onLongRest(evoker.mob);
+  require(Crownfall5eEvoker2024.uses(evoker.mob)==0,"long rest resets recoil history");
   final FakeMob recovery=new FakeMob();
   Crownfall5eCharacterData.save(recovery.mob,Crownfall5eCombat.CoreClass.WIZARD,Crownfall5eCombat.xpForLevel(5));
   require(Crownfall5eWizard2024.chooseSkill(recovery.mob,"ARCANA",true).contains("requires proficiency"),
@@ -359,6 +390,7 @@ public class Crownfall5eSpellSlotsTest
   final PhyStats stats=new DefaultPhyStats();
   Room room;
   boolean invokeSuccess;
+  int intelligence=10;
   int invocations;
 
   int slots(String className,int level)
@@ -408,7 +440,7 @@ public class Crownfall5eSpellSlotsTest
    if(n.equals("items")) return java.util.Collections.enumeration(java.util.Collections.emptyList());
    if(n.equals("phyStats")) return stats;
    if(n.equals("charStats")) return Proxy.newProxyInstance(CharStats.class.getClassLoader(),
-       new Class<?>[]{CharStats.class},(self,m,a)->10);
+       new Class<?>[]{CharStats.class},(self,m,a)->a!=null && a.length==1 && Integer.valueOf(CharStats.STAT_INTELLIGENCE).equals(a[0])?intelligence:10);
    if(n.equals("fetchEffect")) return effects.get(args[0]);
    if(n.equals("location")) return room;
    if(n.equals("getGroupMembers")) return args[0];

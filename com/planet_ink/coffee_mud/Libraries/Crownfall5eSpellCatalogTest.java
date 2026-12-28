@@ -55,6 +55,11 @@ public class Crownfall5eSpellCatalogTest
         check(Crownfall5eSpellCatalog.canCast(Crownfall5eWarlockSpells.HEX,"WARLOCK",5),"Hex accepts an upcast Pact Magic slot");
         check(Crownfall5eSpellCatalog.canCast(Crownfall5eWarlockSpells.AGATHYS,"WARLOCK",1),"Armor of Agathys is a Warlock spell");
         check(Crownfall5eSpellCatalog.find("Spell_ComprehendLangs").ritual,"Comprehend Languages can be ritual cast");
+        check(Crownfall5eSpellCatalog.find("Spell_BurningHands").evocation
+            && Crownfall5eSpellCatalog.find("Spell_MagicMissile").evocation,"Crownfall 2024 school is independent of the native classification");
+        check(Crownfall5eSpellCatalog.find("Spell_CrownfallAcidSplash").sculptable
+            && !Crownfall5eSpellCatalog.find("Spell_CrownfallScorchingRay").sculptable,"Sculpt Spells is for mapped save-based damage");
+        check(!Crownfall5eSpellCatalog.find("Spell_Light").resolvedDamage,"utility Evocations cannot be overchanneled");
         for(final Crownfall5eSpellCatalog.Spell spell:Crownfall5eSpellCatalog.all())
             check(!spell.castingTime.isEmpty() && !spell.range.isEmpty() && !spell.duration.isEmpty()
                 && !spell.implementation.isEmpty(),"reference and runtime details exist for "+spell.id);

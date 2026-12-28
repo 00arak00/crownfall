@@ -1017,6 +1017,16 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             effect+" <DAMAGES> <T-NAME>.",critical,attackRoll,true);
     }
 
+    void overchannelDamage(final MOB caster, final int damage)
+    {
+        // Recoil bypasses resistance and immunity, but still uses the ordinary HP and concentration pipeline.
+        final CMMsg recoil=CMClass.getMsg(caster,caster,null,CMMsg.MASK_ALWAYS|CMMsg.TYP_UNDEAD,null,
+            CMMsg.MASK_ALWAYS|CMMsg.TYP_DAMAGE,null,CMMsg.NO_EFFECT,null);
+        recoil.setValue(damage);
+        handleBeingDamaged(recoil);
+        Crownfall5eMartialConditions.damaged(caster);
+    }
+
     void postRedirectDamage(final MOB monk, final MOB target, final int damage, final int damageType, final boolean force)
     {
         postDamage(monk,target,null,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_JUSTICE,damageType,

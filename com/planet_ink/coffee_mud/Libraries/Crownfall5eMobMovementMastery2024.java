@@ -49,24 +49,41 @@ public final class Crownfall5eMobMovementMastery2024 {
   m.setRangeToTarget(next);target.setRangeToTarget(next);m.recoverPhyStats();target.recoverPhyStats();room.send(m,msg);
  }
  static void repel(MOB source,MOB target){
-  push(source,target,null,source.location(),"<S-NAME> push(es) <T-NAMESELF> away with Repelling Blast.");
+  push(source,target,null,source.location(),"<S-NAME> push(es) <T-NAMESELF> away with Repelling Blast.",true);
  }
- private static void push(MOB source,MOB target,Weapon weapon,Room room,String message){
+ public static void thunderwave(MOB source,MOB target){
+  push(source,target,null,source.location(),"<T-NAME> is pushed away by Thunderwave.",false);
+ }
+ private static void push(MOB source,MOB target,Weapon weapon,Room room,String message,boolean sizeBound){
   if(room==null)return;
   int old=source.rangeToTarget();
-  int next=Crownfall5eMovementMastery2024.pushedRange(old,room.maxRange(),sizeEligible(target),isolatedPair(source,target,room));
+  int next=Crownfall5eMovementMastery2024.pushedRange(old,room.maxRange(),!sizeBound||sizeEligible(target),isolatedPair(source,target,room));
   if(next==old)return;
   CMMsg msg=CMClass.getMsg(source,target,weapon,CMMsg.MSG_OK_VISUAL,message);
   if(!room.okMessage(source,msg))return;
   // Revalidate after listeners. Never move to another room or alter either combat victim.
-  if(!isolatedPair(source,target,room)||source.rangeToTarget()!=old||!sizeEligible(target))return;
+  if(!isolatedPair(source,target,room)||source.rangeToTarget()!=old||(sizeBound&&!sizeEligible(target)))return;
   next=Crownfall5eMovementMastery2024.pushedRange(old,room.maxRange(),true,true);
   if(next==old)return;
   source.setRangeToTarget(next);target.setRangeToTarget(next);
   source.recoverPhyStats();target.recoverPhyStats();
   room.send(source,msg);
  }
- /** Use the same native movement budget, but keep the two penalties independent. */
+ public static void rayOfFrost(MOB source,MOB target){
+  synchronized(target){
+   if(!present(source,target,source.location()))return;
+   Ability existing=target.fetchEffect("Crownfall5eSlowEffect2024");
+   if(existing!=null && !(existing instanceof Crownfall5eSlowEffect2024))return;
+   Crownfall5eSlowEffect2024 effect=existing==null?new Crownfall5eSlowEffect2024():(Crownfall5eSlowEffect2024)existing;
+   effect.rayOfFrost(Crownfall5eInitiative.masteryBoundary(source,false));
+   if(existing==null){
+    effect.setSavable(false);
+    effect.startTickDown(source,target,Crownfall5eInitiative.enrolled(source)?Integer.MAX_VALUE:100);
+   }
+   if(target.fetchEffect(effect.ID())!=null)target.tell("Ray of Frost reduces your speed by 10 feet.");
+  }
+ }
+ /** Apply the existing movement budget to Hamstring Blow. */
  static void hamstring(MOB source,MOB target,long window){
   if(window==Crownfall5eActiveFeatures.round())reduceSpeed(source,target,source.location(),window);
  }
@@ -113,7 +130,7 @@ public final class Crownfall5eMobMovementMastery2024 {
  public static void onHit(MOB source,MOB target,Weapon weapon,Crownfall5eWeaponMastery2024.Mastery mastery,boolean damaged){
   if(source==null||target==null||weapon==null)return;
   Room room=source.location();if(!present(source,target,room))return;
-  if(mastery==Crownfall5eWeaponMastery2024.Mastery.PUSH)push(source,target,weapon,room,"<S-NAME> push(es) <T-NAMESELF> away with weapon mastery.");
+  if(mastery==Crownfall5eWeaponMastery2024.Mastery.PUSH)push(source,target,weapon,room,"<S-NAME> push(es) <T-NAMESELF> away with weapon mastery.",true);
   if(mastery==Crownfall5eWeaponMastery2024.Mastery.SLOW&&Crownfall5eMovementMastery2024.slowApplies(true,damaged))reduceSpeed(source,target,room,-1);
  }
 }

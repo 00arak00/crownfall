@@ -17,6 +17,7 @@ public class Crownfall5eSlowEffect2024 extends StdAbility {
  private final Crownfall5eMovementMastery2024.SlowBudget budget=new Crownfall5eMovementMastery2024.SlowBudget();
  private final List<BooleanSupplier> turnExpiries=new ArrayList<>();
  private BooleanSupplier hamstringExpiry;
+ private BooleanSupplier frostExpiry;
  @Override public String ID(){return "Crownfall5eSlowEffect2024";}
  @Override public String name(){return "Weapon Mastery: Slow";}
  @Override public String displayText(){int feet=penalty();return feet>0?"(Movement reduced by "+feet+" feet)":"";}
@@ -28,9 +29,14 @@ public class Crownfall5eSlowEffect2024 extends StdAbility {
   if(expiry==null)refresh();
   else {turnExpiries.removeIf(test->!test.getAsBoolean());turnExpiries.add(expiry);}
  }
+ public synchronized void rayOfFrost(BooleanSupplier expiry){
+  final long until=Crownfall5eActiveFeatures.round()+1;
+  frostExpiry=expiry==null?()->Crownfall5eActiveFeatures.round()<until:expiry;
+ }
+ private synchronized int frostPenalty(){return frostExpiry!=null && frostExpiry.getAsBoolean()?10:0;}
  private synchronized int penalty(){
   turnExpiries.removeIf(test->!test.getAsBoolean());
-  return budget.penalty(Crownfall5eActiveFeatures.round(),!turnExpiries.isEmpty(),
+  return frostPenalty()+budget.penalty(Crownfall5eActiveFeatures.round(),!turnExpiries.isEmpty(),
    hamstringExpiry!=null && hamstringExpiry.getAsBoolean());
  }
  public void hamstring(long window){budget.hamstring(window);}
@@ -51,7 +57,7 @@ public class Crownfall5eSlowEffect2024 extends StdAbility {
  }
  @Override public boolean okMessage(Environmental host,CMMsg msg){
   if(!super.okMessage(host,msg))return false;
-  if(movement(msg)&&!budget.allows(Crownfall5eActiveFeatures.round(),baseSpeed(msg.source()))){
+  if(movement(msg)&&!budget.allows(Crownfall5eActiveFeatures.round(),Math.max(0,baseSpeed(msg.source())-frostPenalty()))){
    msg.source().tell("Your slowed movement allowance is exhausted for this combat window.");return false;
   }
   return true;

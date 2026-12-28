@@ -65,7 +65,15 @@ public class Crownfall5eWizardSpellbookTest
             && !Crownfall5eWizardCapstones.isFreeCast(f.mob,"Spell_Fireball",3,"WIZARD",20),"reselecting signatures cannot refill the use");
         Crownfall5eWizardCapstones.restoreOnRest(f.mob);
         check(Crownfall5eWizardCapstones.isFreeCast(f.mob,"Spell_Fireball",3,"WIZARD",20),"rest refills signature");
-        System.out.println("PASS: Wizard spellbook, cantrips, transcription allowance, preparation, and capstone state.");
+        check(Crownfall5eEvoker2024.savantAward(2,1,i->false)==1,"first level-3 award can add a level-1 Evocation spell");
+        check(Crownfall5eEvoker2024.savantAward(2,2,i->i==1)==2,"second level-3 award can add a level-2 Evocation spell");
+        check(Crownfall5eEvoker2024.savantAward(2,3,i->false)==0,"level-3 awards cannot add a level-3 spell");
+        check(Crownfall5eEvoker2024.savantAward(3,1,i->i<3)==3,"new slot tier can award a lower-level spell");
+        check(Crownfall5eWizardSpellbook.addSavant(f.mob,Crownfall5eSpellCatalog.find("Spell_CrownfallThunderwave"),1)
+            && Crownfall5eWizardSpellbook.knows(f.mob,"Spell_CrownfallThunderwave"),"Savant entry goes in the Wizard book");
+        check(!Crownfall5eWizardSpellbook.addSavant(f.mob,Crownfall5eSpellCatalog.find("Spell_CrownfallShatter"),1),
+            "a Savant award cannot be reused");
+        System.out.println("PASS: Wizard spellbook, cantrips, Savant awards, transcription allowance, preparation, and capstone state.");
     }
     private static void check(final boolean ok, final String label) { if(!ok) throw new RuntimeException("FAIL: "+label); }
     private static final class FakeMob implements InvocationHandler
