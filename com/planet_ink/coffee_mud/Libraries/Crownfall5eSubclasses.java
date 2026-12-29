@@ -39,7 +39,7 @@ public final class Crownfall5eSubclasses
         final Map<String,Integer> c=new LinkedHashMap<String,Integer>();
         c.put("BARBARIAN",3); c.put("BARD",3); c.put("CLERIC",1); c.put("DRUID",2);
         c.put("FIGHTER",3); c.put("MONK",3); c.put("PALADIN",3); c.put("RANGER",3);
-        c.put("ROGUE",3); c.put("SORCERER",3); c.put("WARLOCK",1); c.put("WIZARD",3);
+        c.put("ROGUE",3); c.put("SORCERER",3); c.put("WARLOCK",3); c.put("WIZARD",3);
         CHOICE_LEVEL=Collections.unmodifiableMap(c);
         final Map<String,int[]> m=new LinkedHashMap<String,int[]>();
         m.put("BARBARIAN",new int[]{3,6,10,14}); m.put("BARD",new int[]{3,6,14});
@@ -47,7 +47,7 @@ public final class Crownfall5eSubclasses
         m.put("FIGHTER",new int[]{3,7,10,15,18}); m.put("MONK",new int[]{3,6,11,17});
         m.put("PALADIN",new int[]{3,7,15,20}); m.put("RANGER",new int[]{3,7,11,15});
         m.put("ROGUE",new int[]{3,9,13,17}); m.put("SORCERER",new int[]{3,6,14,18});
-        m.put("WARLOCK",new int[]{1,6,10,14}); m.put("WIZARD",new int[]{3,6,10,14});
+        m.put("WARLOCK",new int[]{3,6,10,14}); m.put("WIZARD",new int[]{3,6,10,14});
         MILESTONES=Collections.unmodifiableMap(m);
     }
     private Crownfall5eSubclasses() {}
@@ -67,6 +67,7 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
+        if("WARLOCK".equals(normalize(className)) && "FIENDPATRON".equals(normalize(subclass))) return "FIEND";
         if("SORCERER".equals(normalize(className)) && ("CLOCKWORKSORCERY".equals(normalize(subclass))
             || "CLOCKWORKSOUL".equals(normalize(subclass)))) return "CLOCKWORK";
         if("SORCERER".equals(normalize(className)) && ("ABERRANTSORCERY".equals(normalize(subclass))
@@ -125,6 +126,9 @@ public final class Crownfall5eSubclasses
             return c+" subclass choice is available at level "+choiceLevel(c)+". Options: "+join(choices)+". "+milestones(c,level)+". Selection records the archetype; most subclass abilities are not yet mechanically implemented.";
         if(!supports(c,subclass)) return "The recorded subclass does not belong to "+c+".";
         final String chosen=canonicalChoice(c,subclass);
+        if(c.equals("WARLOCK") && chosen.equals("FIEND"))
+            return "Warlock / Fiend Patron (level "+level+"). Level 3: Dark One's Blessing and Fiend Spells. "
+                +"Level 6: Dark One's Own Luck. Level 10: Fiendish Resilience. Level 14: Hurl Through Hell.";
         if(c.equals("SORCERER") && chosen.equals("CLOCKWORK"))
             return "Sorcerer / Clockwork Sorcery (level "+level+"). Level 3: Restore Balance. Level 6: Bastion of Law. "
                 +"Level 14: Trance of Order. Level 18: Clockwork Cavalcade. Use 5E CLOCKWORK.";

@@ -125,6 +125,7 @@ public class Spell_ShockingGrasp extends Spell
 			if(hit && combat instanceof MUDFight)
 				((MUDFight)combat).postSpellAttackDamage(mob,target,this,damage,code,type,effect,critical);
 			else combat.postDamage(mob,target,this,damage,code,type,effect);
+            if(hit) com.planet_ink.coffee_mud.Libraries.Crownfall5eFiend2024.hit(mob,target);
 		}
 		return true;
 	}

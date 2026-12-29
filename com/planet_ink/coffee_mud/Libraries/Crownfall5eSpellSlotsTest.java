@@ -153,7 +153,33 @@ public class Crownfall5eSpellSlotsTest
   verifyWildMagic(d20Rolls);
   verifyAberrant();
   verifyClockwork(d20Rolls);
+  verifyFiend();
   verifyRitualCasting(command);
+ }
+
+ private static void verifyFiend()
+ {
+  final FakeMob fiend=new FakeMob();
+  Crownfall5eCharacterData.save(fiend.mob,Crownfall5eCombat.CoreClass.WARLOCK,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(fiend.mob,"WARLOCK",3,"Fiend Patron"),"choose Fiend Patron at Warlock level 3");
+  require(Crownfall5eFiend2024.prepared(fiend.mob,"Spell_BurningHands")
+      && !Crownfall5eFiend2024.prepared(fiend.mob,"Spell_Fireball"),"Fiend spell grants unlock at their table levels");
+  require(Crownfall5eFiend2024.blessingHP(3,-5)==1 && Crownfall5eFiend2024.blessingHP(6,3)==9,"Blessing adds level and Charisma, minimum one");
+  Crownfall5eCharacterData.save(fiend.mob,Crownfall5eCombat.CoreClass.WARLOCK,Crownfall5eCombat.xpForLevel(10));
+  require(Crownfall5eFiend2024.readyLuck(fiend.mob,"SAVE").contains("readied"),"ready save Luck");
+  require(Crownfall5eFiend2024.luck(fiend.mob,Crownfall5eDiviner2024.Test.CHECK,1,20)==0
+      && Crownfall5eFiend2024.luck(fiend.mob,Crownfall5eDiviner2024.Test.SAVE,20,20)==0
+      && Crownfall5eFiend2024.luck(fiend.mob,Crownfall5eDiviner2024.Test.SAVE,1,20)==4,"Luck spends only on a matching failed roll");
+  require(Crownfall5eFiend2024.readyLuck(fiend.mob,"SAVE").contains("long rest"),"Luck respects its Charisma-based cap");
+  require(Crownfall5eFiend2024.resilience(fiend.mob,"FORCE").contains("Choose")
+      && Crownfall5eFiend2024.resilience(fiend.mob,"FIRE").contains("next short or long rest"),"resilience prepares only valid types");
+  final int fire=com.planet_ink.coffee_mud.Items.interfaces.Weapon.TYPE_BURNING;
+  require(!Crownfall5eFiend2024.resists(fiend.mob,fire,-1,false),"resistance does not activate before the rest");
+  Crownfall5eFiend2024.rest(fiend.mob,false);
+  require(Crownfall5eFiend2024.resists(fiend.mob,fire,-1,false) && !Crownfall5eFiend2024.resists(fiend.mob,fire,-1,true)
+      && Crownfall5eFiend2024.readyLuck(fiend.mob,"SAVE").contains("long rest"),"short rest changes resistance without restoring Luck");
+  Crownfall5eFiend2024.rest(fiend.mob,true);
+  require(Crownfall5eFiend2024.readyLuck(fiend.mob,"SAVE").contains("readied"),"long rest restores Luck");
  }
 
  private static void verifyClockwork(final int[] rolls)

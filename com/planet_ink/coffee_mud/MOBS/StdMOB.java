@@ -808,6 +808,7 @@ public class StdMOB implements MOB
 	public void recoverPhyStats()
 	{
 		basePhyStats.copyInto(phyStats);
+		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eFiend2024.banished(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_NOT_SEEN);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.aquatic(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_SWIMMING);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
@@ -2462,6 +2463,12 @@ public class StdMOB implements MOB
 	@Override
 	public boolean okMessage(final Environmental myHost, final CMMsg msg)
 	{
+        if((msg.amITarget(this) || msg.amISource(this)) && com.planet_ink.coffee_mud.Libraries.Crownfall5eFiend2024.banished(this))
+        {
+            if(msg.amITarget(this) && !msg.amISource(this)) return false;
+            if(!msg.sourceMajor(CMMsg.MASK_ALWAYS) && (msg.sourceMinor()==CMMsg.TYP_CAST_SPELL
+                || msg.sourceMinor()==CMMsg.TYP_WEAPONATTACK || msg.sourceMajor(CMMsg.MASK_MOVE))) return false;
+        }
 		if(msg.amISource(this) && !msg.sourceMajor(CMMsg.MASK_ALWAYS))
 		{
             if(msg.sourceMinor()==CMMsg.TYP_CAST_SPELL && msg.targetMinor()!=CMMsg.TYP_DAMAGE

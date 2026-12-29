@@ -66,6 +66,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eIllusionist2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eClockwork2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eFiend2024;
 import com.planet_ink.coffee_mud.Abilities.Spells.Crownfall5ePsionicSpell;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildSurges;
@@ -1054,6 +1055,11 @@ public class Crownfall5e extends StdCommand
                 mob.tell("That Fighting Style choice is unavailable. Use 5E STYLE to see the supported feats.");
             return false;
         }
+        if(sub.equals("FIEND"))
+        {
+            useFiend(mob,commands);
+            return false;
+        }
         if(sub.equals("CLOCKWORK"))
         {
             useClockwork(mob,commands);
@@ -1488,6 +1494,19 @@ public class Crownfall5e extends StdCommand
         catch(final IllegalArgumentException | IllegalStateException invalid) { mob.tell(invalid.getMessage()); }
     }
 
+    private void useFiend(final MOB mob, final List<String> args)
+    {
+        if(args.size()==2) { mob.tell(Crownfall5eFiend2024.status(mob)); return; }
+        final String option=args.get(2).toUpperCase(Locale.ROOT);
+        final String name=String.join(" ",args.subList(3,args.size()));
+        final String result;
+        if(option.equals("LUCK") && args.size()==4) result=Crownfall5eFiend2024.readyLuck(mob,name);
+        else if(option.equals("RESIST") && args.size()==4) result=Crownfall5eFiend2024.resilience(mob,name);
+        else if(option.equals("HURL") && !name.isEmpty()) result=Crownfall5eFiend2024.hurl(mob,classTarget(mob,name),name);
+        else result="Use 5E FIEND [LUCK <CHECK|SAVE|ANY|OFF>|RESIST <type>|HURL <foe|OFF|RESTORE>].";
+        if(result!=null) mob.tell(result);
+    }
+
     private void useClockwork(final MOB mob, final List<String> args)
     {
         if(args.size()==2) { mob.tell(Crownfall5eClockwork2024.status(mob)); return; }
@@ -1874,6 +1893,7 @@ public class Crownfall5e extends StdCommand
         if(!Crownfall5eKnownSpells.isKnownCaster(c))
         { mob.tell("Known-spell tracking is currently implemented for Bard, Sorcerer, and Ranger."); return; }
         mob.tell(Crownfall5eKnownSpells.summary(mob,c,r.level));
+        if(Crownfall5eFiend2024.level(mob)>0) mob.tell(Crownfall5eFiend2024.status(mob));
         if(Crownfall5eClockwork2024.level(mob)>0) mob.tell(Crownfall5eClockwork2024.status(mob));
         if(Crownfall5eAberrant2024.level(mob)>0) mob.tell("Always prepared: "+Crownfall5eAberrant2024.prepared(mob)+".");
         if(Crownfall5eDraconic2024.level(mob)>0) mob.tell("Always prepared: "+Crownfall5eDraconic2024.available(mob)+".");
@@ -1969,7 +1989,7 @@ public class Crownfall5e extends StdCommand
         final boolean psionic=commands.get(2).equalsIgnoreCase("PSIONIC");
         if(psionic && !Crownfall5eAberrant2024.eligible(mob,spell))
         { mob.tell("Psionic Sorcery requires Aberrant Sorcerer level 6 and a leveled Psionic Spell."); return; }
-        final boolean originPrepared=Crownfall5eAberrant2024.alwaysPrepared(mob,spell.id) || Crownfall5eClockwork2024.prepared(mob,spell.id);
+        final boolean originPrepared=Crownfall5eAberrant2024.alwaysPrepared(mob,spell.id) || Crownfall5eClockwork2024.prepared(mob,spell.id) || Crownfall5eFiend2024.prepared(mob,spell.id);
         final int slotLevel=(eyeCast || phantasmalFree || freeDragon || psionic)?spell.level:featureSlot(commands.get(2));
         if(spell.id.equals(Crownfall5eRanger2024.MARK) || spell.id.equals(Crownfall5ePaladin2024.STEED_SPELL)
         || spell.id.equals(Crownfall5ePaladin2024.SMITE_SPELL))
@@ -2221,6 +2241,12 @@ public class Crownfall5e extends StdCommand
             }
             final boolean invoked=ability.invoke(mob,args,null,intervention,0);
             if(invoked && spell.id.equals("Spell_HearThoughts")) Crownfall5eAberrant2024.focusThoughts(mob);
+            if(invoked && spell.concentrationSeconds>0 && Crownfall5eFiend2024.prepared(mob,spell.id) && mob.location()!=null)
+                for(final Enumeration<Ability> effects=mob.location().effects();effects.hasMoreElements();)
+                {
+                    final Ability effect=effects.nextElement();
+                    if(effect.invoker()==mob && effect.ID().equals(spell.id)) Crownfall5eConcentration.effectAttached(effect);
+                }
             return invoked;
         });
     }
@@ -2547,6 +2573,7 @@ public class Crownfall5e extends StdCommand
             stroked=true;
         }
         if(stat==CharStats.STAT_STRENGTH) total=Crownfall5eBarbarian2024.strengthTotal(mob,total);
+        total+=Crownfall5eFiend2024.luck(mob,Crownfall5eDiviner2024.Test.CHECK,total,dc);
         final int inspired=total<dc?Crownfall5eActiveFeatures.consumeBardicInspirationBonus(mob):0;
         total+=inspired;
         final int tactical=useTactical?Crownfall5eActiveFeatures.tacticalMind(mob,total,dc):0;
@@ -2653,7 +2680,8 @@ public class Crownfall5e extends StdCommand
         final int mindSliver=Crownfall5eAberrant2024.savePenalty(mob);
         final int base=save==Crownfall5eCombat.SavingThrow.STRENGTH
             ?Crownfall5eBarbarian2024.strengthTotal(mob,savingRoll.total()+bonus+aura-mindSliver):savingRoll.total()+bonus+aura-mindSliver;
-        final int total=base+(base<dc?Crownfall5eActiveFeatures.consumeBardicInspirationBonus(mob):0);
+        final int lucky=base+Crownfall5eFiend2024.luck(mob,Crownfall5eDiviner2024.Test.SAVE,base,dc);
+        final int total=lucky+(lucky<dc?Crownfall5eActiveFeatures.consumeBardicInspirationBonus(mob):0);
         boolean succeeded=total>=dc;
         mob.tell("5e "+save.name()+" save: d20 "+natural+(bonus>=0?" + ":" - ")+Math.abs(bonus)
             +(adv!=dis?(adv?" (advantage)":" (disadvantage)"):"")

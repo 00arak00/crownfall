@@ -1473,6 +1473,7 @@ public class Sense extends StdLibrary implements CMFlagLibrary
 		&&(seer.isAttributeSet(MOB.Attrib.SYSOPMSGS)))
 			return true;
 
+        if((seen instanceof MOB && Crownfall5eFiend2024.banished((MOB)seen)) || (seer!=null && Crownfall5eFiend2024.banished(seer))) return false;
 		if(!canSee(seer))
 			return false;
 

@@ -165,7 +165,8 @@ public final class Crownfall5eSpellcasting
         final int rolled=Crownfall5eDiviner2024.roll(target,Crownfall5eDiviner2024.Test.SAVE,advantage,disadvantage)+modifier-Crownfall5eAberrant2024.savePenalty(target);
         final int result=save==SavingThrow.STRENGTH?Crownfall5eBarbarian2024.strengthTotal(target,rolled):rolled;
         final int countered=fearOrCharm?Crownfall5eBardFeatures.countercharm(target,result,dc,modifier,disadvantage):result;
-        final int inspired=countered<dc ? countered+Crownfall5eBardFeatures.consume(target):countered;
+        final int lucky=countered+Crownfall5eFiend2024.luck(target,Crownfall5eDiviner2024.Test.SAVE,countered,dc);
+        final int inspired=lucky<dc ? lucky+Crownfall5eBardFeatures.consume(target):lucky;
         final int indomitable=Crownfall5eIndomitable.automatic(target,inspired,dc,modifier,advantage,disadvantage);
         final int survivor=Crownfall5eMonk2024.rerollSave(target,indomitable,dc,modifier);
         return Crownfall5eStrokeOfLuck.save(target,survivor,dc,modifier);

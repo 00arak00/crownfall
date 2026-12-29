@@ -646,6 +646,7 @@ public final class Crownfall5eInitiative
     /** A managed NPC gets one native attack attempt, then hands off without a player command. */
     public static void tick(final MOB mob)
     {
+        Crownfall5eFiend2024.tick(mob);
         final long owned=ownedTurn(mob);
         Crownfall5eWildSurges.turn(mob,owned);
         Crownfall5eMartialConditions.tick(mob,owned);

@@ -1039,7 +1039,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
     {
 		if((attacker==null)||(target==null)||(target.location()==null))
 			return;
-        if(Crownfall5eWildSurges.phased(target)
+        if(Crownfall5eFiend2024.banished(target) || Crownfall5eWildSurges.phased(target)
             || (Crownfall5eWildSurges.shield(target) && weapon instanceof Ability && ((Ability)weapon).ID().equals("Spell_MagicMissile"))) return;
 		if(allDisplayMessage!=null)
 			allDisplayMessage="^F^<FIGHT^>"+allDisplayMessage+"^</FIGHT^>^?";
@@ -1509,7 +1509,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         final int other=Math.min(rage,Crownfall5eMonk2024.resist(target,force,damage));
         final int draconic=Math.min(other,Crownfall5eDraconic2024.resist(target,type,code,damage));
         final boolean psychic=(type==Weapon.TYPE_STULTIFYING || code==CMMsg.TYP_MIND) && Crownfall5eAberrant2024.psychicDefense(target);
-        return Crownfall5eWildSurges.received(target,type,(psychic || Crownfall5eWildSurges.resists(target))?Math.min(draconic,damage/2):draconic);
+        final boolean resist=psychic || Crownfall5eFiend2024.resists(target,type,code,force) || Crownfall5eWildSurges.resists(target);
+        return Crownfall5eWildSurges.received(target,type,resist?Math.min(draconic,damage/2):draconic);
     }
 
     private CMMsg postWeaponAttackResult(final MOB sourceM, final MOB targetM, final Item item, final int bonusDmg, final boolean success, final Crownfall5eCombat.AttackResult attack, final int attackModifier)
@@ -1586,6 +1587,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                     Crownfall5eWildShape.hit(sourceM,targetM,weapon);
                     Crownfall5ePactBlade.onHit(sourceM,targetM,weapon,criticalHit);
                     Crownfall5eWarlockSpells.hexHit(sourceM,targetM,criticalHit);
+                    Crownfall5eFiend2024.hit(sourceM,targetM);
                 }
             }
             if(rolledAttack && !monkStrike && delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE && weapon!=null)
@@ -2973,9 +2975,16 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			Crownfall5eWarlock2024.interrupt(target);
 			Crownfall5eWizardTranscription.interrupt(target);
 		}
+        final int priorHP=target.curState().getHitPoints();
+        final List<MOB> witnesses=priorHP>0 && msg.value()>=priorHP
+            ?Crownfall5eFiend2024.defeatWitnesses(attacker,target):Collections.emptyList();
 		final Crownfall5eConditions.Damage damage=Crownfall5eConditions.applyDamage(target,attacker,msg.value(),
 			CRITICAL_DAMAGE.get()==msg);
-        if(target.curState().getHitPoints()<=0) Crownfall5eWildSurges.dropped(target);
+        if(target.curState().getHitPoints()<=0)
+        {
+            Crownfall5eWildSurges.dropped(target);
+            if(damage.lostHP>0 && (damage.collapsed || damage.death)) Crownfall5eFiend2024.defeated(witnesses);
+        }
 		final int dmg=damage.lostHP;
 		if(Log.combatChannelOn())
 		{

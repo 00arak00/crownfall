@@ -164,13 +164,15 @@ public abstract class Crownfall5eCombatSpell extends Spell
             final int raw=Crownfall5eEvoker2024.damage(caster,dice*(critical?2:1),sides,Crownfall5eDraconic2024.damageBonus(caster,type));
             if(!hit) caster.tell("Potent Cantrip deals half damage to "+target.name()+" on a miss.");
             deal(caster,target,hit?raw:raw/2,code,type,hit,critical);
+            if(hit) com.planet_ink.coffee_mud.Libraries.Crownfall5eFiend2024.hit(caster,target);
         }
         return hit;
     }
 
     protected final boolean present(final MOB caster, final MOB target, final Room room)
     {
-        return room!=null && caster.location()==room && target.location()==room && !target.amDead() && !target.amDestroyed();
+        return room!=null && caster.location()==room && target.location()==room && !target.amDead() && !target.amDestroyed()
+            && !com.planet_ink.coffee_mud.Libraries.Crownfall5eFiend2024.banished(target);
     }
 
     private void deal(final MOB caster, final MOB target, final int damage, final int code,

@@ -323,6 +323,7 @@ public final class Crownfall5eInvocations
         Crownfall5eWarlockSpells.hexHit(caster,target,critical);
         if(has(caster,Option.REPELLING_BLAST))
             Crownfall5eMobMovementMastery2024.repel(caster,target);
+        Crownfall5eFiend2024.hit(caster,target);
     }
 
     public static String cast(final MOB mob, final String name, final List<String> args)
