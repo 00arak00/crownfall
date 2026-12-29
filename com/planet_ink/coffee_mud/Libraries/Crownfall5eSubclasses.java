@@ -67,6 +67,7 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
+        if("WARLOCK".equals(normalize(className)) && "ARCHFEYPATRON".equals(normalize(subclass))) return "ARCHFEY";
         if("WARLOCK".equals(normalize(className)) && "FIENDPATRON".equals(normalize(subclass))) return "FIEND";
         if("SORCERER".equals(normalize(className)) && ("CLOCKWORKSORCERY".equals(normalize(subclass))
             || "CLOCKWORKSOUL".equals(normalize(subclass)))) return "CLOCKWORK";
@@ -126,6 +127,9 @@ public final class Crownfall5eSubclasses
             return c+" subclass choice is available at level "+choiceLevel(c)+". Options: "+join(choices)+". "+milestones(c,level)+". Selection records the archetype; most subclass abilities are not yet mechanically implemented.";
         if(!supports(c,subclass)) return "The recorded subclass does not belong to "+c+".";
         final String chosen=canonicalChoice(c,subclass);
+        if(c.equals("WARLOCK") && chosen.equals("ARCHFEY"))
+            return "Warlock / Archfey Patron (level "+level+"). Level 3: Archfey Spells and Steps of the Fey. "
+                +"Level 6: Misty Escape. Level 10: Beguiling Defenses. Level 14: Bewitching Magic. Use 5E ARCHFEY.";
         if(c.equals("WARLOCK") && chosen.equals("FIEND"))
             return "Warlock / Fiend Patron (level "+level+"). Level 3: Dark One's Blessing and Fiend Spells. "
                 +"Level 6: Dark One's Own Luck. Level 10: Fiendish Resilience. Level 14: Hurl Through Hell.";

@@ -27,7 +27,7 @@ public final class Crownfall5eFeyStep2024
     static void mirthful(final MOB owner, final MOB fey, final MOB target, final int dc)
     {
         if(!owner.mayIFight(target) || !fey.mayIFight(target) || !CMLib.flags().canBeSeenBy(target,fey)) return;
-        if(Crownfall5eCharacterData.findByName(target,"CROWNFALL5E_IMMUNE:CHARMED")!=null)
+        if(Crownfall5eArchfey2024.charmImmune(target) || Crownfall5eCharacterData.findByName(target,"CROWNFALL5E_IMMUNE:CHARMED")!=null)
         {
             owner.tell(target.name()+" is immune to being Charmed.");
             return;

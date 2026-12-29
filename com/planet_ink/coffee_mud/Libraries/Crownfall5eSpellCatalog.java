@@ -77,6 +77,23 @@ public final class Crownfall5eSpellCatalog
     }
 
     private static final Spell[] SPELLS = {
+        new Spell(Crownfall5eArchfey2024.MISTY,"Misty Step",2,"","Bonus action","Self","Instantaneous",
+            "Archfey teleport to a visible adjacent room."),
+        new Spell("Spell_FaerieFire","Faerie Fire",1,"","Action","60 feet","Up to 1 minute",
+            "Native Faerie Fire with a Crownfall concentration cap.",60,false),
+        new Spell("Spell_Phantasm","Phantasmal Force",2,"","Action","60 feet","Up to 1 minute",
+            "Native phantasm with a Crownfall concentration cap.",60,false),
+        new Spell("Spell_Blink","Blink",3,"","Action","Self","1 minute","Uses CoffeeMud's native Blink."),
+        new Spell("Chant_PlantConstriction","Plant Growth",3,"","Action","150 feet","Instantaneous",
+            "Uses native plant constriction for combat terrain."),
+        new Spell("Chant_CharmAnimal","Dominate Beast",4,"","Action","60 feet","Up to 1 minute",
+            "Uses native animal charm with a Crownfall concentration cap.",60,false),
+        new Spell("Spell_GreaterInvisibility","Greater Invisibility",4,"","Action","Touch","Up to 1 minute",
+            "Uses native Greater Invisibility with a Crownfall concentration cap.",60,false),
+        new Spell(Crownfall5eArchfey2024.PERSON,"Dominate Person",5,"","Action","60 feet","Up to 1 minute",
+            "Uses native charm restricted to humanoids, with a Crownfall concentration cap.",60,false),
+        new Spell("Spell_DisguiseOther","Seeming",5,"","Action","30 feet","8 hours",
+            "Uses native disguise on one creature."),
         new Spell("Spell_Alarm","Alarm",1,"RANGER|WIZARD","1 minute or ritual","Touch","8 hours",
             "Uses CoffeeMud's native item alarm effect.",0,true),
         new Spell("Spell_WizardLock","Arcane Lock",2,"WIZARD","Action","Touch","Until dispelled",

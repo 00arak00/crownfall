@@ -28,6 +28,9 @@ public final class Crownfall5eActionTiming2024 {
             return true;
         }
         boolean slotCastPending() { return slotCastPending; }
+        void carryManagedSlotCast(long turn,long round) {
+            if(turn>0 && turn==slotCastTurn) slotCastRound=Math.max(slotCastRound,round);
+        }
         void finishSlotCast(long round, long turn, boolean invoked) {
             if(invoked)
             {

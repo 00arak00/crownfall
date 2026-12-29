@@ -190,6 +190,7 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eWildSurges.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eAberrant2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eClockwork2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eFiend2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eArchfey2024.java
 com/planet_ink/coffee_mud/Abilities/Spells/Spell_CrownfallFiendCloud.java
 com/planet_ink/coffee_mud/Abilities/Spells/Crownfall5ePsionicSpell.java
 com/planet_ink/coffee_mud/Abilities/Spells/Crownfall5eDraconicSpells.java

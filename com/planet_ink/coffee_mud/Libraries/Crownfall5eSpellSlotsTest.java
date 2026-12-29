@@ -154,7 +154,43 @@ public class Crownfall5eSpellSlotsTest
   verifyAberrant();
   verifyClockwork(d20Rolls);
   verifyFiend();
+  verifyArchfey();
   verifyRitualCasting(command);
+ }
+
+ private static void verifyArchfey()
+ {
+  final FakeMob fey=new FakeMob();
+  Crownfall5eCharacterData.save(fey.mob,Crownfall5eCombat.CoreClass.WARLOCK,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(fey.mob,"WARLOCK",3,"Archfey Patron"),"choose Archfey Patron at level 3");
+  require(Crownfall5eArchfey2024.prepared(fey.mob,Crownfall5eArchfey2024.MISTY)
+      && Crownfall5eArchfey2024.prepared(fey.mob,"Spell_Sleep")
+      && !Crownfall5eArchfey2024.prepared(fey.mob,"Spell_Blink"),"Archfey spells unlock at their listed levels");
+  require(!Crownfall5eKnownSpells.learn(fey.mob,"WARLOCK",3,"Spell_Sleep"),"patron spell does not consume a known-spell choice");
+  fey.charisma=6;
+  require(Crownfall5eArchfey2024.remaining(fey.mob)==1,"minimum one slotless casting");
+  fey.charisma=18;
+  fey.mob.addTattoo("CROWNFALL2024_ARCHFEY_STEPS:2");
+  Crownfall5eArchfey2024.rest(fey.mob,false);
+  require(Crownfall5eArchfey2024.remaining(fey.mob)==2,"short rest preserves spent Steps");
+  Crownfall5eArchfey2024.rest(fey.mob,true);
+  require(Crownfall5eArchfey2024.remaining(fey.mob)==4,"long rest refreshes Steps");
+  require(Crownfall5eArchfey2024.command(fey.mob,Arrays.asList("ESCAPE","FREE","NORTH")).contains("level 6"),
+      "Misty Escape requires level 6");
+  require(!Crownfall5eArchfey2024.charmImmune(fey.mob),"low-level Archfey lacks charm immunity");
+  Crownfall5eCharacterData.save(fey.mob,Crownfall5eCombat.CoreClass.WARLOCK,Crownfall5eCombat.xpForLevel(10));
+  require(Crownfall5eArchfey2024.charmImmune(fey.mob) && Crownfall5eArchfey2024.prepared(fey.mob,Crownfall5eArchfey2024.PERSON),
+      "higher-level Archfey gains Beguiling Defenses and fifth-level spells");
+  fey.mob.addTattoo("CROWNFALL2024_ARCHFEY_BEGUILED");
+  final int slots=Crownfall5eSpellSlots.currentPactSlots(fey.mob,"WARLOCK",10);
+  require(Crownfall5eArchfey2024.command(fey.mob,Arrays.asList("BEGUILE","RESTORE")).contains("restores")
+      && Crownfall5eSpellSlots.currentPactSlots(fey.mob,"WARLOCK",10)==slots-1
+      && Crownfall5eArchfey2024.remaining(fey.mob)==4,"Beguiling recharge only uses a Pact slot");
+  final Crownfall5eActionTiming2024.State timing=new Crownfall5eActionTiming2024.State();
+  require(timing.beginSlotCast(8,31),"managed slot payment begins");
+  timing.finishSlotCast(8,31,true);
+  timing.carryManagedSlotCast(31,8);
+  require(!timing.beginSlotCast(8,0) && timing.beginSlotCast(9,0),"departing a managed turn preserves the current slot limit");
  }
 
  private static void verifyFiend()

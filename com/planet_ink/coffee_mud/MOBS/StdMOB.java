@@ -809,6 +809,7 @@ public class StdMOB implements MOB
 	{
 		basePhyStats.copyInto(phyStats);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eFiend2024.banished(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_NOT_SEEN);
+		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eArchfey2024.invisible(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_INVISIBLE);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.aquatic(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_SWIMMING);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
@@ -2506,6 +2507,7 @@ public class StdMOB implements MOB
 				return false;
 			if(msg.sourceMinor()==CMMsg.TYP_CAST_SPELL && msg.targetMinor()!=CMMsg.TYP_DAMAGE
 			&& msg.targetMinor()!=CMMsg.TYP_HEALING
+			&& !Crownfall5eInitiative.authorizedReactionSpell(this)
 			&& !(msg.targetMajor(CMMsg.MASK_MALICIOUS) && msg.target() instanceof MOB
 				? Crownfall5eInitiative.allowAttack(this,(MOB)msg.target()) : Crownfall5eInitiative.allowAction(this)))
 				return false;
@@ -2516,6 +2518,13 @@ public class StdMOB implements MOB
 			&& !Crownfall5eInitiative.allowSpellMessage(this))
 				return false;
 		}
+        if(msg.amITarget(this) && msg.targetMajor(CMMsg.MASK_MALICIOUS) && msg.tool() instanceof Ability
+        && ((((Ability)msg.tool()).flags()&Ability.FLAG_CHARMING)!=0)
+        && com.planet_ink.coffee_mud.Libraries.Crownfall5eArchfey2024.charmImmune(this))
+        {
+            tell("Beguiling Defenses makes you immune to being Charmed.");
+            return false;
+        }
         if(msg.amITarget(this) && msg.targetMajor(CMMsg.MASK_MALICIOUS) && msg.tool() instanceof Ability
         && ((((Ability)msg.tool()).flags()&Ability.FLAG_FEARING)!=0)
         && com.planet_ink.coffee_mud.Libraries.Crownfall5eAuraOfProtection.fearImmunity(this))
@@ -3499,6 +3508,7 @@ public class StdMOB implements MOB
 		&& msg.tool() instanceof Ability && ((Ability)msg.tool()).affecting()==null
 		&& Crownfall5eSpellcasting.isSpellAbility((Ability)msg.tool()))
 		{
+			com.planet_ink.coffee_mud.Libraries.Crownfall5eArchfey2024.breakInvisibility(this);
 			Crownfall5eRest.cast(this,msg.tool());
 			Crownfall5eWarlock2024.interrupt(this);
 			Crownfall5eWizardTranscription.interrupt(this);

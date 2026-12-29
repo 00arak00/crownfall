@@ -67,6 +67,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eClockwork2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eFiend2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eArchfey2024;
 import com.planet_ink.coffee_mud.Abilities.Spells.Crownfall5ePsionicSpell;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildSurges;
@@ -175,6 +176,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E CLASS <class>      Choose your core 5e class (once)\n"
                 + "  5E SUBCLASS [name|LIST] Choose or show a subclass for your class\n"
                 + "  5E EVOKER [SAVANT <spell ID>] Show Evoker features or claim a Savant spell\n"
+                + "  5E ARCHFEY [STEP|ESCAPE|BEGUILE|BEWITCH]   Archfey Patron features\n"
                 + "  5E WILD [TIDES|SURGE|BEND|PICK|TABLE|TAME|TARGET|BLINK]  Wild Magic features\n"
                 + "  5E DRACONIC [AFFINITY <type>|WINGS [OFF|RESTORE]|BREATH <foes>|ORDER <foe|OFF>]\n"
                 + "  5E ILLUSIONIST [SAVANT|CANTRIP|SELF|RECHARGE|REALITY|CROSS|ORDER|STEP]  Illusionist features\n"
@@ -1055,6 +1057,12 @@ public class Crownfall5e extends StdCommand
                 mob.tell("That Fighting Style choice is unavailable. Use 5E STYLE to see the supported feats.");
             return false;
         }
+        if(sub.equals("ARCHFEY"))
+        {
+            final String result=Crownfall5eArchfey2024.command(mob,commands.subList(2,commands.size()));
+            if(result!=null) mob.tell(result);
+            return false;
+        }
         if(sub.equals("FIEND"))
         {
             useFiend(mob,commands);
@@ -1894,6 +1902,7 @@ public class Crownfall5e extends StdCommand
         { mob.tell("Known-spell tracking is currently implemented for Bard, Sorcerer, and Ranger."); return; }
         mob.tell(Crownfall5eKnownSpells.summary(mob,c,r.level));
         if(Crownfall5eFiend2024.level(mob)>0) mob.tell(Crownfall5eFiend2024.status(mob));
+        if(Crownfall5eArchfey2024.level(mob)>0) mob.tell(Crownfall5eArchfey2024.status(mob));
         if(Crownfall5eClockwork2024.level(mob)>0) mob.tell(Crownfall5eClockwork2024.status(mob));
         if(Crownfall5eAberrant2024.level(mob)>0) mob.tell("Always prepared: "+Crownfall5eAberrant2024.prepared(mob)+".");
         if(Crownfall5eDraconic2024.level(mob)>0) mob.tell("Always prepared: "+Crownfall5eDraconic2024.available(mob)+".");
@@ -1981,6 +1990,12 @@ public class Crownfall5e extends StdCommand
         { mob.tell("You cannot cast that spell in Wild Shape. Beast Spells unlocks at Druid level 18."); return; }
         if(Crownfall5eDruid2024.armorBlocksSpells(mob))
         { mob.tell("You lack training with your worn armor."); return; }
+        if(spell.id.equals(Crownfall5eArchfey2024.MISTY))
+        {
+            final String result=Crownfall5eArchfey2024.cast(mob,commands.get(2),commands.subList(4,commands.size()));
+            if(result!=null) mob.tell(result);
+            return;
+        }
         final boolean freeRequested=commands.get(2).equalsIgnoreCase("FREE");
         final boolean eyeCast=freeRequested && Crownfall5eDiviner2024.freeSight(mob,spell.id);
         final boolean phantasmalFree=freeRequested && Crownfall5eIllusionist2024.alwaysPrepared(mob,spell.id);
@@ -1989,7 +2004,7 @@ public class Crownfall5e extends StdCommand
         final boolean psionic=commands.get(2).equalsIgnoreCase("PSIONIC");
         if(psionic && !Crownfall5eAberrant2024.eligible(mob,spell))
         { mob.tell("Psionic Sorcery requires Aberrant Sorcerer level 6 and a leveled Psionic Spell."); return; }
-        final boolean originPrepared=Crownfall5eAberrant2024.alwaysPrepared(mob,spell.id) || Crownfall5eClockwork2024.prepared(mob,spell.id) || Crownfall5eFiend2024.prepared(mob,spell.id);
+        final boolean originPrepared=Crownfall5eAberrant2024.alwaysPrepared(mob,spell.id) || Crownfall5eClockwork2024.prepared(mob,spell.id) || Crownfall5eFiend2024.prepared(mob,spell.id) || Crownfall5eArchfey2024.prepared(mob,spell.id);
         final int slotLevel=(eyeCast || phantasmalFree || freeDragon || psionic)?spell.level:featureSlot(commands.get(2));
         if(spell.id.equals(Crownfall5eRanger2024.MARK) || spell.id.equals(Crownfall5ePaladin2024.STEED_SPELL)
         || spell.id.equals(Crownfall5ePaladin2024.SMITE_SPELL))
@@ -2083,7 +2098,7 @@ public class Crownfall5e extends StdCommand
         final boolean granted=Crownfall5eCleric2024.grantsCantrip(mob,spell.id) || Crownfall5eDruid2024.grantsCantrip(mob,spell.id);
         if(selected==null && (wizard || draconicPrepared || originPrepared || secret || granted || tome || spell.id.equals("Spell_CrownfallEldritchBlast")))
         {
-            selected=CMClass.getAbility(spell.id);
+            selected=CMClass.getAbility(Crownfall5eArchfey2024.nativeId(spell.id));
             if(selected!=null) selected.setProficiency(100);
         }
         if(illusion.custom()) selected=illusion.castingAbility();
@@ -2174,7 +2189,9 @@ public class Crownfall5e extends StdCommand
         evoker.complete();
         Crownfall5eClockwork2024.onCast(mob);
         Crownfall5eWildSurges.action(mob);
+        Crownfall5eArchfey2024.breakInvisibility(mob);
         if(usesSlot && result==CastResult.CAST && spell.availableTo("SORCERER")) Crownfall5eWildMagic2024.onSlotCast(mob);
+        if(usesSlot && result==CastResult.CAST && cost==Cost.MAGIC) Crownfall5eArchfey2024.onSlottedAction(mob,spell,castingAbility);
     }
 
     private boolean invokeMapped(final MOB mob, final Record record, final Crownfall5eSpellCatalog.Spell spell,
@@ -2239,9 +2256,17 @@ public class Crownfall5e extends StdCommand
                 sight.setStat("TICKDOWN",Long.toString((3600000L+CMProps.getTickMillis()-1)/CMProps.getTickMillis()));
                 return true;
             }
+            if(spell.id.equals(Crownfall5eArchfey2024.PERSON))
+            {
+                final MOB target=classTarget(mob,String.join(" ",args));
+                if(!Crownfall5eArchfey2024.humanoid(target))
+                { mob.tell("Choose a humanoid target for Dominate Person."); return false; }
+                return ability.invoke(mob,args,target,intervention,0);
+            }
             final boolean invoked=ability.invoke(mob,args,null,intervention,0);
             if(invoked && spell.id.equals("Spell_HearThoughts")) Crownfall5eAberrant2024.focusThoughts(mob);
-            if(invoked && spell.concentrationSeconds>0 && Crownfall5eFiend2024.prepared(mob,spell.id) && mob.location()!=null)
+            if(invoked && spell.concentrationSeconds>0 && (Crownfall5eFiend2024.prepared(mob,spell.id)
+                || Crownfall5eArchfey2024.prepared(mob,spell.id)) && mob.location()!=null)
                 for(final Enumeration<Ability> effects=mob.location().effects();effects.hasMoreElements();)
                 {
                     final Ability effect=effects.nextElement();

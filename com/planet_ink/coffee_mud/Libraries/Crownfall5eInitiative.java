@@ -272,6 +272,12 @@ public final class Crownfall5eInitiative
         return encounter.owner.mob==mob ? encounter.turn : -1;
     }
 
+    static synchronized boolean spentBonus(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        return encounter!=null && entry(encounter,mob).budget.used.contains(Cost.BONUS);
+    }
+
     static synchronized long encounterTurn(final MOB mob)
     {
         final Encounter encounter=MEMBERS.get(mob);
@@ -539,6 +545,22 @@ public final class Crownfall5eInitiative
         }
     }
 
+    private static final ThreadLocal<MOB> REACTION_CAST=new ThreadLocal<>();
+
+    static boolean invokeReactionSpell(final MOB mob, final BooleanSupplier invoke)
+    {
+        final MOB previous=REACTION_CAST.get();
+        REACTION_CAST.set(mob);
+        try { return invokeSpell(mob,invoke); }
+        finally
+        {
+            if(previous==null) REACTION_CAST.remove();
+            else REACTION_CAST.set(previous);
+        }
+    }
+
+    public static boolean authorizedReactionSpell(final MOB mob) { return REACTION_CAST.get()==mob; }
+
     public static boolean allowSpellMessage(final MOB mob)
     {
         if(!enrolled(mob) || CASTING.get()==mob) return true;
@@ -647,6 +669,7 @@ public final class Crownfall5eInitiative
     public static void tick(final MOB mob)
     {
         Crownfall5eFiend2024.tick(mob);
+        Crownfall5eArchfey2024.tick(mob);
         final long owned=ownedTurn(mob);
         Crownfall5eWildSurges.turn(mob,owned);
         Crownfall5eMartialConditions.tick(mob,owned);

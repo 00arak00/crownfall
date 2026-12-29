@@ -215,6 +215,14 @@ public final class Crownfall5eSpellSlots
         return spent ? CastResult.CAST : CastResult.SPEND_FAILED;
     }
 
+    static void carrySlotCastToNativeWindow(final MOB mob, final long turn)
+    {
+        if(turn>0) synchronized(mob)
+        {
+            Crownfall5eActiveFeatures.timing(mob).carryManagedSlotCast(turn,Crownfall5eActiveFeatures.round());
+        }
+    }
+
     static void restoreLowest(final MOB mob)
     {
         final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(mob);

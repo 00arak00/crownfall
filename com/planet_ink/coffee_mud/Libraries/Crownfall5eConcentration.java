@@ -95,7 +95,7 @@ public final class Crownfall5eConcentration
     public static void effectAttached(final Ability effect)
     {
         final Cast cast=INVOKING.get();
-        if(cast==null || !cast.spell.id.equalsIgnoreCase(effect.ID())
+        if(cast==null || !Crownfall5eArchfey2024.nativeId(cast.spell.id).equalsIgnoreCase(effect.ID())
             || cast.caster.get()!=effect.invoker()) return;
         synchronized(cast)
         {

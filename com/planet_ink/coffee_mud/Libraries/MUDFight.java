@@ -1101,13 +1101,16 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 							   msg.othersCode(),
 							   replaceDamageTag(msg.othersMessage(),msg.value(),damageType,CMMsg.View.OTHERS));
 				}
-				sendDamage(R,target,msg,critical);
+				sendDamage(R,target,msg,critical,attackRoll);
 			}
 		}
 	}
 
-	private void sendDamage(final Room room, final MOB sender, final CMMsg msg, final boolean critical)
+	private void sendDamage(final Room room, final MOB sender, final CMMsg msg, final boolean critical, final boolean attackHit)
 	{
+        final MOB defender=msg.targetMinor()==CMMsg.TYP_DAMAGE && msg.target() instanceof MOB?(MOB)msg.target():null;
+        final boolean beguiled=attackHit && defender!=null && msg.value()>0 && Crownfall5eArchfey2024.defend(defender,msg.source());
+        if(beguiled) msg.setValue(msg.value()/2);
 		final CMMsg previous=CRITICAL_DAMAGE.get();
 		if(critical) CRITICAL_DAMAGE.set(msg);
 		try
@@ -1115,6 +1118,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             room.send(sender,msg);
             if(msg.targetMinor()==CMMsg.TYP_DAMAGE && msg.value()>0 && msg.target() instanceof MOB)
                 Crownfall5eMartialConditions.damaged((MOB)msg.target());
+            if(beguiled) Crownfall5eArchfey2024.retaliate(defender,msg.source(),msg.value());
         }
 		finally
 		{
@@ -1379,12 +1383,12 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	@Override
 	public CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, final int damageInt)
 	{
-		return postWeaponDamage(source,target,item,damageInt,false,false,false,0,0);
+		return postWeaponDamage(source,target,item,damageInt,false,false,false,0,0,false);
 	}
 
 	/** Graze delivers weapon-type damage without counting as a hit. */
 	private CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, int damageInt,
-								   final boolean graze, final boolean critical, final boolean force, int radiant, int extraForce)
+								   final boolean graze, final boolean critical, final boolean force, int radiant, int extraForce, final boolean attackHit)
 	{
 		if(graze && (source==null || target==null || source==target || source.amDead() || target.amDead()
 		|| source.amDestroyed() || target.amDestroyed() || source.location()==null
@@ -1462,14 +1466,14 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				if((msg.source().riding() instanceof Boardable)
 				&&(CMLib.combat().isASiegeWeapon(item)))
 				{
-					sendDamage(room,source,msg,critical);
+					sendDamage(room,source,msg,critical,attackHit);
 					return msg;
 				}
 				else
 				if((source.location()==room)
 				&&(target.location()==room))
 				{
-					sendDamage(room,source,msg,critical);
+					sendDamage(room,source,msg,critical,attackHit);
 					return msg;
 				}
 			}
@@ -1576,7 +1580,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             final int retaliation=weapon!=null && Crownfall5eMovement.melee(weapon)
                 && Crownfall5eMobTopple2024.range(sourceM,targetM)<=Crownfall5eMovement.reach(weapon)
                 ? Crownfall5eWarlockSpells.retaliation(targetM) : 0;
-            final CMMsg delivered=postWeaponDamage(sourceM,targetM,item,damageInt,false,criticalHit,force,radiant,marked);
+            final CMMsg delivered=postWeaponDamage(sourceM,targetM,item,damageInt,false,criticalHit,force,radiant,marked,true);
             if(delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE)
             {
                 if(retaliation>0) Crownfall5eWarlockSpells.retaliate(targetM,sourceM,retaliation);
@@ -1620,7 +1624,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				R.send(sourceM,msg);
 				// Only real, delivered misses can Graze. No hit-only riders, bonus damage or hit counters.
 				if(grazeDamage>0 && sourceM.location()==R && targetM.location()==R)
-					postWeaponDamage(sourceM,targetM,item,grazeDamage,true,false,false,0,0);
+					postWeaponDamage(sourceM,targetM,item,grazeDamage,true,false,false,0,0,false);
 				return msg;
 			}
 		}
@@ -2964,6 +2968,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		final MOB target=(MOB)msg.target();
 		if(target.amDead()) // already dead, don't take more damage.
 			return;
+        if(attacker!=target && msg.value()>0) Crownfall5eArchfey2024.breakInvisibility(attacker);
         if(msg.value()>0) msg.setValue(Crownfall5eClockwork2024.reduce(target,msg.value()));
 		if(msg.value()>0)
 			msg.setValue(Crownfall5eAbjurer2024.wardDamage(target,msg.value(),
@@ -3048,7 +3053,10 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			}
 		}
 		if(msg.value()>0 && target.curState().getHitPoints()>0)
+        {
 			Crownfall5eConcentration.onDamage(target,msg.value());
+            Crownfall5eArchfey2024.damaged(target);
+        }
 	}
 
 	@Override
