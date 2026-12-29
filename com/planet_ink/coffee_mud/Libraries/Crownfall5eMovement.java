@@ -232,6 +232,11 @@ public final class Crownfall5eMovement
         }
     }
 
+    public static int reach(final MOB mob, final Item weapon)
+    {
+        return reach(weapon)+Crownfall5eWorldTree2024.reachBonus(mob,weapon);
+    }
+
     static boolean crossesReach(final int current, final int reach, final boolean leavesRoom)
     {
         return current>=0 && current<=reach && (leavesRoom || current+1>reach);

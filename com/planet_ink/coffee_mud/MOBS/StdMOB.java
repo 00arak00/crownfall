@@ -1193,6 +1193,7 @@ public class StdMOB implements MOB
 	{
 		removeFromGame = true;
 		Crownfall5eInitiative.leave(this);
+		com.planet_ink.coffee_mud.Libraries.Crownfall5eWorldTree2024.endRage(this);
 		Crownfall5eConcentration.end(this);
 		Crownfall5eWizardTranscription.interrupt(this);
 		final PlayerStats pStats = playerStats;
@@ -3136,9 +3137,9 @@ public class StdMOB implements MOB
 					// and now, the consequences of range
 					final boolean opportunity=Crownfall5eMovement.isOpportunity(this,(MOB)msg.target())
                         || com.planet_ink.coffee_mud.Libraries.Crownfall5eBerserker2024.isRetaliation(this,(MOB)msg.target());
-					final int maxRange=Crownfall5eInitiative.enrolled(this) && msg.tool() instanceof Weapon
-						&& Crownfall5eMovement.melee((Weapon)msg.tool())
-						? Math.max(maxRangeWith(msg.tool()),Crownfall5eMovement.reach((Weapon)msg.tool()))
+					final int maxRange=msg.tool() instanceof Weapon && Crownfall5eMovement.melee((Weapon)msg.tool())
+						&& (Crownfall5eInitiative.enrolled(this) || com.planet_ink.coffee_mud.Libraries.Crownfall5eWorldTree2024.reachBonus(this,(Weapon)msg.tool())>0)
+						? Math.max(maxRangeWith(msg.tool()),Crownfall5eMovement.reach(this,(Weapon)msg.tool()))
 						: maxRangeWith(msg.tool());
 					if(((msg.targetMinor() == CMMsg.TYP_WEAPONATTACK)
 						&& !opportunity && (rangeToTarget() > maxRange))

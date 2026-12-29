@@ -53,6 +53,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eBarbarian2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eBerserker2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildHeart2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eWorldTree2024;
 import com.planet_ink.coffee_mud.Abilities.Spells.Crownfall5eWildRitual;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eRest;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
@@ -230,6 +231,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E UNPREPARE <ability ID> Remove a preparation when above your class limit\n"
                 + "  5E PREPARED           Show your prepared spells\n"
                 + "  5E SPEND <resource> [amount]  Spend a class resource\n"
+                + "  5E WORLDTREE [GIFT|BRANCH|ROOTS|RAGE|TRAVEL|FOLLOW]  Path of the World Tree features\n"
                 + "  5E WILDHEART [RAGE|ASPECT|EAGLE|RAM|SENSE]  Path of the Wild Heart features\n"
                 + "  5E BERSERKER [RETALIATE|PRESENCE]  Path of the Berserker features\n"
                 + "  5E RAGE [OFF|EXTEND|RECOVERY]  Manage Barbarian Rage\n"
@@ -643,6 +645,11 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("SPEND"))
         {
             spendResource(mob,commands);
+            return false;
+        }
+        if(sub.equals("WORLDTREE") || sub.equals("WORLD_TREE"))
+        {
+            useWorldTree(mob,commands);
             return false;
         }
         if(sub.equals("WILDHEART") || sub.equals("WILD_HEART"))
@@ -1550,6 +1557,31 @@ public class Crownfall5e extends StdCommand
                 choices.getOrDefault("CANTRIP",empty),choices.getOrDefault("MASTERY",empty)));
         }
         catch(final IllegalArgumentException | IllegalStateException invalid) { mob.tell(invalid.getMessage()); }
+    }
+
+    private void useWorldTree(final MOB mob, final List<String> args)
+    {
+        if(args.size()==2) { mob.tell(Crownfall5eWorldTree2024.status(mob)); return; }
+        final String option=args.get(2).toUpperCase(java.util.Locale.ROOT);
+        final String text=String.join(" ",args.subList(3,args.size()));
+        final String result;
+        if(option.equals("GIFT") && !text.isEmpty())
+            result=Crownfall5eWorldTree2024.gift(mob,classTarget(mob,text),text.equalsIgnoreCase("OFF"));
+        else if(option.equals("BRANCH") && !text.isEmpty())
+        {
+            final boolean hold=args.size()>4 && args.get(args.size()-1).equalsIgnoreCase("HOLD");
+            final String name=hold?String.join(" ",args.subList(3,args.size()-1)):text;
+            result=Crownfall5eWorldTree2024.branches(mob,classTarget(mob,name),name.equalsIgnoreCase("OFF")?"OFF":hold?"HOLD":"PULL");
+        }
+        else if(option.equals("ROOTS")) result=Crownfall5eWorldTree2024.roots(mob,text.toUpperCase(java.util.Locale.ROOT));
+        else if(option.equals("FOLLOW") && (text.equalsIgnoreCase("ON") || text.equalsIgnoreCase("OFF")))
+            result=Crownfall5eWorldTree2024.willingly(mob,text.equalsIgnoreCase("ON"));
+        else if((option.equals("RAGE") || option.equals("TRAVEL")) && args.size()>3
+            && (args.size()==4 || args.get(4).equalsIgnoreCase("FAR")))
+            result=Crownfall5eWorldTree2024.travel(mob,args.get(3),args.size()>4,
+                args.size()>5?String.join(" ",args.subList(5,args.size())):"",option.equals("RAGE"));
+        else result="Use 5E WORLDTREE [GIFT <creature|OFF>|BRANCH <creature|OFF> [HOLD]|ROOTS <PUSH|TOPPLE|OFF>|RAGE|TRAVEL <direction[:rooms]> [FAR <allies>]|FOLLOW <ON|OFF>].";
+        if(result!=null) mob.tell(result);
     }
 
     private void useCelestial(final MOB mob, final List<String> args)

@@ -61,6 +61,11 @@ public final class Crownfall5eActionTiming2024 {
             return rageBoundary!=null && raging(round) && turn>rageTurn;
         }
         boolean usesInitiativeRage() { return rageBoundary!=null; }
+        void leaveManagedRage(long round,long lastOwnedTurn) {
+            if(rageBoundary==null || !raging(round)) return;
+            expiry=Math.min(expiry,round+(lastOwnedTurn==rageTurn?2:1));
+            rageBoundary=null;
+        }
         public boolean canExtend(long round) {
             return raging(round) && !persistent && round>start && Math.min(start+MAX_RAGE_ROUNDS,round+2)>expiry;
         }

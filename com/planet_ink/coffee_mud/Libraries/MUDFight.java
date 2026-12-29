@@ -1567,7 +1567,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				damageInt += Crownfall5eActiveFeatures.rageDamageBonus(sourceM,weapon);
 				if(sneak!=null) damageInt+=sneak.damage(criticalHit);
                 final boolean melee=Crownfall5eMovement.melee(weapon)
-                    && (sourceM.getVictim()!=targetM || sourceM.rangeToTarget()<=Crownfall5eMovement.reach(weapon));
+                    && (sourceM.getVictim()!=targetM || sourceM.rangeToTarget()<=Crownfall5eMovement.reach(sourceM,weapon));
                 radiant=Crownfall5eDivineSmite.consumeOnHit(sourceM,targetM,melee,criticalHit)
                     +Crownfall5eImprovedDivineSmite.damage(sourceM,melee,criticalHit);
                 if(rolledAttack)
@@ -1627,6 +1627,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             {
                 Crownfall5eMobMastery2024.onDeliveredHit(sourceM,targetM,weapon,
                     delivered.value()>0,attackModifier);
+                Crownfall5eWorldTree2024.rootsHit(sourceM,targetM,weapon,attackModifier);
                 if(attack.strike!=null)
                     Crownfall5eRecklessAttack.delivered(sourceM,targetM,attack.strike,attack.window);
                 tryCleave(sourceM,targetM,weapon);
@@ -3099,6 +3100,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		Crownfall5eWarlockSpells.clearArmor(deadmob);
 		Crownfall5eInvocations.clearTome(deadmob);
 		Crownfall5eConditions.death(deadmob);
+		if(Crownfall5eWorldTree2024.level(deadmob)>0) Crownfall5eActiveFeatures.clearRage(deadmob);
 		Crownfall5eInitiative.leave(deadmob);
 		Crownfall5eConcentration.end(deadmob);
         Crownfall5eMonkFocus2024.death(deadmob);
@@ -3515,8 +3517,9 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		int max = 0;
 		if (tool != null)
 			max = tool.maxRange();
-		if(Crownfall5eInitiative.enrolled(mob) && tool instanceof Weapon && Crownfall5eMovement.melee((Weapon)tool))
-			max=Math.max(max,Crownfall5eMovement.reach((Weapon)tool));
+		if(tool instanceof Weapon && Crownfall5eMovement.melee((Weapon)tool)
+		&& (Crownfall5eInitiative.enrolled(mob) || Crownfall5eWorldTree2024.reachBonus(mob,(Weapon)tool)>0))
+			max=Math.max(max,Crownfall5eMovement.reach(mob,(Weapon)tool));
 		if (mob.maxRange() < max)
 			max = mob.maxRange();
 		return max;

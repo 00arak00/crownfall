@@ -23,7 +23,7 @@ public final class Crownfall5eSubclasses
     static
     {
         final Map<String,List<String>> o=new LinkedHashMap<String,List<String>>();
-        o.put("BARBARIAN",list("BERSERKER","WILD_HEART"));
+        o.put("BARBARIAN",list("BERSERKER","WILD_HEART","WORLD_TREE"));
         o.put("BARD",list("LORE","VALOR"));
         o.put("CLERIC",list("KNOWLEDGE","LIFE","LIGHT","NATURE","TEMPEST","TRICKERY","WAR"));
         o.put("DRUID",list("LAND","MOON"));
@@ -67,6 +67,7 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
+        if("BARBARIAN".equals(normalize(className)) && "PATHOFTHEWORLDTREE".equals(normalize(subclass))) return "WORLD_TREE";
         if("BARBARIAN".equals(normalize(className)) && ("PATHOFTHEWILDHEART".equals(normalize(subclass))
             || "TOTEMWARRIOR".equals(normalize(subclass)))) return "WILD_HEART";
         if("BARBARIAN".equals(normalize(className)) && "PATHOFTHEBERSERKER".equals(normalize(subclass))) return "BERSERKER";
@@ -133,6 +134,9 @@ public final class Crownfall5eSubclasses
             return c+" subclass choice is available at level "+choiceLevel(c)+". Options: "+join(choices)+". "+milestones(c,level)+". Selection records the archetype; most subclass abilities are not yet mechanically implemented.";
         if(!supports(c,subclass)) return "The recorded subclass does not belong to "+c+".";
         final String chosen=canonicalChoice(c,subclass);
+        if(c.equals("BARBARIAN") && chosen.equals("WORLD_TREE"))
+            return "Barbarian / Path of the World Tree (level "+level+"). Level 3: Vitality of the Tree. "
+                +"Level 6: Branches of the Tree. Level 10: Battering Roots. Level 14: Travel along the Tree. Use 5E WORLDTREE.";
         if(c.equals("BARBARIAN") && chosen.equals("WILD_HEART"))
             return "Barbarian / Path of the Wild Heart (level "+level+"). Level 3: Animal Speaker and Rage of the Wilds. "
                 +"Level 6: Aspect of the Wilds. Level 10: Nature Speaker. Level 14: Power of the Wilds. Use 5E WILDHEART.";

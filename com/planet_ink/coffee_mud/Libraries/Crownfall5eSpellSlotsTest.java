@@ -161,7 +161,41 @@ public class Crownfall5eSpellSlotsTest
   verifyCelestial();
   verifyBerserker();
   verifyWildHeart();
+  verifyWorldTree();
   verifyRitualCasting(command);
+ }
+
+ private static void verifyWorldTree()
+ {
+  final FakeMob tree=new FakeMob();
+  Crownfall5eCharacterData.save(tree.mob,Crownfall5eCombat.CoreClass.BARBARIAN,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(tree.mob,"BARBARIAN",3,"Path of the World Tree"),"World Tree unlocks at level 3");
+  require(Crownfall5eWorldTree2024.vitality(3)==3 && Crownfall5eWorldTree2024.giftDice(3)==2
+      && Crownfall5eWorldTree2024.giftDice(16)==4,"Vitality uses level and Life-Giving Force scales with Rage damage");
+  require(Crownfall5eWorldTree2024.branches(tree.mob,null,"OFF").contains("level 6")
+      && Crownfall5eWorldTree2024.roots(tree.mob,"PUSH").contains("level 10")
+      && Crownfall5eWorldTree2024.travel(tree.mob,"north",false,"",false).contains("level 14"),"World Tree feature gates");
+  require(Crownfall5eWorldTree2024.branchesDC(6,18)==15
+      && Crownfall5eWorldTree2024.extendedWeapon("TwoHandedSword")
+      && Crownfall5eWorldTree2024.extendedWeapon("Quarterstaff")
+      && !Crownfall5eWorldTree2024.extendedWeapon("Rapier"),"Branches DC and Heavy or Versatile melee reach");
+  require(Crownfall5eWorldTree2024.limit(false)==60 && Crownfall5eWorldTree2024.limit(true)==150,"Travel range");
+  final Crownfall5eActionTiming2024.State timing=new Crownfall5eActionTiming2024.State();
+  require(timing.startRage(8,14,true),"start managed Rage before travel");
+  timing.bindRage(27,()->true);
+  timing.leaveManagedRage(8,27);
+  require(timing.raging(9) && !timing.raging(10),"travel preserves remaining Rage across the room boundary");
+  final Object rage=new Object();
+  final Object anotherRage=new Object();
+  final Crownfall5eConditions.State hp=new Crownfall5eConditions.State();
+  require(hp.offer(8,rage) && hp.persistentTemporary()==0 && hp.absorb(3)==0,"rage-sourced HP absorb damage without persisting across restart");
+  hp.clearTemporary(anotherRage);
+  require(hp.temporary==5,"one Rage cannot remove another's temporary HP");
+  hp.clearTemporary(rage);
+  require(hp.temporary==0,"ending the source Rage clears its remaining grant");
+  require(hp.offer(5,rage) && hp.offer(5,null),"an equal lasting grant may replace a Rage grant");
+  hp.clearTemporary(rage);
+  require(hp.persistentTemporary()==5,"ending Rage preserves replacement temporary HP");
  }
 
  private static void verifyWildHeart()

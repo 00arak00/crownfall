@@ -31,6 +31,18 @@ public final class Crownfall5eMobMovementMastery2024 {
   }
   return true;
  }
+ static boolean canPullTogether(MOB source,MOB target){
+  return Crownfall5eMobTopple2024.range(source,target)==0 || isolatedPair(source,target,source.location());
+ }
+ static boolean pullTogether(MOB source,MOB target){
+  Room room=source.location();
+  if(room==null||!canPullTogether(source,target))return false;
+  CMMsg msg=CMClass.getMsg(source,target,null,CMMsg.MSG_OK_VISUAL,"Spectral branches teleport <T-NAME> beside <S-NAME>.");
+  if(!room.okMessage(source,msg)||msg.target()!=target||!canPullTogether(source,target))return false;
+  if(Crownfall5eMobTopple2024.range(source,target)>0)reposition(source,target,0);
+  room.send(source,msg);
+  return true;
+ }
  private static int shiftDestination(MOB m,int level,int steps){
   if(m==null)return -1;
   MOB target=m.getVictim(); Room room=m.location();

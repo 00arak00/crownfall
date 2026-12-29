@@ -175,7 +175,22 @@ public final class Crownfall5eInitiative
         }
         if(starting && !opponent.isMonster() && enrolled(actor) && enrolled(opponent))
             opponent.tell("Crownfall initiative began. "+status(opponent));
+        if(starting) startWorldTreeTurn(actor);
         return result;
+    }
+
+    private static void startWorldTreeTurn(final MOB participant)
+    {
+        final MOB owner;
+        final long turn;
+        synchronized(Crownfall5eInitiative.class)
+        {
+            final Encounter encounter=MEMBERS.get(participant);
+            if(encounter==null) return;
+            owner=encounter.owner.mob;
+            turn=encounter.turn;
+        }
+        Crownfall5eWorldTree2024.startTurn(owner,turn);
     }
 
     private static int initiativeRoll(final MOB actor)
@@ -644,6 +659,7 @@ public final class Crownfall5eInitiative
         Crownfall5eWildSurges.endTurn(mob);
         Crownfall5eIllusionist2024.endTurn(mob,ended);
         Crownfall5eBerserker2024.repeatSave(mob,false);
+        startWorldTreeTurn(next);
         if(next!=mob && !next.isMonster()) next.tell("It is your Crownfall turn.");
         return result;
     }
@@ -673,6 +689,7 @@ public final class Crownfall5eInitiative
         Crownfall5eArchfey2024.tick(mob);
         Crownfall5eWildHeart2024.tick(mob);
         final long owned=ownedTurn(mob);
+        Crownfall5eWorldTree2024.tick(mob,owned);
         Crownfall5eWildSurges.turn(mob,owned);
         if(owned==0) Crownfall5eBerserker2024.repeatSave(mob,true);
         Crownfall5eMartialConditions.tick(mob,owned);
@@ -736,6 +753,7 @@ public final class Crownfall5eInitiative
                 Crownfall5eMartialConditions.endTurn(mob);
                 Crownfall5eWildSurges.endTurn(mob);
                 Crownfall5eBerserker2024.repeatSave(mob,false);
+                startWorldTreeTurn(next);
             }
             if(next!=null && !next.isMonster()) next.tell("It is your Crownfall turn.");
         }

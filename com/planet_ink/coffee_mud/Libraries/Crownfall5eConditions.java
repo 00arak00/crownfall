@@ -22,16 +22,39 @@ public final class Crownfall5eConditions
     static final class State
     {
         int temporary, successes, failures;
+        private Object temporarySource;
         boolean downed, stable, deathPending;
         long recoverAt, lastTurn, nextSaveAt;
         WeakReference<MOB> attacker;
 
-        void offer(final int amount) { temporary=Math.max(temporary,amount); }
+        void offer(final int amount) { offer(amount,null); }
+
+        boolean offer(final int amount, final Object source)
+        {
+            if(amount<temporary || (amount==temporary && (temporarySource==null || source!=null))) return false;
+            temporary=amount;
+            temporarySource=source;
+            return true;
+        }
+
+        void clearTemporary()
+        {
+            temporary=0;
+            temporarySource=null;
+        }
+
+        void clearTemporary(final Object source)
+        {
+            if(source!=null && temporarySource==source) clearTemporary();
+        }
+
+        int persistentTemporary() { return temporarySource==null?temporary:0; }
 
         int absorb(final int amount)
         {
             final int absorbed=Math.min(temporary,amount);
             temporary-=absorbed;
+            if(temporary==0) temporarySource=null;
             return amount-absorbed;
         }
 
@@ -119,17 +142,25 @@ public final class Crownfall5eConditions
         synchronized(mob.curState()) { return state.temporary; }
     }
 
-    public static void offerTemporary(final MOB mob, final int amount)
+    public static void offerTemporary(final MOB mob, final int amount) { offerTemporary(mob,amount,null); }
+
+    static boolean offerTemporary(final MOB mob, final int amount, final Object source)
     {
-        if(amount<=0 || mob.amDead() || mob.amDestroyed()) return;
-        synchronized(mob.curState()) { state(mob,true).offer(amount); }
+        if(amount<=0 || mob.amDead() || mob.amDestroyed()) return false;
+        synchronized(mob.curState()) { return state(mob,true).offer(amount,source); }
+    }
+
+    static void clearTemporary(final MOB mob, final Object source)
+    {
+        final State state=state(mob,false);
+        if(state!=null) synchronized(mob.curState()) { state.clearTemporary(source); }
     }
 
     public static void longRest(final MOB mob)
     {
         final State state=state(mob,false);
         if(state!=null)
-            synchronized(mob.curState()) { state.temporary=0; }
+            synchronized(mob.curState()) { state.clearTemporary(); }
     }
 
     public static boolean isSnapshot(final Tattoo tattoo)
@@ -149,7 +180,7 @@ public final class Crownfall5eConditions
             final int hp=mob.curState().getHitPoints();
             final boolean down=hp==0 && state!=null && state.downed && !state.deathPending;
             if(hp<=0 && !down) return null; // Let CoffeeMud place players after native death.
-            return SNAPSHOT+hp+":"+(state==null?0:state.temporary)+":"
+            return SNAPSHOT+hp+":"+(state==null?0:state.persistentTemporary())+":"
                 +(down?(state.stable?2:1):0)+":"+(down?state.successes:0)+":"+(down?state.failures:0)
                 +":"+(down && state.stable?state.recoverAt:0);
         }
@@ -197,7 +228,8 @@ public final class Crownfall5eConditions
             {
                 final State state=state(mob,true);
                 state.regainHP();
-                state.temporary=temp;
+                state.clearTemporary();
+                state.offer(temp);
                 state.downed=phase!=0;
                 state.stable=phase==2;
                 state.successes=successes;
