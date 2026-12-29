@@ -247,7 +247,7 @@ public final class Crownfall5eMetamagic
     }
     public static int castCode(final MOB mob, final int code)
     {
-        return subtle(mob)?code&~(CMMsg.MASK_HANDS|CMMsg.MASK_MOUTH|CMMsg.MASK_SOUND):code;
+        return subtle(mob)?code&~(CMMsg.MASK_HANDS|CMMsg.MASK_MOUTH|CMMsg.MASK_SOUND):Crownfall5eAberrant2024.castCode(mob,code);
     }
 
     public static boolean selectSaveTargets(final MOB mob, final Collection<MOB> targets)

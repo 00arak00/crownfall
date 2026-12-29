@@ -1487,7 +1487,8 @@ public class Sense extends StdLibrary implements CMFlagLibrary
 		if((!isSeeable(seenP))&&(seer!=null))
 				return false;
 
-		if((isInvisible(seenP))&&(!canSeeInvisible(seer)))
+		if(isInvisible(seenP) && !canSeeInvisible(seer)
+            && (!(seenP instanceof MOB) || !Crownfall5eAberrant2024.sight(seer,(MOB)seenP)))
 			return false;
 
 		if((isHidden(seenP))&&(!(seenP instanceof Room)))

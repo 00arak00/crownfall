@@ -264,7 +264,7 @@ public final class Crownfall5eAbjurer2024
         if(cast==null || cast.caster!=caster || cast.ability!=ability) return true;
         if(cast.checked) return !cast.interrupted;
         cast.checked=true;
-        if(Crownfall5eMetamagic.subtle(caster)) return true;
+        if(Crownfall5eMetamagic.subtle(caster) || Crownfall5eAberrant2024.componentless(caster)) return true;
         for(final MOB owner:watchers(caster,COUNTERS,12))
             if(counterspell(owner,caster))
             {

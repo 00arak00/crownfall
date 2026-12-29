@@ -808,6 +808,8 @@ public class StdMOB implements MOB
 	public void recoverPhyStats()
 	{
 		basePhyStats.copyInto(phyStats);
+		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
+		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.aquatic(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_SWIMMING);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
 		if(speedAdj!=1.0)
 		{
@@ -959,6 +961,7 @@ public class StdMOB implements MOB
 		for(final Enumeration<FData> e = factions.elements(); e.hasMoreElements();)
 			e.nextElement().affectCharStats(this, charStats);
 		Crownfall5eInvocations.breathing(this,charStats);
+		com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.breathing(this,charStats);
 		if((playerStats != null) && (soulMate == null) && (playerStats.getHygiene() >= PlayerStats.HYGIENE_DELIMIT))
 		{
 			final int chaAdjust = (int) (playerStats.getHygiene() / PlayerStats.HYGIENE_DELIMIT);
@@ -4096,6 +4099,7 @@ public class StdMOB implements MOB
 		if(tickID == Tickable.TICKID_MOB)
 		{
 			Crownfall5eConcentration.tick(this);
+			com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.tick(this);
 			com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024.tick(this);
 			com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.tick(this);
 			Crownfall5eInitiative.tick(this);

@@ -1508,7 +1508,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         final int rage=force ? damage : Crownfall5eActiveFeatures.resistRageDamage(target,type,damage);
         final int other=Math.min(rage,Crownfall5eMonk2024.resist(target,force,damage));
         final int draconic=Math.min(other,Crownfall5eDraconic2024.resist(target,type,code,damage));
-        return Crownfall5eWildSurges.received(target,type,Crownfall5eWildSurges.resists(target)?Math.min(draconic,damage/2):draconic);
+        final boolean psychic=(type==Weapon.TYPE_STULTIFYING || code==CMMsg.TYP_MIND) && Crownfall5eAberrant2024.psychicDefense(target);
+        return Crownfall5eWildSurges.received(target,type,(psychic || Crownfall5eWildSurges.resists(target))?Math.min(draconic,damage/2):draconic);
     }
 
     private CMMsg postWeaponAttackResult(final MOB sourceM, final MOB targetM, final Item item, final int bonusDmg, final boolean success, final Crownfall5eCombat.AttackResult attack, final int attackModifier)

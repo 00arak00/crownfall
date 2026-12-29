@@ -157,12 +157,12 @@ public final class Crownfall5eSpellcasting
         final boolean proficient=Crownfall5eCombat.classSavingThrowProficient(className,save)
             || (className!=null && Crownfall5eRogueFeatures.hasSlipperyMind(className,record.level,save))
             || (className!=null && Crownfall5eMonkFeatures.hasDiamondSoul(className,record.level));
-        final boolean advantage=grantedAdvantage || (save==SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(target))
+        final boolean advantage=grantedAdvantage || (fearOrCharm && Crownfall5eAberrant2024.psychicDefense(target)) || (save==SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(target))
             || Crownfall5eBarbarian2024.advantageOnSave(target,save);
         final boolean disadvantage=imposedDisadvantage || Crownfall5eRecklessAttack.staggeredSave(target);
         final int modifier=Crownfall5eCombat.savingThrowBonus(target.charStats().getStat(save.abilityCode),record.level,proficient)
             +Crownfall5eAuraOfProtection.bonusFor(target);
-        final int rolled=Crownfall5eDiviner2024.roll(target,Crownfall5eDiviner2024.Test.SAVE,advantage,disadvantage)+modifier;
+        final int rolled=Crownfall5eDiviner2024.roll(target,Crownfall5eDiviner2024.Test.SAVE,advantage,disadvantage)+modifier-Crownfall5eAberrant2024.savePenalty(target);
         final int result=save==SavingThrow.STRENGTH?Crownfall5eBarbarian2024.strengthTotal(target,rolled):rolled;
         final int countered=fearOrCharm?Crownfall5eBardFeatures.countercharm(target,result,dc,modifier,disadvantage):result;
         final int inspired=countered<dc ? countered+Crownfall5eBardFeatures.consume(target):countered;

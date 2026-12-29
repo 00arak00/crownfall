@@ -2635,7 +2635,7 @@ public class StdAbility implements Ability
 			affectType=affectType|CMMsg.MASK_ALWAYS;
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eIllusionist2024.verbalOmitted(mob))
 			affectType &= ~(CMMsg.MASK_MOUTH|CMMsg.MASK_SOUND);
-		return modifyCastCode(affectType, mob, target, auto);
+		return com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.castCode(mob,modifyCastCode(affectType,mob,target,auto));
 	}
 
 	protected int verbalSpeakCode(final MOB mob, final Physical target, final boolean auto)
@@ -2660,7 +2660,7 @@ public class StdAbility implements Ability
 			affectType=CMMsg.MSG_CAST_ATTACK_SOMANTIC_SPELL;
 		if(auto)
 			affectType=affectType|CMMsg.MASK_ALWAYS;
-		return affectType;
+		return com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.castCode(mob,affectType);
 	}
 
 	protected int somaticCastMask(final MOB mob, final Physical target, final boolean auto)

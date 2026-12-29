@@ -392,6 +392,11 @@ public final class Crownfall5eInitiative
     /** Reserves a budget before resolving an effect. Closing without spending releases it. */
     public static Use reserve(final MOB mob, final Cost cost, final boolean report)
     {
+        if(cost==Cost.REACTION && Crownfall5eAberrant2024.reactionsBlocked(mob))
+        {
+            if(report) mob.tell("Arms of Hadar prevents reactions.");
+            return null;
+        }
         if(Crownfall5eConditions.downed(mob))
         {
             if(report) mob.tell("You are unconscious at 0 HP.");

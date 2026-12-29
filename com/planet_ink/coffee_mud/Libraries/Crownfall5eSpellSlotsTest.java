@@ -151,7 +151,29 @@ public class Crownfall5eSpellSlotsTest
   verifyFeyStep();
   verifyDraconic();
   verifyWildMagic(d20Rolls);
+  verifyAberrant();
   verifyRitualCasting(command);
+ }
+
+ private static void verifyAberrant()
+ {
+  final FakeMob psi=new FakeMob();
+  Crownfall5eCharacterData.save(psi.mob,Crownfall5eCombat.CoreClass.SORCERER,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(psi.mob,"SORCERER",3,"Aberrant Sorcery"),"choose Aberrant Sorcery");
+  final Crownfall5eSpellCatalog.Spell whispers=Crownfall5eSpellCatalog.find(Crownfall5eAberrant2024.WHISPERS);
+  require(Crownfall5eAberrant2024.prepared(psi.mob).size()==5
+      && !Crownfall5eAberrant2024.eligible(psi.mob,whispers),"Psionic Spells precede paid Psionic Sorcery");
+  Crownfall5eCharacterData.save(psi.mob,Crownfall5eCombat.CoreClass.SORCERER,Crownfall5eCombat.xpForLevel(6));
+  final int points=Crownfall5eSorcerer2024.points(psi.mob,6);
+  require(!Crownfall5eAberrant2024.eligible(psi.mob,Crownfall5eSpellCatalog.find(Crownfall5eAberrant2024.MIND))
+      && !Crownfall5eAberrant2024.eligible(psi.mob,Crownfall5eSpellCatalog.find("Spell_DetectMagic")),
+      "cantrips and ordinary spells are excluded");
+  require(!Crownfall5eAberrant2024.cast(psi.mob,whispers,()->false)
+      && Crownfall5eSorcerer2024.points(psi.mob,6)==points,"failed invocation refunds points");
+  require(Crownfall5eAberrant2024.cast(psi.mob,whispers,()->Crownfall5eAberrant2024.componentless(psi.mob))
+      && Crownfall5eSorcerer2024.points(psi.mob,6)==points-1
+      && !Crownfall5eAberrant2024.componentless(psi.mob),"successful cast spends points and scopes component bypass");
+  require(Crownfall5eAberrant2024.psychicDefense(psi.mob),"Psychic Defenses starts at level six");
  }
 
  private static void verifyWildMagic(final int[] d20Rolls)

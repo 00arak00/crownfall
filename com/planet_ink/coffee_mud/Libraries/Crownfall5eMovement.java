@@ -76,6 +76,15 @@ public final class Crownfall5eMovement
         return true;
     }
 
+    static boolean aberrantEscape(final MOB mob)
+    {
+        final Allowance move=Crownfall5eInitiative.movement(mob);
+        if(move!=null) return move.spend(Crownfall5eSlowEffect2024.speed(mob),5);
+        if(mob.curState().getMovement()<5) return false;
+        mob.curState().adjMovement(-5,mob.maxState());
+        return true;
+    }
+
     private static int stepCost(final MOB mob)
     {
         return Crownfall5eMobTopple2024.prone(mob) ? 2*STEP : STEP;
