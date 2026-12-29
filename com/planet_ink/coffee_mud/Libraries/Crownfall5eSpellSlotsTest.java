@@ -158,7 +158,38 @@ public class Crownfall5eSpellSlotsTest
   verifyArchfey();
   verifyGreatOldOne();
   verifyCelestial();
+  verifyBerserker();
   verifyRitualCasting(command);
+ }
+
+ private static void verifyBerserker()
+ {
+  final FakeMob barbarian=new FakeMob();
+  Crownfall5eCharacterData.save(barbarian.mob,Crownfall5eCombat.CoreClass.BARBARIAN,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(barbarian.mob,"BARBARIAN",3,"Path of the Berserker"),"choose Berserker at level 3");
+  require(Crownfall5eBerserker2024.level(barbarian.mob)==3
+      && Crownfall5eBerserker2024.frenzyDice(3,false)==2
+      && Crownfall5eBerserker2024.frenzyDice(9,true)==6
+      && Crownfall5eBerserker2024.frenzyDice(16,false)==4,"Frenzy scales with Rage damage and doubles dice on a critical hit");
+  require(!Crownfall5eBerserker2024.frenzyEligible(barbarian.mob,4),"Frenzy requires an active Reckless Rage");
+  final long claimed=Crownfall5eBerserker2024.claimFrenzy(barbarian.mob,4);
+  require(claimed!=0 && Crownfall5eBerserker2024.claimFrenzy(barbarian.mob,4)==0,"Frenzy is once per turn");
+  Crownfall5eBerserker2024.releaseFrenzy(barbarian.mob,claimed);
+  require(Crownfall5eBerserker2024.claimFrenzy(barbarian.mob,4)==claimed
+      && Crownfall5eBerserker2024.claimFrenzy(barbarian.mob,5)!=0,"blocked damage preserves Frenzy and a new turn resets it");
+  require(Crownfall5eBerserker2024.counter(barbarian.mob,true).contains("level 10"),"Retaliation is gated at level 10");
+  Crownfall5eCharacterData.save(barbarian.mob,Crownfall5eCombat.CoreClass.BARBARIAN,Crownfall5eCombat.xpForLevel(14));
+  require(Crownfall5eBerserker2024.presenceDC(14,20)==18,"Intimidating Presence uses Strength and proficiency");
+  require(Crownfall5eResourceLedger2024.spend(barbarian.mob,"Barbarian","Intimidating Presence",14,1),"spend Intimidating Presence");
+  Crownfall5eBerserker2024.rest(barbarian.mob,false);
+  require(Crownfall5eBerserker2024.status(barbarian.mob).contains("Intimidating Presence: spent"),"short rest preserves spent Presence");
+  final int rage=Crownfall5eResourceLedger2024.current(barbarian.mob,"Barbarian","Rage",14);
+  require(Crownfall5eBerserker2024.presence(barbarian.mob,"RESTORE").contains("restores")
+      && Crownfall5eResourceLedger2024.current(barbarian.mob,"Barbarian","Rage",14)==rage-1,
+      "Presence can be restored with a Rage use");
+  require(Crownfall5eResourceLedger2024.spend(barbarian.mob,"Barbarian","Intimidating Presence",14,1),"spend restored Presence");
+  Crownfall5eBerserker2024.rest(barbarian.mob,true);
+  require(Crownfall5eBerserker2024.status(barbarian.mob).contains("Intimidating Presence: available"),"long rest restores Presence");
  }
 
  private static void verifyCelestial()

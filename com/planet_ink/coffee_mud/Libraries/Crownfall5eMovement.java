@@ -116,7 +116,7 @@ public final class Crownfall5eMovement
         final MOB opponent=mob.getVictim();
         if(mob.location()==null || opponent==null || opponent.location()!=mob.location()
         || !Crownfall5eInitiative.enrolled(opponent)) return false;
-        if(!retreat && Crownfall5ePaladin2024.cannotApproach(mob,opponent))
+        if(!retreat && (Crownfall5ePaladin2024.cannotApproach(mob,opponent) || Crownfall5eBerserker2024.cannotApproach(mob,opponent)))
         {
             mob.tell("You are Frightened and cannot willingly approach that foe.");
             return false;

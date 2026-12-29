@@ -582,7 +582,7 @@ public final class Crownfall5eInitiative
             final Encounter destination=MEMBERS.get(target);
             if(source==null && destination==null) return true;
             if(source==null) error="Join initiative before attacking that participant.";
-            else if(source.owner.mob!=actor && !Crownfall5eMovement.isOpportunity(actor,target)) error="Wait for your Crownfall turn.";
+            else if(source.owner.mob!=actor && !Crownfall5eMovement.isOpportunity(actor,target) && !Crownfall5eBerserker2024.isRetaliation(actor,target)) error="Wait for your Crownfall turn.";
             else if(source!=destination) error="Choose a target in your initiative encounter.";
             else return true;
         }
@@ -643,6 +643,7 @@ public final class Crownfall5eInitiative
         Crownfall5eMartialConditions.endTurn(mob);
         Crownfall5eWildSurges.endTurn(mob);
         Crownfall5eIllusionist2024.endTurn(mob,ended);
+        Crownfall5eBerserker2024.repeatSave(mob,false);
         if(next!=mob && !next.isMonster()) next.tell("It is your Crownfall turn.");
         return result;
     }
@@ -672,6 +673,7 @@ public final class Crownfall5eInitiative
         Crownfall5eArchfey2024.tick(mob);
         final long owned=ownedTurn(mob);
         Crownfall5eWildSurges.turn(mob,owned);
+        if(owned==0) Crownfall5eBerserker2024.repeatSave(mob,true);
         Crownfall5eMartialConditions.tick(mob,owned);
         Crownfall5ePaladin2024.senseTick(mob);
         Crownfall5eConditions.tick(mob,owned);
@@ -732,6 +734,7 @@ public final class Crownfall5eInitiative
             {
                 Crownfall5eMartialConditions.endTurn(mob);
                 Crownfall5eWildSurges.endTurn(mob);
+                Crownfall5eBerserker2024.repeatSave(mob,false);
             }
             if(next!=null && !next.isMonster()) next.tell("It is your Crownfall turn.");
         }

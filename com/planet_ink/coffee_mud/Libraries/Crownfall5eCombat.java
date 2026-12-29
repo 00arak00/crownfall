@@ -518,7 +518,7 @@ public final class Crownfall5eCombat
 
     /** No thread-local strike state: nested combat messages get independent results. */
     static final class AttackResult {
-        boolean hit, critical, monkStrike, advantage, disadvantage;
+        boolean hit, critical, monkStrike, advantage, disadvantage, frenzy;
         Crownfall5eBrutalStrike2024.Choice strike;
         long window;
 
@@ -586,7 +586,7 @@ public final class Crownfall5eCombat
         final boolean downed=Crownfall5eConditions.downed(defender) || Crownfall5eMartialConditions.unconscious(defender);
         final boolean studied=Crownfall5eFighterFeatures.studied(attacker,defender);
         final boolean disadvantage=patientDefense||mastery.disadvantage||Crownfall5eGreatOldOne2024.readsAttacks(defender,attacker)||Crownfall5eArchfey2024.taunted(attacker,defender)||Crownfall5eArchfey2024.unseen(defender,attacker)||Crownfall5eFeyStep2024.obscures(attacker,defender)||Crownfall5eMartialConditions.attacksHaveDisadvantage(attacker)
-            || Crownfall5ePaladin2024.seesFearSource(attacker) || Crownfall5eWildSurges.afraid(attacker)
+            || Crownfall5ePaladin2024.seesFearSource(attacker) || Crownfall5eWildSurges.afraid(attacker) || Crownfall5eBerserker2024.seesFearSource(attacker)
             || Crownfall5eWildSurges.unseen(defender,attacker) || Crownfall5eRanger2024.unseenInCombat(defender,attacker)
             ||Crownfall5eTopple2024.attackDisadvantage(
             Crownfall5eMobTopple2024.prone(attacker),proneTarget,proneRange);
@@ -595,6 +595,7 @@ public final class Crownfall5eCombat
             ? Crownfall5eRecklessAttack.attack(attacker,level,strength,primaryWeaponRoll && wielded instanceof Weapon,
                                                disadvantage,result.window) : null;
         result.strike=reckless==null?null:reckless.strike;
+        result.frenzy=reckless!=null && strength && Crownfall5eBerserker2024.frenzyEligible(attacker,result.window);
         final boolean aim=Crownfall5eInitiative.consumeAim(attacker);
         final boolean conditionAdvantage=Crownfall5eMartialConditions.grantsAttackAdvantage(defender);
         final boolean guiding=Crownfall5eCelestial2024.takeGuidance(defender);

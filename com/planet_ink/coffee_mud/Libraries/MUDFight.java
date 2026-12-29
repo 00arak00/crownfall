@@ -1129,6 +1129,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             if(beguiled) Crownfall5eArchfey2024.retaliate(defender,msg.source(),msg.value());
             if(defender!=null && psychic) Crownfall5eGreatOldOne2024.reflect(defender,msg.source(),msg.value());
             if(defender!=null && attackHit) Crownfall5eGreatOldOne2024.spiritHit(msg.source(),defender,critical);
+            if(defender!=null && msg.value()>0) Crownfall5eBerserker2024.damaged(defender,msg.source());
         }
 		finally
 		{
@@ -1592,7 +1593,22 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             final int retaliation=weapon!=null && Crownfall5eMovement.melee(weapon)
                 && Crownfall5eMobTopple2024.range(sourceM,targetM)<=Crownfall5eMovement.reach(weapon)
                 ? Crownfall5eWarlockSpells.retaliation(targetM) : 0;
-            final CMMsg delivered=postWeaponDamage(sourceM,targetM,item,damageInt,false,criticalHit,force,radiant,marked,true);
+            final long frenzy=rolledAttack && attack.frenzy && weapon!=null
+                ?Crownfall5eBerserker2024.claimFrenzy(sourceM,attack.window):0;
+            final int rageDice=frenzy==0?0:Crownfall5eBerserker2024.frenzyDice(Crownfall5eBerserker2024.level(sourceM),criticalHit);
+            final int frenzyDamage=rageDice==0?0:CMLib.dice().roll(rageDice,6,0);
+            CMMsg delivered=null;
+            try
+            {
+                delivered=postWeaponDamage(sourceM,targetM,item,damageInt+frenzyDamage,false,criticalHit,force,radiant,marked,true);
+            }
+            finally
+            {
+                if(frenzy!=0 && (delivered==null || delivered.targetMinor()!=CMMsg.TYP_DAMAGE))
+                    Crownfall5eBerserker2024.releaseFrenzy(sourceM,frenzy);
+            }
+            if(frenzyDamage>0 && delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE)
+                sourceM.tell("Frenzy adds "+frenzyDamage+" damage.");
             if(delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE)
             {
                 if(retaliation>0) Crownfall5eWarlockSpells.retaliate(targetM,sourceM,retaliation);

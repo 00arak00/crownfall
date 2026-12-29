@@ -197,6 +197,7 @@ public final class Crownfall5eWildSurges
         {
             final MOB source=mob.getVictim();
             final MOB foe=source!=null?source:randomCreature(mob,dice);
+            if(Crownfall5eBerserker2024.immuneToFear(mob)) break;
             final Surge mark=give(mob,Mark.FEAR,MINUTE);
             mark.fear=new WeakReference<>(foe==mob?null:foe);
             mark.fearBoundary=Crownfall5eInitiative.throughUpcomingTurn(mob);
@@ -353,6 +354,12 @@ public final class Crownfall5eWildSurges
     public static boolean shield(final MOB mob) { return active(mob,Mark.SHIELD); }
     public static boolean phased(final MOB mob) { return active(mob,Mark.PHASE); }
     public static boolean incapacitated(final MOB mob) { return phased(mob) || active(mob,Mark.PLANT); }
+    static void clearFear(final MOB mob)
+    {
+        final Surge effect=effect(mob);
+        if(effect!=null) effect.take(Mark.FEAR);
+    }
+
     public static boolean afraid(final MOB mob)
     {
         final Surge effect=effect(mob);

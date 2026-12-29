@@ -2498,6 +2498,12 @@ public class StdMOB implements MOB
 				tell(Crownfall5eConditions.downed(this)?"You are unconscious at 0 HP.":"You are incapacitated.");
 				return false;
 			}
+			if(msg.sourceMinor()==CMMsg.TYP_ADVANCE && !Crownfall5eInitiative.enrolled(this)
+			&& com.planet_ink.coffee_mud.Libraries.Crownfall5eBerserker2024.cannotApproach(this,getVictim()))
+			{
+				tell("You are Frightened and cannot willingly approach that foe.");
+				return false;
+			}
 			if((msg.sourceMinor()==CMMsg.TYP_ADVANCE || msg.sourceMinor()==CMMsg.TYP_RETREAT)
 			&& Crownfall5eInitiative.enrolled(this)
 			&& !Crownfall5eMovement.canChangeRange(this,msg.sourceMinor()==CMMsg.TYP_RETREAT))
@@ -2521,18 +2527,22 @@ public class StdMOB implements MOB
         if(msg.amITarget(this) && msg.targetMajor(CMMsg.MASK_MALICIOUS) && msg.tool() instanceof Ability
         && ((((Ability)msg.tool()).flags()&Ability.FLAG_CHARMING)!=0)
         && (com.planet_ink.coffee_mud.Libraries.Crownfall5eArchfey2024.charmImmune(this)
-            || com.planet_ink.coffee_mud.Libraries.Crownfall5eCelestial2024.celestialSpirit(this)))
+            || com.planet_ink.coffee_mud.Libraries.Crownfall5eCelestial2024.celestialSpirit(this)
+            || com.planet_ink.coffee_mud.Libraries.Crownfall5eBerserker2024.mindless(this)))
         {
-            tell(com.planet_ink.coffee_mud.Libraries.Crownfall5eCelestial2024.celestialSpirit(this)
+            tell((com.planet_ink.coffee_mud.Libraries.Crownfall5eCelestial2024.celestialSpirit(this)
+                || com.planet_ink.coffee_mud.Libraries.Crownfall5eBerserker2024.mindless(this))
                 ?"You are immune to being Charmed.":"Beguiling Defenses makes you immune to being Charmed.");
             return false;
         }
         if(msg.amITarget(this) && msg.targetMajor(CMMsg.MASK_MALICIOUS) && msg.tool() instanceof Ability
         && ((((Ability)msg.tool()).flags()&Ability.FLAG_FEARING)!=0)
         && (com.planet_ink.coffee_mud.Libraries.Crownfall5eAuraOfProtection.fearImmunity(this)
-            || com.planet_ink.coffee_mud.Libraries.Crownfall5eCelestial2024.celestialSpirit(this)))
+            || com.planet_ink.coffee_mud.Libraries.Crownfall5eCelestial2024.celestialSpirit(this)
+            || com.planet_ink.coffee_mud.Libraries.Crownfall5eBerserker2024.mindless(this)))
         {
-            tell(com.planet_ink.coffee_mud.Libraries.Crownfall5eCelestial2024.celestialSpirit(this)
+            tell((com.planet_ink.coffee_mud.Libraries.Crownfall5eCelestial2024.celestialSpirit(this)
+                || com.planet_ink.coffee_mud.Libraries.Crownfall5eBerserker2024.mindless(this))
                 ?"You are immune to fear.":"Aura of Courage protects you from fear.");
             return false;
         }
@@ -3123,7 +3133,8 @@ public class StdMOB implements MOB
 				&& (location() == ((MOB) msg.target()).location()))
 				{
 					// and now, the consequences of range
-					final boolean opportunity=Crownfall5eMovement.isOpportunity(this,(MOB)msg.target());
+					final boolean opportunity=Crownfall5eMovement.isOpportunity(this,(MOB)msg.target())
+                        || com.planet_ink.coffee_mud.Libraries.Crownfall5eBerserker2024.isRetaliation(this,(MOB)msg.target());
 					final int maxRange=Crownfall5eInitiative.enrolled(this) && msg.tool() instanceof Weapon
 						&& Crownfall5eMovement.melee((Weapon)msg.tool())
 						? Math.max(maxRangeWith(msg.tool()),Crownfall5eMovement.reach((Weapon)msg.tool()))

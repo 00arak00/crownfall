@@ -14,6 +14,7 @@ public final class Crownfall5eResources2024 {
   String c=className.trim().toUpperCase(java.util.Locale.ROOT);
   String r=resource.trim().toUpperCase(java.util.Locale.ROOT);
   if(c.equals("BARBARIAN")&&r.equals("RAGE")) return level>=17?6:level>=12?5:level>=6?4:level>=3?3:2;
+  if(c.equals("BARBARIAN")&&r.equals("INTIMIDATING PRESENCE")) return level>=14?1:0;
   if(c.equals("FIGHTER")&&r.equals("SECOND WIND")) return level>=10?4:level>=4?3:2;
   if(c.equals("MONK")&&r.equals("FOCUS POINTS")) return level>=2?level:0;
   if(c.equals("SORCERER")&&r.equals("INNATE SORCERY")) return 2;
@@ -53,6 +54,7 @@ public final class Crownfall5eResources2024 {
   String c=className.trim().toUpperCase(java.util.Locale.ROOT);
   String r=resource.trim().toUpperCase(java.util.Locale.ROOT);
   if(c.equals("BARBARIAN")&&r.equals("RAGE")) return Math.min(1,max-current);
+  if(c.equals("BARBARIAN")&&r.equals("INTIMIDATING PRESENCE")) return 0;
   if(c.equals("FIGHTER")&&r.equals("SECOND WIND")) return Math.min(1,max-current);
   if(c.equals("MONK")&&r.equals("FOCUS POINTS")) return max-current;
   if(c.equals("CLERIC") && r.equals("CHANNEL DIVINITY")) return Math.min(1,max-current);

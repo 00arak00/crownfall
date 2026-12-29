@@ -51,6 +51,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eConcentration;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eBarbarian2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eBerserker2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eRest;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
 import com.planet_ink.coffee_mud.core.CMath;
@@ -227,6 +228,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E UNPREPARE <ability ID> Remove a preparation when above your class limit\n"
                 + "  5E PREPARED           Show your prepared spells\n"
                 + "  5E SPEND <resource> [amount]  Spend a class resource\n"
+                + "  5E BERSERKER [RETALIATE|PRESENCE]  Path of the Berserker features\n"
                 + "  5E RAGE [OFF|EXTEND|RECOVERY]  Manage Barbarian Rage\n"
                 + "  5E RAGE POUNCE <ADVANCE|RETREAT> <steps>  Move while entering Rage\n"
                 + "  5E INSPIRE <target>   Grant a die for a failed d20 test\n"
@@ -638,6 +640,20 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("SPEND"))
         {
             spendResource(mob,commands);
+            return false;
+        }
+        if(sub.equals("BERSERKER"))
+        {
+            final String result;
+            final String verb=commands.size()>2?commands.get(2):"";
+            if(verb.equalsIgnoreCase("PRESENCE"))
+                result=Crownfall5eBerserker2024.presence(mob,String.join(" ",commands.subList(3,commands.size())));
+            else if(verb.equalsIgnoreCase("RETALIATE") && commands.size()==4
+                && (commands.get(3).equalsIgnoreCase("ON") || commands.get(3).equalsIgnoreCase("OFF")))
+                result=Crownfall5eBerserker2024.counter(mob,commands.get(3).equalsIgnoreCase("ON"));
+            else if(verb.isEmpty()) result=Crownfall5eBerserker2024.status(mob);
+            else result="Use 5E BERSERKER [RETALIATE <ON|OFF>|PRESENCE <creatures separated by +|RESTORE>].";
+            if(result!=null) mob.tell(result);
             return false;
         }
         if(sub.equals("RAGE"))
@@ -2626,7 +2642,7 @@ public class Crownfall5e extends StdCommand
         expertise|=Crownfall5eRanger2024.expertise(mob,skill) || Crownfall5eWizard2024.expertise(mob,skill);
         proficient|=expertise || Crownfall5eRanger2024.proficient(mob,skill) || Crownfall5eWizard2024.proficient(mob,skill);
         proficient|=Crownfall5eBarbarian2024.knowsSkill(mob,skill);
-        disadvantage|=Crownfall5ePaladin2024.seesFearSource(mob) || Crownfall5eWildSurges.afraid(mob) || Crownfall5eWarlockSpells.hexDisadvantage(mob,stat);
+        disadvantage|=Crownfall5eBerserker2024.seesFearSource(mob) || Crownfall5ePaladin2024.seesFearSource(mob) || Crownfall5eWildSurges.afraid(mob) || Crownfall5eWarlockSpells.hexDisadvantage(mob,stat);
         advantage|=skill==Crownfall5eCombat.Skill.PERCEPTION && Crownfall5eWildSurges.perception(mob);
         advantage|=stat==CharStats.STAT_STRENGTH && Crownfall5eActiveFeatures.isRaging(mob);
         if(Crownfall5eFeyStep2024.charmedBy(socialTarget,mob))

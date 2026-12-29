@@ -96,6 +96,7 @@ public final class Crownfall5eActiveFeatures
                 use.spend();
             }
             Crownfall5eConcentration.onRage(mob);
+            Crownfall5eBerserker2024.enterRage(mob);
             clearLegacyRage(mob);
             return "You enter a Rage. Strength-based weapon and unarmed attacks gain +"+Crownfall5eFeatures.rageDamage(r.level)
                 +" damage. Maintain your Rage by attacking or using 5E RAGE EXTEND.";

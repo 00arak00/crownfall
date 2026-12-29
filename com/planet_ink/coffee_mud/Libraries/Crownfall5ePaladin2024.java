@@ -157,8 +157,7 @@ public final class Crownfall5ePaladin2024
             int frightened=0;
             for(final MOB foe:foes)
             {
-                if(Crownfall5eAuraOfProtection.fearImmunity(foe)
-                || Crownfall5eCharacterData.findByName(foe,"CROWNFALL5E_IMMUNE:FRIGHTENED")!=null
+                if(Crownfall5eBerserker2024.immuneToFear(foe)
                 || Crownfall5eSpellcasting.rollSpellSave(foe,Crownfall5eCombat.SavingThrow.WISDOM,dc,true)>=dc) continue;
                 AFRAID.put(foe,new Fear(mob));
                 foe.tell("You are Frightened by Abjure Foes.");
@@ -228,7 +227,7 @@ public final class Crownfall5ePaladin2024
             final EnumSet<Condition> available=EnumSet.noneOf(Condition.class);
             for(final Condition condition:conditions)
             {
-                if(condition==Condition.FRIGHTENED && fear(target)!=null) available.add(condition);
+                if(condition==Condition.FRIGHTENED && (fear(target)!=null || Crownfall5eBerserker2024.frightened(target))) available.add(condition);
                 final Crownfall5eMartialConditions.Kind kind=martial(condition);
                 if(kind!=null && Crownfall5eMartialConditions.active(target,kind)) available.add(condition);
                 for(final Enumeration<Ability> e=target.effects();e.hasMoreElements();)
@@ -251,7 +250,11 @@ public final class Crownfall5ePaladin2024
                     return "The Lay on Hands pool cannot pay "+cost+" points.";
                 for(final Condition condition:conditions)
                 {
-                    if(condition==Condition.FRIGHTENED) AFRAID.remove(target);
+                    if(condition==Condition.FRIGHTENED)
+            {
+                AFRAID.remove(target);
+                Crownfall5eBerserker2024.clearFear(target);
+            }
                     final Crownfall5eMartialConditions.Kind kind=martial(condition);
                     if(kind!=null) Crownfall5eMartialConditions.clear(target,kind);
                 }

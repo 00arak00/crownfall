@@ -67,6 +67,7 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
+        if("BARBARIAN".equals(normalize(className)) && "PATHOFTHEBERSERKER".equals(normalize(subclass))) return "BERSERKER";
         if("WARLOCK".equals(normalize(className)) && "CELESTIALPATRON".equals(normalize(subclass))) return "CELESTIAL";
         if("WARLOCK".equals(normalize(className)) && "GREATOLDONEPATRON".equals(normalize(subclass))) return "GREAT_OLD_ONE";
         if("WARLOCK".equals(normalize(className)) && "ARCHFEYPATRON".equals(normalize(subclass))) return "ARCHFEY";
@@ -129,6 +130,9 @@ public final class Crownfall5eSubclasses
             return c+" subclass choice is available at level "+choiceLevel(c)+". Options: "+join(choices)+". "+milestones(c,level)+". Selection records the archetype; most subclass abilities are not yet mechanically implemented.";
         if(!supports(c,subclass)) return "The recorded subclass does not belong to "+c+".";
         final String chosen=canonicalChoice(c,subclass);
+        if(c.equals("BARBARIAN") && chosen.equals("BERSERKER"))
+            return "Barbarian / Path of the Berserker (level "+level+"). Level 3: Frenzy. Level 6: Mindless Rage. "
+                +"Level 10: Retaliation. Level 14: Intimidating Presence. Use 5E BERSERKER.";
         if(c.equals("WARLOCK") && chosen.equals("CELESTIAL"))
             return "Warlock / Celestial Patron (level "+level+"). Level 3: Celestial Spells and Healing Light. "
                 +"Level 6: Radiant Soul. Level 10: Celestial Resilience. Level 14: Searing Vengeance. Use 5E CELESTIAL.";
