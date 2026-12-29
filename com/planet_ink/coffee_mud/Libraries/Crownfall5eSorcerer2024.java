@@ -142,7 +142,7 @@ public final class Crownfall5eSorcerer2024
         Crownfall5eSorcerousRestoration.onLongRest(mob);
         Crownfall5eDraconic2024.rest(mob);
         Crownfall5eAberrant2024.rest(mob);
-        Crownfall5eAberrant2024.rest(mob);
+        Crownfall5eClockwork2024.rest(mob);
         Crownfall5eWildMagic2024.rest(mob);
     }
 

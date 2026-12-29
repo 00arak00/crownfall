@@ -32,7 +32,7 @@ public final class Crownfall5eSubclasses
         o.put("PALADIN",list("DEVOTION","ANCIENTS","VENGEANCE"));
         o.put("RANGER",list("HUNTER","BEAST_MASTER"));
         o.put("ROGUE",list("THIEF","ASSASSIN","ARCANE_TRICKSTER"));
-        o.put("SORCERER",list("DRACONIC_BLOODLINE","WILD_MAGIC","ABERRANT"));
+        o.put("SORCERER",list("DRACONIC_BLOODLINE","WILD_MAGIC","ABERRANT","CLOCKWORK"));
         o.put("WARLOCK",list("ARCHFEY","FIEND","GREAT_OLD_ONE"));
         o.put("WIZARD",list("ABJURATION","CONJURATION","DIVINATION","ENCHANTMENT","EVOCATION","ILLUSION","NECROMANCY","TRANSMUTATION"));
         OPTIONS=Collections.unmodifiableMap(o);
@@ -67,6 +67,8 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
+        if("SORCERER".equals(normalize(className)) && ("CLOCKWORKSORCERY".equals(normalize(subclass))
+            || "CLOCKWORKSOUL".equals(normalize(subclass)))) return "CLOCKWORK";
         if("SORCERER".equals(normalize(className)) && ("ABERRANTSORCERY".equals(normalize(subclass))
             || "ABERRANTMIND".equals(normalize(subclass)))) return "ABERRANT";
         if("SORCERER".equals(normalize(className)) && "WILDMAGICSORCERY".equals(normalize(subclass))) return "WILD_MAGIC";
@@ -123,6 +125,9 @@ public final class Crownfall5eSubclasses
             return c+" subclass choice is available at level "+choiceLevel(c)+". Options: "+join(choices)+". "+milestones(c,level)+". Selection records the archetype; most subclass abilities are not yet mechanically implemented.";
         if(!supports(c,subclass)) return "The recorded subclass does not belong to "+c+".";
         final String chosen=canonicalChoice(c,subclass);
+        if(c.equals("SORCERER") && chosen.equals("CLOCKWORK"))
+            return "Sorcerer / Clockwork Sorcery (level "+level+"). Level 3: Restore Balance. Level 6: Bastion of Law. "
+                +"Level 14: Trance of Order. Level 18: Clockwork Cavalcade. Use 5E CLOCKWORK.";
         if(c.equals("SORCERER") && chosen.equals("ABERRANT"))
             return "Sorcerer / Aberrant Sorcery (level "+level+"). Level 3: Telepathic Speech and Psionic Spells. "
                 +"Level 6: Psionic Sorcery and Psychic Defenses. Level 14: Revelation in Flesh. Level 18: Warping Implosion.";

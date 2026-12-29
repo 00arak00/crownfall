@@ -117,7 +117,7 @@ public final class Crownfall5eSpellcasting
         final boolean aim=Crownfall5eInitiative.consumeAim(caster);
         final boolean conditionAdvantage=Crownfall5eMartialConditions.grantsAttackAdvantage(target);
         final boolean innate=Crownfall5eSorcerer2024.active(caster);
-        final boolean advantage=!Crownfall5eRogueFeatures.suppressesAttackAdvantage(target)
+        final boolean advantage=!Crownfall5eClockwork2024.inTrance(target) && !Crownfall5eRogueFeatures.suppressesAttackAdvantage(target)
             && (aim || conditionAdvantage || innate || Crownfall5eRanger2024.precise(caster,target) || Crownfall5eWildSurges.unseen(caster,target) || Crownfall5eRanger2024.unseenInCombat(caster,target) || Crownfall5eFeyStep2024.obscures(target,caster) || (prone && (nearby || (!ranged && Crownfall5eMobTopple2024.range(caster,target)<0))) || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
         final boolean disadvantage=Crownfall5eFeyStep2024.obscures(caster,target) || (ranged && ((prone && !nearby) || threatened(caster))) || Crownfall5eWildSurges.unseen(target,caster) || Crownfall5eRanger2024.unseenInCombat(target,caster) || Crownfall5ePaladin2024.seesFearSource(caster) || Crownfall5eWildSurges.afraid(caster) || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
             || (Crownfall5eMonkFocus2024.dodgeActive(target) && CMLib.flags().canBeSeenBy(caster,target));

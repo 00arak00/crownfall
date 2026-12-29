@@ -577,7 +577,7 @@ public final class Crownfall5eCombat
         final boolean patientDefense=Crownfall5eMonkFocus2024.dodging(defender,result.window)
             && CMLib.flags().canBeSeenBy(attacker,defender);
         final boolean recklessExposure=Crownfall5eRecklessAttack.exposed(defender,result.window);
-        final boolean elusive=Crownfall5eRogueFeatures.suppressesAttackAdvantage(defender);
+        final boolean elusive=Crownfall5eRogueFeatures.suppressesAttackAdvantage(defender) || Crownfall5eClockwork2024.inTrance(defender);
         final Crownfall5eMasteryEffects2024.Roll mastery=Crownfall5eMobMastery2024.consume(attacker,defender);
         final int proneRange=Crownfall5eMobTopple2024.range(attacker,defender);
         final boolean proneTarget=Crownfall5eMobTopple2024.prone(defender);

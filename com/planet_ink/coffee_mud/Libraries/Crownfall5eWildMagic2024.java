@@ -184,8 +184,10 @@ public final class Crownfall5eWildMagic2024
         final int replacement=Crownfall5eDiviner2024.replacement(mob,kind);
         if(replacement!=0) return new Roll(replacement,0);
         final boolean tides=takeTides(mob,kind);
-        final int natural=Crownfall5eCombat.rollD20(advantage || tides,disadvantage);
-        return new Roll(after==null?natural:after.applyAsInt(natural),bendBonus(mob,kind));
+        final boolean balanced=Crownfall5eClockwork2024.balance(mob,advantage || tides,disadvantage);
+        final int natural=Crownfall5eCombat.rollD20(!balanced && (advantage || tides),!balanced && disadvantage);
+        final int die=Crownfall5eClockwork2024.floor(mob,natural);
+        return new Roll(after==null?die:Crownfall5eClockwork2024.floor(mob,after.applyAsInt(die)),bendBonus(mob,kind));
     }
 
     public static String surgeMode(final MOB mob, final boolean enabled)

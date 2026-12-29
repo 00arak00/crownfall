@@ -376,7 +376,7 @@ public final class Crownfall5eDruid2024
         room.send(caster,msg);
         final int score=caster.charStats().getStat(Crownfall5eSpellcasting.abilityStat(cls));
         final boolean advantage=(Crownfall5eRanger2024.unseenInCombat(caster,target) || Crownfall5eFeyStep2024.obscures(target,caster))
-            && !Crownfall5eRogueFeatures.suppressesAttackAdvantage(target);
+            && !Crownfall5eRogueFeatures.suppressesAttackAdvantage(target) && !Crownfall5eClockwork2024.inTrance(target);
         final boolean disadvantage=Crownfall5eFeyStep2024.obscures(caster,target) || Crownfall5eMobTopple2024.range(caster,target)==0
             || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
             || Crownfall5eRanger2024.unseenInCombat(target,caster);

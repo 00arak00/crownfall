@@ -152,7 +152,31 @@ public class Crownfall5eSpellSlotsTest
   verifyDraconic();
   verifyWildMagic(d20Rolls);
   verifyAberrant();
+  verifyClockwork(d20Rolls);
   verifyRitualCasting(command);
+ }
+
+ private static void verifyClockwork(final int[] rolls)
+ {
+  final FakeMob clock=new FakeMob();
+  Crownfall5eCharacterData.save(clock.mob,Crownfall5eCombat.CoreClass.SORCERER,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(clock.mob,"SORCERER",3,"Clockwork Sorcery"),"choose Clockwork Sorcery at level 3");
+  require(Crownfall5eClockwork2024.prepared(clock.mob,Crownfall5eClockwork2024.AID)
+      && !Crownfall5eClockwork2024.prepared(clock.mob,"Spell_DispelMagic"),"Clockwork spells unlock at their required tiers");
+  require(Crownfall5eClockwork2024.ready(clock.mob,clock.mob,false).contains("readied"),"ready a self Restore Balance");
+  final int before=rolls[0];
+  Crownfall5eWildMagic2024.roll(clock.mob,Crownfall5eDiviner2024.Test.CHECK,false,true,null);
+  require(rolls[0]-before==1 && Crownfall5eClockwork2024.status(clock.mob).contains("uses remaining: 0"),"Balance spends one use and removes disadvantage");
+  Crownfall5eClockwork2024.rest(clock.mob);
+  require(Crownfall5eClockwork2024.status(clock.mob).contains("uses remaining: 1"),"long rest restores Balance");
+  Crownfall5eCharacterData.save(clock.mob,Crownfall5eCombat.CoreClass.SORCERER,Crownfall5eCombat.xpForLevel(14));
+  final int points=Crownfall5eSorcerer2024.points(clock.mob,14);
+  require(Crownfall5eClockwork2024.ward(clock.mob,clock.mob,2).contains("wards")
+      && Crownfall5eSorcerer2024.points(clock.mob,14)==points-2,"Bastion spends Sorcery Points for dice");
+  require(Crownfall5eClockwork2024.reduce(clock.mob,10)==6 && Crownfall5eClockwork2024.reduce(clock.mob,10)==6
+      && Crownfall5eClockwork2024.reduce(clock.mob,10)==10,"Bastion consumes one die by default until empty");
+  require(Crownfall5eClockwork2024.trance(clock.mob,false).contains("one minute")
+      && Crownfall5eClockwork2024.floor(clock.mob,1)==10 && Crownfall5eClockwork2024.floor(clock.mob,20)==20,"Trance floors low results and preserves natural 20");
  }
 
  private static void verifyAberrant()

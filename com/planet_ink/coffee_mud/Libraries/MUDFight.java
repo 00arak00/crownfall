@@ -2962,6 +2962,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		final MOB target=(MOB)msg.target();
 		if(target.amDead()) // already dead, don't take more damage.
 			return;
+        if(msg.value()>0) msg.setValue(Crownfall5eClockwork2024.reduce(target,msg.value()));
 		if(msg.value()>0)
 			msg.setValue(Crownfall5eAbjurer2024.wardDamage(target,msg.value(),
 				msg.tool() instanceof Ability && Crownfall5eSpellcasting.isSpellAbility((Ability)msg.tool())));

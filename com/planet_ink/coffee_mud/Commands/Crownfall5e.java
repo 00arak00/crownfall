@@ -65,6 +65,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eDiviner2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eIllusionist2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eClockwork2024;
 import com.planet_ink.coffee_mud.Abilities.Spells.Crownfall5ePsionicSpell;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildSurges;
@@ -1053,6 +1054,11 @@ public class Crownfall5e extends StdCommand
                 mob.tell("That Fighting Style choice is unavailable. Use 5E STYLE to see the supported feats.");
             return false;
         }
+        if(sub.equals("CLOCKWORK"))
+        {
+            useClockwork(mob,commands);
+            return false;
+        }
         if(sub.equals("ABERRANT"))
         {
             useAberrant(mob,commands);
@@ -1482,6 +1488,23 @@ public class Crownfall5e extends StdCommand
         catch(final IllegalArgumentException | IllegalStateException invalid) { mob.tell(invalid.getMessage()); }
     }
 
+    private void useClockwork(final MOB mob, final List<String> args)
+    {
+        if(args.size()==2) { mob.tell(Crownfall5eClockwork2024.status(mob)); return; }
+        final String option=args.get(2).toUpperCase(Locale.ROOT);
+        final String text=String.join(" ",args.subList(3,args.size()));
+        final String result;
+        if(option.equals("BALANCE")) result=Crownfall5eClockwork2024.ready(mob,text.isEmpty()||text.equalsIgnoreCase("SELF")?mob:classTarget(mob,text),text.equalsIgnoreCase("OFF"));
+        else if(option.equals("BASTION") && args.size()>=4)
+            result=Crownfall5eClockwork2024.ward(mob,args.size()==4?mob:classTarget(mob,String.join(" ",args.subList(4,args.size()))),featureSlot(args.get(3)));
+        else if(option.equals("ABSORB") && args.size()==4) result=Crownfall5eClockwork2024.absorb(mob,featureSlot(args.get(3)));
+        else if(option.equals("TRANCE") && (text.isEmpty() || text.equalsIgnoreCase("RESTORE"))) result=Crownfall5eClockwork2024.trance(mob,!text.isEmpty());
+        else if(option.equals("CAVALCADE")) result=Crownfall5eClockwork2024.cavalcade(mob,text);
+        else if(option.equals("MANIFEST") && args.size()==4) result=Crownfall5eClockwork2024.manifest(mob,featureSlot(args.get(3)));
+        else result="Use 5E CLOCKWORK [BALANCE <target|OFF>|BASTION <dice> [target]|ABSORB <dice>|TRANCE [RESTORE]|CAVALCADE [target=HP + object|RESTORE]|MANIFEST <0-6>].";
+        if(result!=null) mob.tell(result);
+    }
+
     private void useAberrant(final MOB mob, final List<String> args)
     {
         if(args.size()==2) { mob.tell("Psionic Spells: "+Crownfall5eAberrant2024.prepared(mob)+". Use 5E CAST PSIONIC <spell ID> from level 6."); return; }
@@ -1851,6 +1874,7 @@ public class Crownfall5e extends StdCommand
         if(!Crownfall5eKnownSpells.isKnownCaster(c))
         { mob.tell("Known-spell tracking is currently implemented for Bard, Sorcerer, and Ranger."); return; }
         mob.tell(Crownfall5eKnownSpells.summary(mob,c,r.level));
+        if(Crownfall5eClockwork2024.level(mob)>0) mob.tell(Crownfall5eClockwork2024.status(mob));
         if(Crownfall5eAberrant2024.level(mob)>0) mob.tell("Always prepared: "+Crownfall5eAberrant2024.prepared(mob)+".");
         if(Crownfall5eDraconic2024.level(mob)>0) mob.tell("Always prepared: "+Crownfall5eDraconic2024.available(mob)+".");
         if(r.characterClass==Crownfall5eCombat.CoreClass.RANGER) mob.tell("Always prepared: Hunter's Mark.");
@@ -1945,7 +1969,7 @@ public class Crownfall5e extends StdCommand
         final boolean psionic=commands.get(2).equalsIgnoreCase("PSIONIC");
         if(psionic && !Crownfall5eAberrant2024.eligible(mob,spell))
         { mob.tell("Psionic Sorcery requires Aberrant Sorcerer level 6 and a leveled Psionic Spell."); return; }
-        final boolean psionicPrepared=Crownfall5eAberrant2024.alwaysPrepared(mob,spell.id);
+        final boolean originPrepared=Crownfall5eAberrant2024.alwaysPrepared(mob,spell.id) || Crownfall5eClockwork2024.prepared(mob,spell.id);
         final int slotLevel=(eyeCast || phantasmalFree || freeDragon || psionic)?spell.level:featureSlot(commands.get(2));
         if(spell.id.equals(Crownfall5eRanger2024.MARK) || spell.id.equals(Crownfall5ePaladin2024.STEED_SPELL)
         || spell.id.equals(Crownfall5ePaladin2024.SMITE_SPELL))
@@ -1966,10 +1990,10 @@ public class Crownfall5e extends StdCommand
         if(spell.castingTime.equals("Reaction") && Crownfall5eInitiative.enrolled(mob))
         { mob.tell(spell.name+" needs a reaction trigger. Its trigger is not connected in Crownfall initiative."); return; }
         final boolean tome=r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK && Crownfall5eInvocations.tomeGrants(mob,spell.id);
-        if(!tome && !draconicPrepared && !psionicPrepared && !Crownfall5eIllusionist2024.alwaysPrepared(mob,spell.id)
+        if(!tome && !draconicPrepared && !originPrepared && !Crownfall5eIllusionist2024.alwaysPrepared(mob,spell.id)
             && !Crownfall5eBardFeatures.spellList(r.characterClass.name(),r.level,spell))
         { mob.tell("Your 5e class does not have access to "+spell.name+"."); return; }
-        if(!tome && !draconicPrepared && !psionicPrepared && Crownfall5eKnownSpells.isKnownCaster(r.characterClass.name()) && !Crownfall5eKnownSpells.knows(mob,spell.id))
+        if(!tome && !draconicPrepared && !originPrepared && Crownfall5eKnownSpells.isKnownCaster(r.characterClass.name()) && !Crownfall5eKnownSpells.knows(mob,spell.id))
         { mob.tell(spell.name+" is not recorded as one of your known spells. Use 5E LEARN only when the DM awards it."); return; }
         final String className=r.characterClass.name();
         final boolean wizard=r.characterClass==Crownfall5eCombat.CoreClass.WIZARD;
@@ -2037,12 +2061,13 @@ public class Crownfall5e extends StdCommand
         final boolean custom=warlockSpell || spell.id.equals(Crownfall5eCleric2024.FLAME) || spell.id.equals(Crownfall5eDruid2024.WISP);
         final boolean secret=r.characterClass==Crownfall5eCombat.CoreClass.BARD && !spell.availableTo("BARD");
         final boolean granted=Crownfall5eCleric2024.grantsCantrip(mob,spell.id) || Crownfall5eDruid2024.grantsCantrip(mob,spell.id);
-        if(selected==null && (wizard || draconicPrepared || psionicPrepared || secret || granted || tome || spell.id.equals("Spell_CrownfallEldritchBlast")))
+        if(selected==null && (wizard || draconicPrepared || originPrepared || secret || granted || tome || spell.id.equals("Spell_CrownfallEldritchBlast")))
         {
             selected=CMClass.getAbility(spell.id);
             if(selected!=null) selected.setProficiency(100);
         }
         if(illusion.custom()) selected=illusion.castingAbility();
+        if(Crownfall5eClockwork2024.AID.equals(spell.id)) selected=Crownfall5eClockwork2024.aidTool(slotLevel);
         if(Crownfall5ePsionicSpell.mapped(spell.id)) selected=Crownfall5ePsionicSpell.create(spell.id,spell.name);
         if(Crownfall5eDraconic2024.ORB.equals(spell.id) || Crownfall5eDraconic2024.BREATH.equals(spell.id)) selected=new Crownfall5eDraconicSpells(Crownfall5eDraconic2024.BREATH.equals(spell.id));
         if(selected==null && !custom)
@@ -2127,6 +2152,7 @@ public class Crownfall5e extends StdCommand
             mob.tell("The selected higher-level slot is tracked, but CoffeeMud's native spell effect is not yet scaled for upcasting.");
         mob.tell("Native CoffeeMud mana costs and resistance rules still apply. Only spells in the current mapped catalog are accepted.");
         evoker.complete();
+        Crownfall5eClockwork2024.onCast(mob);
         Crownfall5eWildSurges.action(mob);
         if(usesSlot && result==CastResult.CAST && spell.availableTo("SORCERER")) Crownfall5eWildMagic2024.onSlotCast(mob);
     }
@@ -2154,6 +2180,7 @@ public class Crownfall5e extends StdCommand
                 return ((Prayer_CureLight)ability).invokeCrownfall(mob,args,slot,score,intervention);
             final int dc=Crownfall5eSpellcasting.spellSaveDC(cls,record.level,score)+Crownfall5eSorcerer2024.saveBonus(mob);
             final int attack=Crownfall5eSpellcasting.spellAttackBonus(cls,record.level,score);
+            if(Crownfall5eClockwork2024.AID.equals(spell.id)) return Crownfall5eClockwork2024.aid(mob,ability,args,slot);
             if(ability instanceof Crownfall5ePsionicSpell) return ((Crownfall5ePsionicSpell)ability).invokeCrownfall(mob,args,slot,record.level,dc);
             if(ability instanceof Crownfall5eDraconicSpells)
                 return Crownfall5eDraconic2024.BREATH.equals(spell.id)?((Crownfall5eDraconicSpells)ability).breathe(mob,args,slot,dc)
@@ -2499,8 +2526,9 @@ public class Crownfall5e extends StdCommand
         }
         final int portent=Crownfall5eDiviner2024.replacement(mob,Crownfall5eDiviner2024.Test.CHECK);
         if(portent==0) advantage|=Crownfall5eWildMagic2024.takeTides(mob,Crownfall5eDiviner2024.Test.CHECK);
-        final int first=portent==0?Crownfall5eCombat.rollD20(false,false):portent;
-        final int second=(portent==0 && (advantage||disadvantage))?Crownfall5eCombat.rollD20(false,false):0;
+        if(portent==0 && Crownfall5eClockwork2024.balance(mob,advantage,disadvantage)) advantage=disadvantage=false;
+        final int first=portent==0?Crownfall5eClockwork2024.floor(mob,Crownfall5eCombat.rollD20(false,false)):portent;
+        final int second=(portent==0 && (advantage||disadvantage))?Crownfall5eClockwork2024.floor(mob,Crownfall5eCombat.rollD20(false,false)):0;
         final int die=Crownfall5eRogueFeatures.resolveReliableTalentRoll(first,second,portent==0 && advantage,portent==0 && disadvantage,
                 proficient,record.characterClass.name(),record.level);
         final int score=mob.charStats().getStat(stat);
