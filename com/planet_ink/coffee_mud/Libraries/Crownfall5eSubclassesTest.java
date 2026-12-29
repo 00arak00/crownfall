@@ -29,7 +29,7 @@ public class Crownfall5eSubclassesTest
             check(Crownfall5eSubclasses.choiceLevel(row[0])==1||Crownfall5eSubclasses.choiceLevel(row[0])==2||Crownfall5eSubclasses.choiceLevel(row[0])==3,row[0]+" has valid subclass choice level");
         }
         check(Crownfall5eSubclasses.choiceLevel("CLERIC")==1,"Cleric domain at level 1");
-        check(Crownfall5eSubclasses.choiceLevel("SORCERER")==1,"Sorcerous Origin at level 1");
+        check(Crownfall5eSubclasses.choiceLevel("SORCERER")==3,"2024 Sorcerer subclass at level 3");
         check(Crownfall5eSubclasses.choiceLevel("WARLOCK")==1,"Otherworldly Patron at level 1");
         check(Crownfall5eSubclasses.choiceLevel("DRUID")==2,"Druid Circle at level 2");
         check(Crownfall5eSubclasses.choiceLevel("WIZARD")==3,"Wizard subclass at level 3");

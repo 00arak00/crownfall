@@ -114,7 +114,7 @@ public class Spell_ShockingGrasp extends Spell
 			if(hit) com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.suppressOpportunity(target);
 			invoker=mob;
 			final int dice=level>=17?4:level>=11?3:level>=5?2:1;
-            final int raw=Crownfall5eEvoker2024.damage(mob,dice*(critical?2:1),8,0);
+            final int raw=Crownfall5eEvoker2024.damage(mob,dice*(critical?2:1),8,com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.damageBonus(mob,Weapon.TYPE_STRIKING));
             final int damage=hit?raw:raw/2;
             if(!hit) mob.tell("Potent Cantrip deals half damage to "+target.name()+" on a miss.");
             final int type=Crownfall5eMetamagic.damageType(mob,Weapon.TYPE_STRIKING);

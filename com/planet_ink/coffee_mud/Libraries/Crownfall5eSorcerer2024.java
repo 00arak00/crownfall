@@ -140,6 +140,7 @@ public final class Crownfall5eSorcerer2024
         Crownfall5eResourceLedger2024.rest(mob,CLASS,INNATE,level,Crownfall5eResources2024.Rest.LONG);
         STATES.remove(mob);
         Crownfall5eSorcerousRestoration.onLongRest(mob);
+        Crownfall5eDraconic2024.rest(mob);
     }
 
     public static void endInnate(final MOB mob)

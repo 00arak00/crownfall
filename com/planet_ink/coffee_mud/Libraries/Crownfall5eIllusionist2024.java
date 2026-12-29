@@ -17,6 +17,7 @@ import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
 import com.planet_ink.coffee_mud.Items.interfaces.Item;
 import com.planet_ink.coffee_mud.Items.interfaces.RawMaterial;
 import com.planet_ink.coffee_mud.Items.interfaces.Weapon;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.Element;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.Cost;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative.Use;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellCatalog.Spell;
@@ -54,11 +55,11 @@ public final class Crownfall5eIllusionist2024
         return level>=3 && "ILLUSION".equals(Crownfall5eSubclasses.selected(mob))?level:0;
     }
 
-    public static boolean summon(final String id) { return BEAST.equals(id) || FEY.equals(id); }
+    public static boolean summon(final String id) { return BEAST.equals(id) || FEY.equals(id) || Crownfall5eDraconic2024.DRAGON.equals(id); }
 
     public static boolean alwaysPrepared(final MOB mob, final String id)
     {
-        return summon(id) && level(mob)>=6;
+        return (BEAST.equals(id) || FEY.equals(id)) && level(mob)>=6;
     }
 
     public static boolean grantsCantrip(final MOB mob, final String id)
@@ -177,24 +178,27 @@ public final class Crownfall5eIllusionist2024
         private final MOB caster;
         private final Spell spell;
         private final int slot;
-        private final boolean free, spectral, improved, bonus, custom;
+        private final boolean free, spectral, improved, bonus, custom, brief;
+        private final Element dragonElement, dragonBreath;
         private final Prop prop;
         private final String sound, form, anchor;
         private Manifestation image;
 
-        Cast(final MOB caster, final Spell spell, final int slot, final boolean free, final List<String> args)
+        Cast(final MOB caster, final Spell spell, final int slot, final boolean free, final boolean brief, final List<String> args)
         {
             this.caster=caster;
             this.spell=spell;
             this.slot=slot;
             this.free=free;
+            this.brief=brief;
+            final boolean dragon=Crownfall5eDraconic2024.DRAGON.equals(spell.id);
             final int level=level(caster);
             final boolean minor=MINOR.equals(spell.id);
             bonus=minor && level>0 && (args.isEmpty() || !args.get(0).equalsIgnoreCase("ACTION"));
             if(minor && level>0 && !bonus) args.remove(0);
             final boolean summoning=summon(spell.id);
-            spectral=summoning && level>=6 && (free || (!args.isEmpty() && args.get(0).equalsIgnoreCase("ILLUSION")));
-            if(summoning && !args.isEmpty() && args.get(0).equalsIgnoreCase("ILLUSION")) args.remove(0);
+            spectral=summoning && !dragon && level>=6 && (free || (!args.isEmpty() && args.get(0).equalsIgnoreCase("ILLUSION")));
+            if(summoning && !dragon && !args.isEmpty() && args.get(0).equalsIgnoreCase("ILLUSION")) args.remove(0);
             improved=level>0 && (spell.illusion || spectral);
             if(free && caster.findTattoo(FREE+spell.id)!=null)
                 throw new IllegalArgumentException("That free phantasmal casting returns after a long rest.");
@@ -203,7 +207,17 @@ public final class Crownfall5eIllusionist2024
             final int count=args.size();
             if(custom && count>1 && args.get(count-1).startsWith("@")) anchor=args.remove(count-1).substring(1);
             else anchor="";
-            if(summoning)
+            dragonElement=dragon?(args.isEmpty()?Element.FIRE:Element.parse(mode)):null;
+            dragonBreath=dragon && args.size()>1?Element.parse(args.get(1)):dragonElement;
+            if(dragon)
+            {
+                if(dragonElement==null || !dragonElement.basic() || dragonBreath==null || !dragonBreath.basic() || args.size()>2)
+                    throw new IllegalArgumentException("Choose ACID, COLD, FIRE, LIGHTNING, or POISON as shared resistance and optional breath type.");
+                form=dragonElement.name();
+                prop=null;
+                sound="";
+            }
+            else if(summoning)
             {
                 form=args.isEmpty()?(BEAST.equals(spell.id)?"LAND":"FUMING"):mode;
                 if(args.size()>1 || !(BEAST.equals(spell.id)?("LAND".equals(form)||"AIR".equals(form)||"WATER".equals(form))
@@ -275,7 +289,7 @@ public final class Crownfall5eIllusionist2024
             if(!anchor.isEmpty())
             {
                 final MOB target=placement;
-                final int feet=rangeFeet(summon(spell.id)?90:(spell.level==0?30:60),improved);
+                final int feet=rangeFeet(summon(spell.id) && !Crownfall5eDraconic2024.DRAGON.equals(spell.id)?90:(spell.level==0?30:60),improved);
                 if(target==null || !CMLib.flags().canBeSeenBy(target,caster)
                     || !Crownfall5eSpellcasting.inSpellRange(caster,target,feet/5))
                 {
@@ -313,9 +327,11 @@ public final class Crownfall5eIllusionist2024
         private boolean createSpirit(final Room room, final MOB placement)
         {
             final boolean beast=BEAST.equals(spell.id);
+            final boolean dragon=Crownfall5eDraconic2024.DRAGON.equals(spell.id);
             final MOB spirit=CMClass.getMOB("GenMob");
             if(spirit==null) return false;
-            final String name=(spectral?"a spectral ":"a ")+(beast?"bestial":"fey")+" spirit";
+            final String kind=dragon?"draconic":beast?"bestial":"fey";
+            final String name=(spectral?"a spectral ":"a ")+kind+" spirit";
             spirit.setName(name);
             spirit.setDisplayText(name+" waits here.");
             spirit.setDescription("A "+form.toLowerCase(Locale.ROOT)+" spirit called by "+caster.name()+".");
@@ -324,9 +340,20 @@ public final class Crownfall5eIllusionist2024
             final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(caster);
             final String cls=record.characterClass.name();
             spirit.basePhyStats().setLevel(record.level);
-            if("AIR".equals(form)) spirit.basePhyStats().setDisposition(PhyStats.IS_FLYING);
+            if(dragon || "AIR".equals(form)) spirit.basePhyStats().setDisposition(PhyStats.IS_FLYING);
+            if(dragon)
+            {
+                spirit.basePhyStats().setSensesMask(PhyStats.CAN_SEE_DARK);
+                spirit.baseCharStats().setStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_STRENGTH,19);
+                spirit.baseCharStats().setStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_DEXTERITY,14);
+                spirit.baseCharStats().setStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CONSTITUTION,17);
+                spirit.baseCharStats().setStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_WISDOM,14);
+                spirit.baseCharStats().setStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_CHARISMA,14);
+                for(final String condition:new String[]{"CHARMED","FRIGHTENED","POISONED"})
+                    spirit.addTattoo("CROWNFALL5E_IMMUNE:"+condition);
+            }
             if("WATER".equals(form)) spirit.basePhyStats().setDisposition(PhyStats.IS_SWIMMING);
-            spirit.baseState().setHitPoints(spiritHP(beast,form,slot,free));
+            spirit.baseState().setHitPoints(dragon?dragonHP(slot):spiritHP(beast,form,slot,free));
             spirit.addTattoo("SYSTEM_SUMMONED");
             spirit.addTattoo("SUMMONED_BY:"+caster.Name());
             final Ability noXP=CMClass.getAbility("Prop_ModExperience","0");
@@ -338,21 +365,32 @@ public final class Crownfall5eIllusionist2024
             spirit.bringToLife(room,true);
             final int score=caster.charStats().getStat(Crownfall5eSpellcasting.abilityStat(cls));
             final int attack=Crownfall5eSpellcasting.spellAttackBonus(cls,record.level,score);
-            final Manifestation effect=new Manifestation(spell.id,spell.name,3600,false,null,slot,attack,form);
+            final Manifestation effect=new Manifestation(spell.id,spell.name,brief?60:3600,false,null,slot,attack,form);
+            effect.dragonElement=dragonElement;
+            effect.dragonBreath=dragonBreath;
             effect.saveDC=Crownfall5eSpellcasting.spellSaveDC(cls,record.level,score);
             effect.position=new WeakReference<>(placement);
             effect.attach(caster,spirit);
-            SPIRITS.put(caster,new WeakReference<>(effect));
+            final WeakReference<Manifestation> previous=SPIRITS.put(caster,new WeakReference<>(effect));
+            final Manifestation old=previous==null?null:previous.get();
+            if(old!=null && old.alive()) old.unInvoke();
             if(!Crownfall5eInitiative.enrolled(caster)) CMLib.commands().postFollow(spirit,caster,true);
-            caster.tell("Your "+(spectral?"spectral ":"")+(beast?"bestial":"fey")+" spirit arrives with "+spirit.maxState().getHitPoints()+" maximum HP.");
+            caster.tell("Your "+(spectral?"spectral ":"")+kind+" spirit arrives with "+spirit.maxState().getHitPoints()+" maximum HP.");
             return true;
         }
     }
 
     public static Cast cast(final MOB mob, final Spell spell, final int slot, final boolean free, final List<String> args)
     {
-        return new Cast(mob,spell,slot,free,args);
+        return cast(mob,spell,slot,free,false,args);
     }
+
+    public static Cast cast(final MOB mob, final Spell spell, final int slot, final boolean free, final boolean brief, final List<String> args)
+    {
+        return new Cast(mob,spell,slot,free,brief,args);
+    }
+
+    static int dragonHP(final int slot) { return 50+10*(slot-5); }
 
     static int spiritHP(final boolean beast, final String form, final int slot, final boolean free)
     {
@@ -448,7 +486,22 @@ public final class Crownfall5eIllusionist2024
     {
         Ability ability=mob.fetchEffect(BEAST);
         if(ability==null) ability=mob.fetchEffect(FEY);
-        return ability instanceof Manifestation?13+((Manifestation)ability).slot:-1;
+        if(ability==null) ability=mob.fetchEffect(Crownfall5eDraconic2024.DRAGON);
+        return ability instanceof Manifestation
+            ?(Crownfall5eDraconic2024.DRAGON.equals(ability.ID())?14:13)+((Manifestation)ability).slot:-1;
+    }
+
+    static boolean dragonResistance(final MOB mob, final int type, final int code)
+    {
+        final Ability effect=mob.fetchEffect(Crownfall5eDraconic2024.DRAGON);
+        if(effect instanceof Manifestation)
+        {
+            for(final Element option:Element.values())
+                if(option.basic() && option.matches(type,code)) return true;
+            return false;
+        }
+        final Manifestation companion=spirit(mob);
+        return companion!=null && companion.dragonElement!=null && companion.dragonElement.matches(type,code);
     }
 
     public static String order(final MOB mob, final MOB target, final boolean clear)
@@ -530,6 +583,7 @@ public final class Crownfall5eIllusionist2024
         private volatile WeakReference<MOB> position;
         private Step pendingStep;
         private int saveDC;
+        private Element dragonElement, dragonBreath;
         private long lastTurn=Long.MIN_VALUE;
 
         Manifestation(final String id, final String name, final int seconds, final boolean real, final Prop prop,
@@ -671,23 +725,31 @@ public final class Crownfall5eIllusionist2024
             final MOB owner=invoker();
             if(!alive() || foe==null || spirit.amDead() || foe.amDead() || owner==null
                 || spirit.location()==null || spirit.location()!=owner.location() || foe.location()!=spirit.location()
-                || !owner.mayIFight(foe) || !spirit.mayIFight(foe) || distance(spirit,foe)>0
+                || !owner.mayIFight(foe) || !spirit.mayIFight(foe) || distance(spirit,foe)>(dragonElement==null?0:6)
                 || (!CMLib.flags().canBeSeenBy(foe,spirit) && !Crownfall5eFeyStep2024.obscures(spirit,foe))
                 || (turn>0 && !Crownfall5eInitiative.enrolled(foe))) return;
             final boolean beast=BEAST.equals(id);
-            for(int strike=0;strike<slot/2 && !foe.amDead();strike++)
+            for(int strike=0;strike<slot/2 && !foe.amDead() && (dragonElement==null || distance(spirit,foe)<=2);strike++)
             {
                 final int die=Crownfall5eDiviner2024.roll(spirit,Crownfall5eDiviner2024.Test.ATTACK,
                     (strike==0 && "FUMING".equals(form)) || Crownfall5eFeyStep2024.obscures(foe,spirit),
                     Crownfall5eFeyStep2024.obscures(spirit,foe));
                 if(Crownfall5eSpellcasting.attackLands(spirit,foe,die,attack,Crownfall5eCombat.armorClass(foe)))
                 {
-                    final int dice=(beast?1:2)*(die==20?2:1);
-                    final int amount=CMLib.dice().roll(dice,beast?8:6,(beast?4:3)+slot);
+                    final boolean rend=dragonElement!=null;
+                    final int dice=(beast || rend?1:2)*(die==20?2:1);
+                    final int amount=CMLib.dice().roll(dice,beast?8:6,(beast || rend?4:3)+slot);
                     CMLib.combat().postDamage(spirit,foe,null,amount,CMMsg.MASK_ALWAYS|CMMsg.TYP_JUSTICE,
-                        beast?Weapon.TYPE_PIERCING:Weapon.TYPE_SLASHING,"<S-NAME> <DAMAGES> <T-NAME>.");
+                        beast || rend?Weapon.TYPE_PIERCING:Weapon.TYPE_SLASHING,"<S-NAME> <DAMAGES> <T-NAME>.");
                 }
                 else owner.tell(spirit.name()+" misses "+foe.name()+".");
+            }
+            if(dragonElement!=null && !foe.amDead() && foe.location()==spirit.location())
+            {
+                final int raw=CMLib.dice().roll(2,6,0);
+                final int save=Crownfall5eSpellcasting.rollSaveAgainstSpell(foe,Crownfall5eCombat.SavingThrow.DEXTERITY,saveDC,false,false);
+                CMLib.combat().postDamage(spirit,foe,null,save>=saveDC?raw/2:raw,CMMsg.MASK_ALWAYS|dragonBreath.message,
+                    dragonBreath.weapon,"The draconic breath <DAMAGES> <T-NAME>.");
             }
         }
 

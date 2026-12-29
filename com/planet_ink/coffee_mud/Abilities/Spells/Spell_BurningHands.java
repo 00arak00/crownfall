@@ -141,7 +141,7 @@ public class Spell_BurningHands extends Spell
 
 		invoker=mob;
 		Crownfall5eEvoker2024.reportProtection(mob);
-		final int damage=Crownfall5eEvoker2024.damage(mob,slotLevel+2,6,0);
+		final int damage=Crownfall5eEvoker2024.damage(mob,slotLevel+2,6,com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.damageBonus(mob,Weapon.TYPE_BURNING));
         final int damageType=Crownfall5eMetamagic.damageType(mob,Weapon.TYPE_BURNING);
         final String damageName=damageType==Weapon.TYPE_BURNING?"fire":"transmuted";
 		for(final CMMsg cast:casts)

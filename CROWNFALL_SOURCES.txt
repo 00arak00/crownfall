@@ -184,6 +184,8 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eAbjurer2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eDiviner2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eIllusionist2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eFeyStep2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eDraconic2024.java
+com/planet_ink/coffee_mud/Abilities/Spells/Crownfall5eDraconicSpells.java
 com/planet_ink/coffee_mud/Abilities/StdAbility.java
 com/planet_ink/coffee_mud/Libraries/Sense.java
 com/planet_ink/coffee_mud/Abilities/Languages/StdLanguage.java

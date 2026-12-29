@@ -808,6 +808,7 @@ public class StdMOB implements MOB
 	public void recoverPhyStats()
 	{
 		basePhyStats.copyInto(phyStats);
+		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
 		if(speedAdj!=1.0)
 		{
 			final double baseSpeed=phyStats.speed();
@@ -1059,6 +1060,7 @@ public class StdMOB implements MOB
 	public void recoverMaxState()
 	{
 		baseState.copyInto(maxState);
+		maxState.setHitPoints(maxState.getHitPoints()+com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.bonusHP(this));
 		if(charStats.getMyRace() != null)
 			charStats.getMyRace().affectCharState(this, maxState);
 		final Rideable riding = riding();
@@ -4094,6 +4096,7 @@ public class StdMOB implements MOB
 		if(tickID == Tickable.TICKID_MOB)
 		{
 			Crownfall5eConcentration.tick(this);
+			com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.tick(this);
 			Crownfall5eInitiative.tick(this);
 			Crownfall5eRest.tick(this);
 			Crownfall5eWarlock2024.tick(this);

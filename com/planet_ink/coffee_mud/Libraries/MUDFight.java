@@ -1074,7 +1074,9 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             markDamage=Math.min(markDamage,remaining);
             damage=remaining-markDamage;
         }
-		damage=resistDamage(target,damageType,force,damage)+markDamage;
+        if(damage>0 && weapon instanceof Ability && !Crownfall5eSpellcasting.resolvesCombat(weapon))
+            damage+=Crownfall5eDraconic2024.nativeBonus(attacker,(Ability)weapon,damageType);
+		damage=resistDamage(target,damageType,messageCode&CMMsg.MINOR_MASK,force,damage)+markDamage;
 		final CMMsg msg=CMClass.getMsg(attacker,target,weapon,srcMsgCode,srcMsgStr,
 															  damageTypeMsg,allDisplayMessage,
 															  messageCode,allDisplayMessage);
@@ -1496,8 +1498,14 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 
     private static int resistDamage(final MOB target, final int type, final boolean force, final int damage)
     {
+        return resistDamage(target,type,-1,force,damage);
+    }
+
+    private static int resistDamage(final MOB target, final int type, final int code, final boolean force, final int damage)
+    {
         final int rage=force ? damage : Crownfall5eActiveFeatures.resistRageDamage(target,type,damage);
-        return Math.min(rage,Crownfall5eMonk2024.resist(target,force,damage));
+        final int other=Math.min(rage,Crownfall5eMonk2024.resist(target,force,damage));
+        return Math.min(other,Crownfall5eDraconic2024.resist(target,type,code,damage));
     }
 
     private CMMsg postWeaponAttackResult(final MOB sourceM, final MOB targetM, final Item item, final int bonusDmg, final boolean success, final Crownfall5eCombat.AttackResult attack, final int attackModifier)

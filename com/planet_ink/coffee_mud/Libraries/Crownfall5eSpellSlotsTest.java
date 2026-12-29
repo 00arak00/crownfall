@@ -149,7 +149,45 @@ public class Crownfall5eSpellSlotsTest
   verifyDiviner(d20Rolls);
   verifyIllusionist();
   verifyFeyStep();
+  verifyDraconic();
   verifyRitualCasting(command);
+ }
+
+ private static void verifyDraconic()
+ {
+  final FakeMob dragon=new FakeMob();
+  Crownfall5eCharacterData.save(dragon.mob,Crownfall5eCombat.CoreClass.SORCERER,Crownfall5eCombat.xpForLevel(2));
+  require(!Crownfall5eSubclasses.choose(dragon.mob,"SORCERER",2,"Draconic Sorcery"),"Draconic Sorcery requires level 3");
+  Crownfall5eCharacterData.save(dragon.mob,Crownfall5eCombat.CoreClass.SORCERER,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(dragon.mob,"SORCERER",3,"Draconic Sorcery"),"Draconic Sorcery preserves the compatible subclass key");
+  require(Crownfall5eDraconic2024.bonusHP(dragon.mob)==3 && Crownfall5eDraconic2024.available(dragon.mob).size()==4
+      && !Crownfall5eKnownSpells.canLearn(dragon.mob,"SORCERER",3,Crownfall5eDraconic2024.ORB),"starting Draconic Spells are always prepared");
+  Crownfall5eCharacterData.save(dragon.mob,Crownfall5eCombat.CoreClass.SORCERER,Crownfall5eCombat.xpForLevel(6));
+  require(Crownfall5eDraconic2024.bonusHP(dragon.mob)==6
+      && Crownfall5eDraconic2024.choose(dragon.mob,"FIRE").contains("chosen")
+      && !Crownfall5eDraconic2024.choose(dragon.mob,"COLD").contains("chosen:"),"affinity is chosen once");
+  require(Crownfall5eDraconic2024.resist(dragon.mob,com.planet_ink.coffee_mud.Items.interfaces.Weapon.TYPE_BURNING,-1,13)==6
+      && Crownfall5eDraconic2024.resist(dragon.mob,com.planet_ink.coffee_mud.Items.interfaces.Weapon.TYPE_FROSTING,-1,13)==13,
+      "Elemental Affinity halves matching incoming damage");
+  final Crownfall5eDraconic2024.Cast damage=Crownfall5eDraconic2024.cast(dragon.mob,Crownfall5eSpellCatalog.find("Spell_Fireball"),false,new ArrayList<>());
+  dragon.charisma=18;
+  damage.invoke(()->{
+   require(Crownfall5eDraconic2024.damageBonus(dragon.mob,com.planet_ink.coffee_mud.Items.interfaces.Weapon.TYPE_FROSTING)==0,
+       "nonmatching damage leaves the bonus available");
+   require(Crownfall5eDraconic2024.damageBonus(dragon.mob,com.planet_ink.coffee_mud.Items.interfaces.Weapon.TYPE_BURNING)==4
+       && Crownfall5eDraconic2024.damageBonus(dragon.mob,com.planet_ink.coffee_mud.Items.interfaces.Weapon.TYPE_BURNING)==0,
+       "Charisma applies to exactly one damage roll in a cast");
+   return true;
+  });
+  require(Crownfall5eDraconic2024.damageBonus(dragon.mob,com.planet_ink.coffee_mud.Items.interfaces.Weapon.TYPE_BURNING)==0,"affinity cast scope ends");
+  Crownfall5eCharacterData.save(dragon.mob,Crownfall5eCombat.CoreClass.SORCERER,Crownfall5eCombat.xpForLevel(18));
+  final Crownfall5eDraconic2024.Cast summon=Crownfall5eDraconic2024.cast(dragon.mob,Crownfall5eSpellCatalog.find(Crownfall5eDraconic2024.DRAGON),true,
+      new ArrayList<>(Arrays.asList("BRIEF","FIRE")));
+  require(summon.brief && !summon.invoke(()->false) && summon.invoke(()->true) && !summon.invoke(()->true),
+      "only a successful free summon spends the Dragon Companion use");
+  Crownfall5eDraconic2024.rest(dragon.mob);
+  require(summon.invoke(()->true) && Crownfall5eIllusionist2024.dragonHP(7)==70,
+      "long rest restores the free summon and slotted dragon HP scale");
  }
 
  private static void verifyFeyStep()
@@ -526,7 +564,7 @@ public class Crownfall5eSpellSlotsTest
   final PhyStats stats=new DefaultPhyStats();
   Room room;
   boolean invokeSuccess;
-  int intelligence=10;
+  int intelligence=10, charisma=10;
   int invocations;
 
   int slots(String className,int level)
@@ -578,7 +616,8 @@ public class Crownfall5eSpellSlotsTest
    if(n.equals("hashCode")) return System.identityHashCode(proxy);
    if(n.equals("equals")) return proxy==args[0];
    if(n.equals("charStats")) return Proxy.newProxyInstance(CharStats.class.getClassLoader(),
-       new Class<?>[]{CharStats.class},(self,m,a)->a!=null && a.length==1 && Integer.valueOf(CharStats.STAT_INTELLIGENCE).equals(a[0])?intelligence:10);
+       new Class<?>[]{CharStats.class},(self,m,a)->a!=null && a.length==1 && Integer.valueOf(CharStats.STAT_INTELLIGENCE).equals(a[0])?intelligence:
+       a!=null && a.length==1 && Integer.valueOf(CharStats.STAT_CHARISMA).equals(a[0])?charisma:10);
    if(n.equals("fetchEffect")) return effects.get(args[0]);
    if(n.equals("location")) return room;
    if(n.equals("getGroupMembers")) return args[0];

@@ -39,14 +39,14 @@ public final class Crownfall5eSubclasses
         final Map<String,Integer> c=new LinkedHashMap<String,Integer>();
         c.put("BARBARIAN",3); c.put("BARD",3); c.put("CLERIC",1); c.put("DRUID",2);
         c.put("FIGHTER",3); c.put("MONK",3); c.put("PALADIN",3); c.put("RANGER",3);
-        c.put("ROGUE",3); c.put("SORCERER",1); c.put("WARLOCK",1); c.put("WIZARD",3);
+        c.put("ROGUE",3); c.put("SORCERER",3); c.put("WARLOCK",1); c.put("WIZARD",3);
         CHOICE_LEVEL=Collections.unmodifiableMap(c);
         final Map<String,int[]> m=new LinkedHashMap<String,int[]>();
         m.put("BARBARIAN",new int[]{3,6,10,14}); m.put("BARD",new int[]{3,6,14});
         m.put("CLERIC",new int[]{1,2,6,8,17}); m.put("DRUID",new int[]{2,6,10,14});
         m.put("FIGHTER",new int[]{3,7,10,15,18}); m.put("MONK",new int[]{3,6,11,17});
         m.put("PALADIN",new int[]{3,7,15,20}); m.put("RANGER",new int[]{3,7,11,15});
-        m.put("ROGUE",new int[]{3,9,13,17}); m.put("SORCERER",new int[]{1,6,14,18});
+        m.put("ROGUE",new int[]{3,9,13,17}); m.put("SORCERER",new int[]{3,6,14,18});
         m.put("WARLOCK",new int[]{1,6,10,14}); m.put("WIZARD",new int[]{3,6,10,14});
         MILESTONES=Collections.unmodifiableMap(m);
     }
@@ -67,6 +67,8 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
+        if("SORCERER".equals(normalize(className)) && ("DRACONIC".equals(normalize(subclass))
+            || "DRACONICSORCERY".equals(normalize(subclass)))) return "DRACONIC_BLOODLINE";
         if("WIZARD".equals(normalize(className)))
         {
             if("EVOKER".equals(normalize(subclass))) return "EVOCATION";
@@ -118,6 +120,9 @@ public final class Crownfall5eSubclasses
             return c+" subclass choice is available at level "+choiceLevel(c)+". Options: "+join(choices)+". "+milestones(c,level)+". Selection records the archetype; most subclass abilities are not yet mechanically implemented.";
         if(!supports(c,subclass)) return "The recorded subclass does not belong to "+c+".";
         final String chosen=canonicalChoice(c,subclass);
+        if(c.equals("SORCERER") && chosen.equals("DRACONIC_BLOODLINE"))
+            return "Sorcerer / Draconic Sorcery (level "+level+"). Level 3: Draconic Resilience and Draconic Spells. "
+                +"Level 6: Elemental Affinity. Level 14: Dragon Wings. Level 18: Dragon Companion. Use 5E DRACONIC.";
         if(c.equals("WIZARD") && chosen.equals("ILLUSION"))
             return "Wizard / Illusionist (level "+level+"). Level 3: Illusion Savant and Improved Illusions. "
                 +"Level 6: Phantasmal Creatures. Level 10: Illusory Self. Level 14: Illusory Reality. Use 5E ILLUSIONIST.";

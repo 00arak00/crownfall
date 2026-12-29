@@ -51,14 +51,16 @@ public final class Crownfall5eKnownSpells
         if(mob==null) return 0;
         int n=0;
         for(final Crownfall5eSpellCatalog.Spell s:Crownfall5eSpellCatalog.all())
-            if((s.level==0)==cantrip && (className==null || Crownfall5eBardFeatures.spellList(className,level,s)) && knows(mob,s.id)) n++;
+            if((s.level==0)==cantrip && (className==null || Crownfall5eBardFeatures.spellList(className,level,s)) && knows(mob,s.id)
+                && (!"SORCERER".equalsIgnoreCase(className) || !Crownfall5eDraconic2024.alwaysPrepared(mob,s.id))) n++;
         return n;
     }
 
     public static boolean canLearn(final MOB mob, final String c, final int level, final String abilityID)
     {
         final Crownfall5eSpellCatalog.Spell s=Crownfall5eSpellCatalog.find(abilityID);
-        if(mob==null || !isKnownCaster(c) || s==null || !Crownfall5eBardFeatures.spellList(c,level,s) || knows(mob,abilityID)) return false;
+        if(mob==null || !isKnownCaster(c) || s==null || !Crownfall5eBardFeatures.spellList(c,level,s) || knows(mob,abilityID)
+            || ("SORCERER".equalsIgnoreCase(c) && Crownfall5eDraconic2024.alwaysPrepared(mob,s.id))) return false;
         if(s.level==0) return cantripCapacity(c,level)>count(mob,c,level,true);
         return Crownfall5eSpellPreparation2024.canSelectLeveledSpell(c,level,s)
             && leveledCapacity(c,level)>count(mob,c,level,false);
@@ -87,7 +89,8 @@ public final class Crownfall5eKnownSpells
         final Crownfall5eSpellCatalog.Spell newSpell=Crownfall5eSpellCatalog.find(newAbilityID);
         if(mob==null || !isKnownCaster(c) || "RANGER".equalsIgnoreCase(c) || level<2 || oldSpell==null || newSpell==null
             || !Crownfall5eBardFeatures.spellList(c,level,oldSpell) || !knows(mob,oldAbilityID)
-            || knows(mob,newAbilityID) || !Crownfall5eBardFeatures.spellList(c,level,newSpell)) return false;
+            || knows(mob,newAbilityID) || ("SORCERER".equalsIgnoreCase(c)
+                && (Crownfall5eDraconic2024.alwaysPrepared(mob,newSpell.id) || Crownfall5eDraconic2024.alwaysPrepared(mob,oldSpell.id))) || !Crownfall5eBardFeatures.spellList(c,level,newSpell)) return false;
         final boolean cantrip=oldSpell.level==0;
         if(cantrip!= (newSpell.level==0) || (cantrip && (!"WARLOCK".equalsIgnoreCase(c)
             || Crownfall5eInvocations.protectsCantrip(mob,oldSpell.id)))) return false;

@@ -10,6 +10,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eCombat.SavingThrow;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eEvoker2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMetamagic;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkDefense;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMobTopple2024;
@@ -94,7 +95,7 @@ public abstract class Crownfall5eCombatSpell extends Spell
                 if(!Crownfall5eEvoker2024.protectedTarget(caster,target)) unprotected.add(target);
             if(!resolvedCasting(caster,args,targets,unprotected)) return false;
             if(unprotected.isEmpty()) return true;
-            final int raw=Crownfall5eEvoker2024.damage(caster,dice,sides,0);
+            final int raw=Crownfall5eEvoker2024.damage(caster,dice,sides,Crownfall5eDraconic2024.damageBonus(caster,damageType));
             for(final MOB target:unprotected)
             {
                 if(!present(caster,target,room)) continue;
@@ -139,7 +140,7 @@ public abstract class Crownfall5eCombatSpell extends Spell
                 {
                     if(target.fetchEffect("Spell_Shield")!=null)
                     { caster.tell("Shield blocks "+name()+" against "+target.name()+"."); continue; }
-                    deal(caster,target,Crownfall5eEvoker2024.damage(caster,dice,sides,flat),code,type,false,false);
+                    deal(caster,target,Crownfall5eEvoker2024.damage(caster,dice,sides,flat+Crownfall5eDraconic2024.damageBonus(caster,type)),code,type,false,false);
                 }
                 else
                     rangedHit(caster,target,dice,sides,attackBonus,code,type);
@@ -159,7 +160,7 @@ public abstract class Crownfall5eCombatSpell extends Spell
         caster.tell(name()+": d20 "+die+", total "+(die+attackBonus)+" vs AC "+armor+". "+(hit?"Hit.":"Miss."));
         if(hit || Crownfall5eEvoker2024.potent(caster))
         {
-            final int raw=Crownfall5eEvoker2024.damage(caster,dice*(critical?2:1),sides,0);
+            final int raw=Crownfall5eEvoker2024.damage(caster,dice*(critical?2:1),sides,Crownfall5eDraconic2024.damageBonus(caster,type));
             if(!hit) caster.tell("Potent Cantrip deals half damage to "+target.name()+" on a miss.");
             deal(caster,target,hit?raw:raw/2,code,type,hit,critical);
         }

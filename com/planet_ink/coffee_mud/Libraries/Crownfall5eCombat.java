@@ -467,6 +467,7 @@ public final class Crownfall5eCombat
         if(shapeArmor>=0) return shapeArmor;
         final int dex = defender.charStats().getStat(CharStats.STAT_DEXTERITY);
         ArmorProfile bestProfile = null;
+        boolean bodyArmor=false;
         int shieldBonus = 0;
         for(final Enumeration<Item> items = defender.items(); items.hasMoreElements();)
         {
@@ -477,6 +478,7 @@ public final class Crownfall5eCombat
                 shieldBonus = 2;
             if((item instanceof Armor) && item.amWearingAt(Wearable.WORN_TORSO))
             {
+                bodyArmor=true;
                 final ArmorProfile profile = armorProfileForID(item.ID());
                 if((profile != null)
                 && ((bestProfile == null) || (profile.baseAC > bestProfile.baseAC)))
@@ -489,7 +491,7 @@ public final class Crownfall5eCombat
         final int monkDefense=bestProfile==null && shieldBonus==0 && Crownfall5eMonk2024.level(defender)>0
             && Crownfall5eMonk2024.unarmored(defender)
             ? abilityModifier(defender.charStats().getStat(CharStats.STAT_WISDOM)) : 0;
-        return baseAC+monkDefense+Crownfall5eFightingStyles.defenseACBonus(defender);
+        return baseAC+monkDefense+(!bodyArmor?Crownfall5eDraconic2024.armorBonus(defender):0)+Crownfall5eFightingStyles.defenseACBonus(defender);
     }
 
     /** Kept as a named compatibility helper for tests and callers. */
