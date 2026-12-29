@@ -2992,6 +2992,7 @@ public class DefaultSession implements Session
 		try
 		{
 			final MOB mob=this.mob;
+			com.planet_ink.coffee_mud.Libraries.Crownfall5eZealot2024.endForm(M);
 			final boolean inTheGame=CMLib.flags().isInTheGame(M,true);
 			if(inTheGame
 			&& (M.location()!=null)

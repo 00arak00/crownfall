@@ -599,7 +599,7 @@ public final class Crownfall5eCombat
         final boolean aim=Crownfall5eInitiative.consumeAim(attacker);
         final boolean conditionAdvantage=Crownfall5eMartialConditions.grantsAttackAdvantage(defender);
         final boolean guiding=Crownfall5eCelestial2024.takeGuidance(defender);
-        final boolean advantage=result.strike==null && !elusive && (aim || conditionAdvantage || guiding || Crownfall5eWildHeart2024.wolf(attacker,defender) || Crownfall5eGreatOldOne2024.readsAttacks(attacker,defender) || Crownfall5eArchfey2024.unseen(attacker,defender) || Crownfall5eMartialConditions.unseen(attacker,defender) || recklessExposure || (reckless!=null && reckless.advantage)
+        final boolean advantage=result.strike==null && !elusive && (aim || conditionAdvantage || guiding || Crownfall5eZealot2024.inspired(attacker) || Crownfall5eWildHeart2024.wolf(attacker,defender) || Crownfall5eGreatOldOne2024.readsAttacks(attacker,defender) || Crownfall5eArchfey2024.unseen(attacker,defender) || Crownfall5eMartialConditions.unseen(attacker,defender) || recklessExposure || (reckless!=null && reckless.advantage)
             || (character.characterClass==CoreClass.RANGER && Crownfall5eRanger2024.precise(attacker,defender))
             || Crownfall5eWildSurges.unseen(attacker,defender) || Crownfall5eRanger2024.unseenInCombat(attacker,defender)
             || Crownfall5eWildShape.packTactics(attacker,defender) || mastery.advantage || studied || downed || Crownfall5eTopple2024.attackAdvantage(proneTarget,proneRange));

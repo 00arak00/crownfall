@@ -278,12 +278,14 @@ public final class Crownfall5eConditions
                 return new Damage(0,false,state.deathPending,true);
             }
             if(remainder==0) return new Damage(0,false,false,false);
-            if(remainder>=hp && relentless>=11 && !massive(hp,remainder,maximum))
+            if(remainder>=hp)
             {
-                final int recovered=Crownfall5eBarbarian2024.relentlessHP(target,relentless);
+                int recovered=Crownfall5eZealot2024.revivify(target);
+                if(recovered==0 && relentless>=11 && !massive(hp,remainder,maximum))
+                    recovered=Crownfall5eBarbarian2024.relentlessHP(target,relentless);
                 if(recovered>0)
                 {
-                    target.curState().setHitPoints(recovered);
+                    target.curState().setHitPoints(Math.min(maximum,recovered));
                     return new Damage(hp,false,false,false);
                 }
             }
@@ -335,7 +337,7 @@ public final class Crownfall5eConditions
         }
         if(saveDeadline!=0 && Crownfall5eCelestial2024.interceptDeathSave(mob)) return;
         final Crownfall5eWildMagic2024.Roll roll=saveDeadline==0?new Crownfall5eWildMagic2024.Roll(0,0)
-            :Crownfall5eWildMagic2024.roll(mob,Crownfall5eDiviner2024.Test.SAVE,false,false,null);
+            :Crownfall5eWildMagic2024.roll(mob,Crownfall5eDiviner2024.Test.SAVE,Crownfall5eZealot2024.inspired(mob),false,null);
         final int die=roll.natural;
         final Outcome outcome;
         final MOB attacker;

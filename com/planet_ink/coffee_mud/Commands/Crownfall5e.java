@@ -54,6 +54,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eBarbarian2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eBerserker2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildHeart2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWorldTree2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eZealot2024;
 import com.planet_ink.coffee_mud.Abilities.Spells.Crownfall5eWildRitual;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eRest;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
@@ -231,6 +232,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E UNPREPARE <ability ID> Remove a preparation when above your class limit\n"
                 + "  5E PREPARED           Show your prepared spells\n"
                 + "  5E SPEND <resource> [amount]  Spend a class resource\n"
+                + "  5E ZEALOT [FURY|HEAL|FOCUS|PRESENCE|RAGE|RESCUE]  Path of the Zealot features\n"
                 + "  5E WORLDTREE [GIFT|BRANCH|ROOTS|RAGE|TRAVEL|FOLLOW]  Path of the World Tree features\n"
                 + "  5E WILDHEART [RAGE|ASPECT|EAGLE|RAM|SENSE]  Path of the Wild Heart features\n"
                 + "  5E BERSERKER [RETALIATE|PRESENCE]  Path of the Berserker features\n"
@@ -645,6 +647,11 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("SPEND"))
         {
             spendResource(mob,commands);
+            return false;
+        }
+        if(sub.equals("ZEALOT"))
+        {
+            useZealot(mob,commands);
             return false;
         }
         if(sub.equals("WORLDTREE") || sub.equals("WORLD_TREE"))
@@ -1557,6 +1564,24 @@ public class Crownfall5e extends StdCommand
                 choices.getOrDefault("CANTRIP",empty),choices.getOrDefault("MASTERY",empty)));
         }
         catch(final IllegalArgumentException | IllegalStateException invalid) { mob.tell(invalid.getMessage()); }
+    }
+
+    private void useZealot(final MOB mob, final List<String> args)
+    {
+        if(args.size()==2) { mob.tell(Crownfall5eZealot2024.status(mob)); return; }
+        final String option=args.get(2).toUpperCase(java.util.Locale.ROOT);
+        final String text=String.join(" ",args.subList(3,args.size()));
+        final String result;
+        if(option.equals("FURY")) result=Crownfall5eZealot2024.furyMode(mob,text);
+        else if(option.equals("HEAL") && com.planet_ink.coffee_mud.core.CMath.isInteger(text))
+            result=Crownfall5eZealot2024.heal(mob,Integer.parseInt(text));
+        else if(option.equals("FOCUS") && (text.equalsIgnoreCase("ON") || text.equalsIgnoreCase("OFF")))
+            result=Crownfall5eZealot2024.focusMode(mob,text.equalsIgnoreCase("ON"));
+        else if(option.equals("PRESENCE")) result=Crownfall5eZealot2024.presence(mob,text);
+        else if(option.equals("RAGE") && text.isEmpty()) result=Crownfall5eZealot2024.rageOfTheGods(mob);
+        else if(option.equals("RESCUE")) result=Crownfall5eZealot2024.rescue(mob,classTarget(mob,text),text.equalsIgnoreCase("OFF"));
+        else result="Use 5E ZEALOT [FURY <RADIANT|NECROTIC>|HEAL <dice>|FOCUS <ON|OFF>|PRESENCE <creature+creature|RESTORE>|RAGE|RESCUE <creature|SELF|OFF>].";
+        if(result!=null) mob.tell(result);
     }
 
     private void useWorldTree(final MOB mob, final List<String> args)

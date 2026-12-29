@@ -162,7 +162,41 @@ public class Crownfall5eSpellSlotsTest
   verifyBerserker();
   verifyWildHeart();
   verifyWorldTree();
+  verifyZealot();
   verifyRitualCasting(command);
+ }
+
+ private static void verifyZealot()
+ {
+  final FakeMob zealot=new FakeMob();
+  Crownfall5eCharacterData.save(zealot.mob,Crownfall5eCombat.CoreClass.BARBARIAN,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(zealot.mob,"BARBARIAN",3,"Path of the Zealot"),"choose Zealot");
+  require(Crownfall5eZealot2024.furyType(zealot.mob)==Weapon.TYPE_LASERING
+      && Crownfall5eZealot2024.furyMode(zealot.mob,"NECROTIC").contains("Necrotic"),"Divine Fury defaults to Radiant and allows Necrotic");
+  require(Crownfall5eZealot2024.focusMode(zealot.mob,true).contains("level 6")
+      && Crownfall5eZealot2024.presence(zealot.mob,"RESTORE").contains("level 10")
+      && Crownfall5eZealot2024.rageOfTheGods(zealot.mob).contains("level 14"),"Zealot feature level gates");
+  final String warrior=Crownfall5eZealot2024.WARRIOR;
+  require(Crownfall5eResourceLedger2024.spend(zealot.mob,"BARBARIAN",warrior,3,3)
+      && Crownfall5eResourceLedger2024.current(zealot.mob,"BARBARIAN",warrior,6)==2,"Warrior pool grows while preserving spent dice");
+  Crownfall5eCharacterData.save(zealot.mob,Crownfall5eCombat.CoreClass.BARBARIAN,Crownfall5eCombat.xpForLevel(17));
+  final String presence=Crownfall5eZealot2024.PRESENCE;
+  final String form=Crownfall5eZealot2024.FORM;
+  Crownfall5eResourceLedger2024.spend(zealot.mob,"BARBARIAN",presence,17,1);
+  Crownfall5eResourceLedger2024.spend(zealot.mob,"BARBARIAN",form,17,1);
+  Crownfall5eZealot2024.rest(zealot.mob,false);
+  require(Crownfall5eResourceLedger2024.current(zealot.mob,"BARBARIAN",warrior,17)==4
+      && Crownfall5eResourceLedger2024.current(zealot.mob,"BARBARIAN",form,17)==0,"short rest preserves expenditure");
+  require(Crownfall5eZealot2024.presence(zealot.mob,"RESTORE").contains("restores")
+      && Crownfall5eResourceLedger2024.current(zealot.mob,"BARBARIAN","Rage",17)==5,"Presence restored by one Rage use");
+  Crownfall5eZealot2024.rest(zealot.mob,true);
+  require(Crownfall5eResourceLedger2024.current(zealot.mob,"BARBARIAN",warrior,17)==7
+      && Crownfall5eResourceLedger2024.current(zealot.mob,"BARBARIAN",form,17)==1,"long rest replenishes Zealot resources");
+  require(Crownfall5eZealot2024.resistsType(Weapon.TYPE_CORRUPTING,-1,false)
+      && Crownfall5eZealot2024.resistsType(Weapon.TYPE_STULTIFYING,-1,false)
+      && Crownfall5eZealot2024.resistsType(Weapon.TYPE_LASERING,-1,false)
+      && !Crownfall5eZealot2024.resistsType(Weapon.TYPE_LASERING,-1,true)
+      && !Crownfall5eZealot2024.resistsType(Weapon.TYPE_BASHING,-1,false),"divine form only grants the three designated resistances");
  }
 
  private static void verifyWorldTree()

@@ -196,6 +196,7 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eCelestial2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eBerserker2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eWildHeart2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eWorldTree2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eZealot2024.java
 com/planet_ink/coffee_mud/Abilities/Spells/Crownfall5eWildRitual.java
 com/planet_ink/coffee_mud/Abilities/Spells/Crownfall5eCelestialSpells.java
 com/planet_ink/coffee_mud/Abilities/Spells/Spell_Charm.java

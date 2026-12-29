@@ -77,6 +77,11 @@ public final class Crownfall5eActiveFeatures
 
     static String activateRage(final MOB mob, final Crownfall5eWildHeart2024.RageForm form)
     {
+        return activateRage(mob,form,false);
+    }
+
+    static String activateRage(final MOB mob, final Crownfall5eWildHeart2024.RageForm form, final boolean divine)
+    {
         if(mob==null) return "No character.";
         synchronized(mob) {
             final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
@@ -101,6 +106,8 @@ public final class Crownfall5eActiveFeatures
             Crownfall5eBerserker2024.enterRage(mob);
             Crownfall5eWildHeart2024.beginRage(mob,form);
             Crownfall5eWorldTree2024.beginRage(mob);
+            Crownfall5eZealot2024.beginRage(mob);
+            if(divine) Crownfall5eZealot2024.beginForm(mob,r.level);
             clearLegacyRage(mob);
             return "You enter a Rage. Strength-based weapon and unarmed attacks gain +"+Crownfall5eFeatures.rageDamage(r.level)
                 +" damage. Maintain your Rage by attacking or using 5E RAGE EXTEND.";

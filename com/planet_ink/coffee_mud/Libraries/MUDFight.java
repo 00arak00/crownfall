@@ -1394,12 +1394,13 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	@Override
 	public CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, final int damageInt)
 	{
-		return postWeaponDamage(source,target,item,damageInt,false,false,false,0,0,false);
+		return postWeaponDamage(source,target,item,damageInt,false,false,false,0,0,false,null);
 	}
 
 	/** Graze delivers weapon-type damage without counting as a hit. */
 	private CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, int damageInt,
-								   final boolean graze, final boolean critical, final boolean force, int radiant, int extraForce, final boolean attackHit)
+								   final boolean graze, final boolean critical, final boolean force, int radiant, int extraForce,
+                                   final boolean attackHit, final Crownfall5eZealot2024.Fury fury)
 	{
 		if(graze && (source==null || target==null || source==target || source.amDead() || target.amDead()
 		|| source.amDestroyed() || target.amDestroyed() || source.location()==null
@@ -1413,11 +1414,12 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			damageType=source==null?weapon.weaponDamageType():Crownfall5ePactBlade.damageType(source,weapon,Crownfall5eWildShape.damageType(source,weapon.weaponDamageType()));
 		}
         if(force) damageType=Weapon.TYPE_BURSTING;
+        int divine=fury==null?0:fury.damage;
         if(weapon!=null && target!=null)
         {
             if(!graze && source!=null)
             {
-                final int total=damageInt+radiant+extraForce;
+                final int total=damageInt+radiant+extraForce+divine;
                 final int remaining=reduceAttackDamage(source,target,damageType,force,Crownfall5eMonkDefense.isRangedWeaponAttack(weapon),total);
                 int reduction=Math.max(0,total-remaining);
                 final int weaponReduction=Math.min(damageInt,reduction);
@@ -1425,10 +1427,14 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                 reduction-=weaponReduction;
                 final int radiantReduction=Math.min(radiant,reduction);
                 radiant-=radiantReduction;
-                extraForce=Math.max(0,extraForce-(reduction-radiantReduction));
+                reduction-=radiantReduction;
+                final int forceReduction=Math.min(extraForce,reduction);
+                extraForce-=forceReduction;
+                divine=Math.max(0,divine-(reduction-forceReduction));
             }
             damageInt=resistDamage(target,damageType,force,damageInt)
                 +resistDamage(target,bonusDamageType(source,radiant),false,radiant)+extraForce;
+            if(fury!=null) damageInt+=resistDamage(target,fury.type,false,divine);
         }
 		final int grazeLimit=damageInt; // Preserve any resistance reduction before room processing.
 		if(graze && damageInt<=0) return null;
@@ -1526,7 +1532,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         final boolean psychic=Crownfall5eGreatOldOne2024.psychicDamage(type,code)
             && (Crownfall5eAberrant2024.psychicDefense(target) || Crownfall5eGreatOldOne2024.thoughtShield(target));
         final boolean resist=psychic || Crownfall5eWildHeart2024.bearResistance(target,type,code,force) || Crownfall5eCelestial2024.resistsRadiant(target,type,code)
-            || Crownfall5eFiend2024.resists(target,type,code,force) || Crownfall5eWildSurges.resists(target);
+            || Crownfall5eZealot2024.resists(target,type,code,force) || Crownfall5eFiend2024.resists(target,type,code,force)
+            || Crownfall5eWildSurges.resists(target);
         return Crownfall5eWildSurges.received(target,type,resist?Math.min(draconic,damage/2):draconic);
     }
 
@@ -1597,20 +1604,24 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                 ?Crownfall5eBerserker2024.claimFrenzy(sourceM,attack.window):0;
             final int rageDice=frenzy==0?0:Crownfall5eBerserker2024.frenzyDice(Crownfall5eBerserker2024.level(sourceM),criticalHit);
             final int frenzyDamage=rageDice==0?0:CMLib.dice().roll(rageDice,6,0);
+            final Crownfall5eZealot2024.Fury fury=weapon==null?null:Crownfall5eZealot2024.divineFury(sourceM,targetM,criticalHit);
             CMMsg delivered=null;
             try
             {
-                delivered=postWeaponDamage(sourceM,targetM,item,damageInt+frenzyDamage,false,criticalHit,force,radiant,marked,true);
+                delivered=postWeaponDamage(sourceM,targetM,item,damageInt+frenzyDamage,false,criticalHit,force,radiant,marked,true,fury);
             }
             finally
             {
                 if(frenzy!=0 && (delivered==null || delivered.targetMinor()!=CMMsg.TYP_DAMAGE))
                     Crownfall5eBerserker2024.releaseFrenzy(sourceM,frenzy);
+                if(fury!=null && (delivered==null || delivered.targetMinor()!=CMMsg.TYP_DAMAGE))
+                    Crownfall5eZealot2024.releaseFury(sourceM,fury);
             }
             if(frenzyDamage>0 && delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE)
                 sourceM.tell("Frenzy adds "+frenzyDamage+" damage.");
             if(delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE)
             {
+                if(fury!=null) sourceM.tell("Divine Fury channels "+Crownfall5eZealot2024.damageName(fury.type)+" damage.");
                 if(retaliation>0) Crownfall5eWarlockSpells.retaliate(targetM,sourceM,retaliation);
                 if(sneak!=null && delivered.value()>0) sneak.delivered(sourceM,targetM,weapon);
                 if(rolledAttack)
@@ -1654,7 +1665,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				R.send(sourceM,msg);
 				// Only real, delivered misses can Graze. No hit-only riders, bonus damage or hit counters.
 				if(grazeDamage>0 && sourceM.location()==R && targetM.location()==R)
-					postWeaponDamage(sourceM,targetM,item,grazeDamage,true,false,false,0,0,false);
+					postWeaponDamage(sourceM,targetM,item,grazeDamage,true,false,false,0,0,false,null);
 				return msg;
 			}
 		}
@@ -3017,6 +3028,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			CRITICAL_DAMAGE.get()==msg);
         if(target.curState().getHitPoints()<=0)
         {
+            Crownfall5eZealot2024.endForm(target);
             Crownfall5eWildSurges.dropped(target);
             if(damage.lostHP>0 && (damage.collapsed || damage.death)) Crownfall5eFiend2024.defeated(witnesses);
         }
@@ -3100,6 +3112,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		Crownfall5eWarlockSpells.clearArmor(deadmob);
 		Crownfall5eInvocations.clearTome(deadmob);
 		Crownfall5eConditions.death(deadmob);
+		Crownfall5eZealot2024.endForm(deadmob);
 		if(Crownfall5eWorldTree2024.level(deadmob)>0) Crownfall5eActiveFeatures.clearRage(deadmob);
 		Crownfall5eInitiative.leave(deadmob);
 		Crownfall5eConcentration.end(deadmob);

@@ -813,6 +813,7 @@ public class StdMOB implements MOB
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.aquatic(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_SWIMMING);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
+		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eZealot2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
 		com.planet_ink.coffee_mud.Libraries.Crownfall5eWildHeart2024.locomotion(this,phyStats);
 		if(speedAdj!=1.0)
 		{

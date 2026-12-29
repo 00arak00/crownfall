@@ -119,7 +119,7 @@ public final class Crownfall5eSpellcasting
         final boolean guiding=Crownfall5eCelestial2024.takeGuidance(target);
         final boolean innate=Crownfall5eSorcerer2024.active(caster);
         final boolean advantage=!Crownfall5eClockwork2024.inTrance(target) && !Crownfall5eRogueFeatures.suppressesAttackAdvantage(target)
-            && (aim || conditionAdvantage || guiding || innate || Crownfall5eWildHeart2024.wolf(caster,target) || Crownfall5eGreatOldOne2024.readsAttacks(caster,target) || Crownfall5eArchfey2024.unseen(caster,target) || Crownfall5eRanger2024.precise(caster,target) || Crownfall5eWildSurges.unseen(caster,target) || Crownfall5eRanger2024.unseenInCombat(caster,target) || Crownfall5eFeyStep2024.obscures(target,caster) || (prone && (nearby || (!ranged && Crownfall5eMobTopple2024.range(caster,target)<0))) || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
+            && (aim || conditionAdvantage || guiding || innate || Crownfall5eZealot2024.inspired(caster) || Crownfall5eWildHeart2024.wolf(caster,target) || Crownfall5eGreatOldOne2024.readsAttacks(caster,target) || Crownfall5eArchfey2024.unseen(caster,target) || Crownfall5eRanger2024.precise(caster,target) || Crownfall5eWildSurges.unseen(caster,target) || Crownfall5eRanger2024.unseenInCombat(caster,target) || Crownfall5eFeyStep2024.obscures(target,caster) || (prone && (nearby || (!ranged && Crownfall5eMobTopple2024.range(caster,target)<0))) || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
         final boolean disadvantage=Crownfall5eWildHeart2024.lion(caster,target) || Crownfall5eGreatOldOne2024.readsAttacks(target,caster) || Crownfall5eArchfey2024.taunted(caster,target) || Crownfall5eArchfey2024.unseen(target,caster) || Crownfall5eFeyStep2024.obscures(caster,target) || (ranged && ((prone && !nearby) || threatened(caster))) || Crownfall5eWildSurges.unseen(target,caster) || Crownfall5eRanger2024.unseenInCombat(target,caster) || Crownfall5eBerserker2024.seesFearSource(caster) || Crownfall5ePaladin2024.seesFearSource(caster) || Crownfall5eWildSurges.afraid(caster) || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
             || (Crownfall5eMonkFocus2024.dodgeActive(target) && CMLib.flags().canBeSeenBy(caster,target));
         if(innate && advantage && !disadvantage) caster.tell("Innate Sorcery grants advantage on the spell attack.");
@@ -160,20 +160,22 @@ public final class Crownfall5eSpellcasting
         final boolean proficient=Crownfall5eCombat.classSavingThrowProficient(className,save)
             || (className!=null && Crownfall5eRogueFeatures.hasSlipperyMind(className,record.level,save))
             || (className!=null && Crownfall5eMonkFeatures.hasDiamondSoul(className,record.level));
-        final boolean advantage=grantedAdvantage || (fearOrCharm && Crownfall5eAberrant2024.psychicDefense(target)) || (save==SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(target))
+        final boolean advantage=grantedAdvantage || Crownfall5eZealot2024.inspired(target) || (fearOrCharm && Crownfall5eAberrant2024.psychicDefense(target)) || (save==SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(target))
             || Crownfall5eBarbarian2024.advantageOnSave(target,save);
         final boolean disadvantage=imposedDisadvantage || Crownfall5eRecklessAttack.staggeredSave(target)
             || Crownfall5eWarlockSpells.eldritchHexDisadvantage(target,save.abilityCode);
         final int modifier=Crownfall5eCombat.savingThrowBonus(target.charStats().getStat(save.abilityCode),record.level,proficient)
             +Crownfall5eAuraOfProtection.bonusFor(target);
-        final int rolled=Crownfall5eDiviner2024.roll(target,Crownfall5eDiviner2024.Test.SAVE,advantage,disadvantage)+modifier-Crownfall5eAberrant2024.savePenalty(target);
+        final int penalty=Crownfall5eAberrant2024.savePenalty(target);
+        final int rolled=Crownfall5eDiviner2024.roll(target,Crownfall5eDiviner2024.Test.SAVE,advantage,disadvantage)+modifier-penalty;
         final int result=save==SavingThrow.STRENGTH?Crownfall5eBarbarian2024.strengthTotal(target,rolled):rolled;
         final int countered=fearOrCharm?Crownfall5eBardFeatures.countercharm(target,result,dc,modifier,disadvantage):result;
         final int lucky=countered+Crownfall5eFiend2024.luck(target,Crownfall5eDiviner2024.Test.SAVE,countered,dc);
         final int inspired=lucky<dc ? lucky+Crownfall5eBardFeatures.consume(target):lucky;
         final int indomitable=Crownfall5eIndomitable.automatic(target,inspired,dc,modifier,advantage,disadvantage);
         final int survivor=Crownfall5eMonk2024.rerollSave(target,indomitable,dc,modifier);
-        return Crownfall5eStrokeOfLuck.save(target,survivor,dc,modifier);
+        final int stroke=Crownfall5eStrokeOfLuck.save(target,survivor,dc,modifier);
+        return Crownfall5eZealot2024.focus(target,save,stroke,dc,modifier-penalty,advantage,disadvantage);
     }
 
     public static int burningHandsDamage(final int slotLevel, final DiceLibrary dice)

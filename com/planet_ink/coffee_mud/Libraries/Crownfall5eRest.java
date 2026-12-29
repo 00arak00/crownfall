@@ -410,6 +410,7 @@ public final class Crownfall5eRest
             Crownfall5eBarbarian2024.rest(mob,type==RestType.LONG);
             Crownfall5eBerserker2024.rest(mob,type==RestType.LONG);
             Crownfall5eWildHeart2024.rest(mob,type==RestType.LONG);
+            Crownfall5eZealot2024.rest(mob,type==RestType.LONG);
         }
         if(r.characterClass==Crownfall5eCombat.CoreClass.FIGHTER)
             Crownfall5eResourceLedger2024.rest(mob,"Fighter","Second Wind",r.level,ledgerRest);

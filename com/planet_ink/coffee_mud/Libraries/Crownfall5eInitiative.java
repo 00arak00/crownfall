@@ -688,6 +688,7 @@ public final class Crownfall5eInitiative
         Crownfall5eFiend2024.tick(mob);
         Crownfall5eArchfey2024.tick(mob);
         Crownfall5eWildHeart2024.tick(mob);
+        Crownfall5eZealot2024.tick(mob);
         final long owned=ownedTurn(mob);
         Crownfall5eWorldTree2024.tick(mob,owned);
         Crownfall5eWildSurges.turn(mob,owned);
