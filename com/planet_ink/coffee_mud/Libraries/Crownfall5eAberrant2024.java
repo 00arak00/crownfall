@@ -89,7 +89,7 @@ public final class Crownfall5eAberrant2024
 
     public static int castCode(final MOB mob, final int code)
     {
-        return componentless(mob)?code&~(CMMsg.MASK_HANDS|CMMsg.MASK_MOUTH|CMMsg.MASK_SOUND):code;
+        return componentless(mob)?code&~(CMMsg.MASK_HANDS|CMMsg.MASK_MOUTH|CMMsg.MASK_SOUND):Crownfall5eGreatOldOne2024.castCode(mob,code);
     }
 
     public static boolean cast(final MOB mob, final Spell spell, final BooleanSupplier invoke)

@@ -16,6 +16,7 @@ import com.planet_ink.coffee_mud.Commands.Crownfall5e;
 import com.planet_ink.coffee_mud.Common.interfaces.Tattoo;
 import com.planet_ink.coffee_mud.Common.DefaultPhyStats;
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
+import com.planet_ink.coffee_mud.Common.interfaces.CMMsg;
 import com.planet_ink.coffee_mud.Common.interfaces.PhyStats;
 import com.planet_ink.coffee_mud.Libraries.interfaces.DiceLibrary;
 import com.planet_ink.coffee_mud.Libraries.interfaces.LanguageLibrary;
@@ -155,7 +156,49 @@ public class Crownfall5eSpellSlotsTest
   verifyClockwork(d20Rolls);
   verifyFiend();
   verifyArchfey();
+  verifyGreatOldOne();
   verifyRitualCasting(command);
+ }
+
+ private static void verifyGreatOldOne()
+ {
+  final FakeMob warlock=new FakeMob();
+  Crownfall5eCharacterData.save(warlock.mob,Crownfall5eCombat.CoreClass.WARLOCK,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(warlock.mob,"WARLOCK",3,"Great Old One Patron"),"choose Great Old One Patron at level 3");
+  require(Crownfall5eGreatOldOne2024.prepared(warlock.mob,Crownfall5eAberrant2024.WHISPERS)
+      && Crownfall5eGreatOldOne2024.prepared(warlock.mob,"Spell_Phantasm")
+      && !Crownfall5eGreatOldOne2024.prepared(warlock.mob,Crownfall5eGreatOldOne2024.SUMMON)
+      && !Crownfall5eGreatOldOne2024.prepared(warlock.mob,Crownfall5eWarlockSpells.HEX),"patron grants unlock at their specified levels");
+  final String id="Spell_CrownfallEldritchBlast";
+  final List<String> targets=new ArrayList<>(Arrays.asList("PSYCHIC","Target"));
+  final Crownfall5eGreatOldOne2024.Cast blast=Crownfall5eGreatOldOne2024.plan(warlock.mob,Crownfall5eSpellCatalog.find(id),0,targets);
+  require(targets.equals(Collections.singletonList("Target")),"Psychic Spells preserves target arguments");
+  warlock.spell(id,Ability.ACODE_SPELL|Ability.DOMAIN_EVOCATION);
+  final Ability beam=warlock.mob.fetchAbility(id);
+  final int code=CMMsg.MSG_CAST_VERBAL_SPELL|CMMsg.MASK_HANDS;
+  require(blast.invoke(beam,()->Crownfall5eGreatOldOne2024.converts(warlock.mob,beam)
+      && Crownfall5eGreatOldOne2024.castCode(warlock.mob,code)==code),"Psychic damage conversion does not omit components for evocations");
+  require(!Crownfall5eGreatOldOne2024.psychic(warlock.mob),"Psychic Spells context ends with the casting");
+  final String laugh="Spell_Laughter";
+  warlock.spell(laugh,Ability.ACODE_SPELL|Ability.DOMAIN_ENCHANTMENT);
+  final Crownfall5eGreatOldOne2024.Cast enchant=Crownfall5eGreatOldOne2024.plan(warlock.mob,Crownfall5eSpellCatalog.find(laugh),2,new ArrayList<>());
+  require(enchant.invoke(warlock.mob.fetchAbility(laugh),()->Crownfall5eGreatOldOne2024.castCode(warlock.mob,code)==(code&~(CMMsg.MASK_MOUTH|CMMsg.MASK_HANDS|CMMsg.MASK_SOUND))
+      && !Crownfall5eGreatOldOne2024.psychic(warlock.mob)),"Enchantment omits verbal and somatic masks without changing damage automatically");
+  Crownfall5eCharacterData.save(warlock.mob,Crownfall5eCombat.CoreClass.WARLOCK,Crownfall5eCombat.xpForLevel(10));
+  require(Crownfall5eGreatOldOne2024.prepared(warlock.mob,Crownfall5eWarlockSpells.HEX)
+      && !Crownfall5eKnownSpells.learn(warlock.mob,"WARLOCK",10,Crownfall5eWarlockSpells.HEX),
+      "Eldritch Hex is always prepared without consuming a known-spell choice");
+  require(Crownfall5eGreatOldOne2024.blocksReading(warlock.mob),"Thought Shield defaults to closed");
+  Crownfall5eGreatOldOne2024.option(warlock.mob,"OPEN");
+  require(!Crownfall5eGreatOldOne2024.blocksReading(warlock.mob) && Crownfall5eGreatOldOne2024.thoughtShield(warlock.mob),
+      "opening the shield permits thought reading while keeping resistance");
+  warlock.mob.addTattoo("CROWNFALL2024_GOO_CLAIRVOYANT_SPENT");
+  final int pact=Crownfall5eSpellSlots.currentPactSlots(warlock.mob,"WARLOCK",10);
+  require(Crownfall5eGreatOldOne2024.option(warlock.mob,"RESTORE").contains("restores")
+      && Crownfall5eSpellSlots.currentPactSlots(warlock.mob,"WARLOCK",10)==pact-1,"Clairvoyant Combatant recharges with one Pact slot");
+  warlock.mob.addTattoo("CROWNFALL2024_GOO_CLAIRVOYANT_SPENT");
+  Crownfall5eGreatOldOne2024.rest(warlock.mob);
+  require(Crownfall5eGreatOldOne2024.status(warlock.mob).contains("Clairvoyant Combatant: available"),"rest also refreshes Clairvoyant Combatant");
  }
 
  private static void verifyArchfey()

@@ -1034,11 +1034,16 @@ public class MUDFight extends StdLibrary implements CombatLibrary
     }
 
     private void postDamage(final MOB attacker, final MOB target, final Environmental weapon,
-                            int damage, final int messageCode, final int damageType, String allDisplayMessage,
-                            final boolean critical, final boolean attackRoll, final boolean force)
+                            int damage, final int originalCode, final int originalType, String allDisplayMessage,
+                            final boolean critical, final boolean attackRoll, final boolean originalForce)
     {
 		if((attacker==null)||(target==null)||(target.location()==null))
 			return;
+        final boolean converted=Crownfall5eGreatOldOne2024.converts(attacker,weapon);
+        final int damageType=converted?Weapon.TYPE_STULTIFYING:originalType;
+        final int damageCode=converted?CMMsg.TYP_MIND:originalCode&CMMsg.MINOR_MASK;
+        final int messageCode=originalCode;
+        final boolean force=originalForce && !converted;
         if(Crownfall5eFiend2024.banished(target) || Crownfall5eWildSurges.phased(target)
             || (Crownfall5eWildSurges.shield(target) && weapon instanceof Ability && ((Ability)weapon).ID().equals("Spell_MagicMissile"))) return;
 		if(allDisplayMessage!=null)
@@ -1078,7 +1083,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         }
         if(damage>0 && weapon instanceof Ability && !Crownfall5eSpellcasting.resolvesCombat(weapon))
             damage+=Crownfall5eDraconic2024.nativeBonus(attacker,(Ability)weapon,damageType);
-		damage=resistDamage(target,damageType,messageCode&CMMsg.MINOR_MASK,force,damage)+markDamage;
+		damage=resistDamage(target,damageType,damageCode,force,damage)+markDamage;
 		final CMMsg msg=CMClass.getMsg(attacker,target,weapon,srcMsgCode,srcMsgStr,
 															  damageTypeMsg,allDisplayMessage,
 															  messageCode,allDisplayMessage);
@@ -1101,12 +1106,13 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 							   msg.othersCode(),
 							   replaceDamageTag(msg.othersMessage(),msg.value(),damageType,CMMsg.View.OTHERS));
 				}
-				sendDamage(R,target,msg,critical,attackRoll);
+				sendDamage(R,target,msg,critical,attackRoll,Crownfall5eGreatOldOne2024.psychicDamage(damageType,messageCode));
 			}
 		}
 	}
 
-	private void sendDamage(final Room room, final MOB sender, final CMMsg msg, final boolean critical, final boolean attackHit)
+	private void sendDamage(final Room room, final MOB sender, final CMMsg msg, final boolean critical, final boolean attackHit,
+                            final boolean psychic)
 	{
         final MOB defender=msg.targetMinor()==CMMsg.TYP_DAMAGE && msg.target() instanceof MOB?(MOB)msg.target():null;
         final boolean beguiled=attackHit && defender!=null && msg.value()>0 && Crownfall5eArchfey2024.defend(defender,msg.source());
@@ -1119,6 +1125,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             if(msg.targetMinor()==CMMsg.TYP_DAMAGE && msg.value()>0 && msg.target() instanceof MOB)
                 Crownfall5eMartialConditions.damaged((MOB)msg.target());
             if(beguiled) Crownfall5eArchfey2024.retaliate(defender,msg.source(),msg.value());
+            if(defender!=null && psychic) Crownfall5eGreatOldOne2024.reflect(defender,msg.source(),msg.value());
+            if(defender!=null && attackHit) Crownfall5eGreatOldOne2024.spiritHit(msg.source(),defender,critical);
         }
 		finally
 		{
@@ -1466,14 +1474,14 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				if((msg.source().riding() instanceof Boardable)
 				&&(CMLib.combat().isASiegeWeapon(item)))
 				{
-					sendDamage(room,source,msg,critical,attackHit);
+					sendDamage(room,source,msg,critical,attackHit,Crownfall5eGreatOldOne2024.psychicDamage(damageType,msg.sourceCode()));
 					return msg;
 				}
 				else
 				if((source.location()==room)
 				&&(target.location()==room))
 				{
-					sendDamage(room,source,msg,critical,attackHit);
+					sendDamage(room,source,msg,critical,attackHit,Crownfall5eGreatOldOne2024.psychicDamage(damageType,msg.sourceCode()));
 					return msg;
 				}
 			}
@@ -1512,7 +1520,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         final int rage=force ? damage : Crownfall5eActiveFeatures.resistRageDamage(target,type,damage);
         final int other=Math.min(rage,Crownfall5eMonk2024.resist(target,force,damage));
         final int draconic=Math.min(other,Crownfall5eDraconic2024.resist(target,type,code,damage));
-        final boolean psychic=(type==Weapon.TYPE_STULTIFYING || code==CMMsg.TYP_MIND) && Crownfall5eAberrant2024.psychicDefense(target);
+        final boolean psychic=Crownfall5eGreatOldOne2024.psychicDamage(type,code)
+            && (Crownfall5eAberrant2024.psychicDefense(target) || Crownfall5eGreatOldOne2024.thoughtShield(target));
         final boolean resist=psychic || Crownfall5eFiend2024.resists(target,type,code,force) || Crownfall5eWildSurges.resists(target);
         return Crownfall5eWildSurges.received(target,type,resist?Math.min(draconic,damage/2):draconic);
     }

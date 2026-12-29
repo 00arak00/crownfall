@@ -79,6 +79,11 @@ public class Spell_Telepathy extends Spell
 		final MOB target=this.getTarget(mob,commands,givenTarget);
 		if(target==null)
 			return false;
+        if(com.planet_ink.coffee_mud.Libraries.Crownfall5eGreatOldOne2024.blocksReading(target))
+        {
+            mob.tell(L("Thought Shield protects @x1 from mind reading.",target.name(mob)));
+            return false;
+        }
 
 		if(!super.invoke(mob,commands,givenTarget,auto,asLevel))
 			return false;

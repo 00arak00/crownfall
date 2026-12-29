@@ -10,6 +10,7 @@ import com.planet_ink.coffee_mud.Commands.interfaces.*;
 import com.planet_ink.coffee_mud.Common.interfaces.*;
 import com.planet_ink.coffee_mud.Exits.interfaces.*;
 import com.planet_ink.coffee_mud.Items.interfaces.*;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eGreatOldOne2024;
 import com.planet_ink.coffee_mud.Libraries.interfaces.*;
 import com.planet_ink.coffee_mud.Locales.interfaces.*;
 import com.planet_ink.coffee_mud.MOBS.interfaces.*;
@@ -165,7 +166,11 @@ public class Spell_SummonMonster extends Spell
 				R.send(mob,msg);
 				final MOB monster = determineMonster(mob, mob.phyStats().level()+((getX1Level(mob)+getXLEVELLevel(mob))/2));
 				if(monster!=null)
-					beneficialAffect(mob,monster,asLevel,0);
+                {
+                    final Ability summon=beneficialAffect(mob,monster,asLevel,0);
+                    if(summon!=null) Crownfall5eGreatOldOne2024.summoned(mob,monster,summon);
+                }
+                else return false;
 			}
 		}
 		else
@@ -185,7 +190,8 @@ public class Spell_SummonMonster extends Spell
 		final Room R=caster.location();
 		if(R==null)
 			return null;
-		MOB newMOB=null;
+		MOB newMOB=Crownfall5eGreatOldOne2024.aberration(caster);
+        if(newMOB!=null) return bringSummon(caster,R,newMOB);
 		final List<MOB> choices=new ArrayList<MOB>();
 		MOB M=null;
 		int range=0;
@@ -265,6 +271,11 @@ public class Spell_SummonMonster extends Spell
 			newMOB.recoverPhyStats();
 			newMOB.recoverCharStats();
 		}
+		return bringSummon(caster,R,newMOB);
+	}
+
+    private MOB bringSummon(final MOB caster, final Room R, final MOB newMOB)
+    {
 		newMOB.setMoney(0);
 		newMOB.setMoneyVariation(0);
 		newMOB.setLocation(R);

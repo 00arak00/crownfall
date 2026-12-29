@@ -685,6 +685,7 @@ public class StdAbility implements Ability
 	protected void addEffect(final MOB invokerMOB, final Physical affected)
 	{
 		affected.addEffect(this);
+		com.planet_ink.coffee_mud.Libraries.Crownfall5eGreatOldOne2024.effectAttached(invokerMOB,this);
 		if(!(affected instanceof MOB))
 			CMLib.threads().startTickDown(this,Tickable.TICKID_MOB,1);
 	}

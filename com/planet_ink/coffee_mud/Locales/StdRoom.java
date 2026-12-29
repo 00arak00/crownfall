@@ -757,6 +757,7 @@ public class StdRoom implements Room
 	@Override
 	public boolean okMessage(final Environmental myHost, final CMMsg msg)
 	{
+		com.planet_ink.coffee_mud.Libraries.Crownfall5eGreatOldOne2024.omitComponents(msg);
 		if(!getArea().okMessage(this,msg))
 			return false;
 

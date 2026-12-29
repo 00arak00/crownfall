@@ -77,6 +77,14 @@ public final class Crownfall5eSpellCatalog
     }
 
     private static final Spell[] SPELLS = {
+        new Spell("Spell_Laughter","Tasha's Hideous Laughter",1,"","Action","30 feet","Up to 1 minute",
+            "Uses native laughter with Crownfall concentration.",60,false),
+        new Spell("Spell_Clairevoyance","Clairvoyance",3,"","10 minutes","1 mile","Up to 10 minutes",
+            "Uses CoffeeMud's native remote view.",600,false),
+        new Spell("Spell_Confusion","Confusion",4,"","Action","90 feet","Up to 1 minute",
+            "Uses native confusion with Crownfall concentration.",60,false),
+        new Spell("Spell_Forget","Modify Memory",5,"","Action","30 feet","Up to 1 minute",
+            "Uses native Forget with Crownfall concentration.",60,false),
         new Spell(Crownfall5eArchfey2024.MISTY,"Misty Step",2,"","Bonus action","Self","Instantaneous",
             "Archfey teleport to a visible adjacent room."),
         new Spell("Spell_FaerieFire","Faerie Fire",1,"","Action","60 feet","Up to 1 minute",

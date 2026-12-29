@@ -67,6 +67,7 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
+        if("WARLOCK".equals(normalize(className)) && "GREATOLDONEPATRON".equals(normalize(subclass))) return "GREAT_OLD_ONE";
         if("WARLOCK".equals(normalize(className)) && "ARCHFEYPATRON".equals(normalize(subclass))) return "ARCHFEY";
         if("WARLOCK".equals(normalize(className)) && "FIENDPATRON".equals(normalize(subclass))) return "FIEND";
         if("SORCERER".equals(normalize(className)) && ("CLOCKWORKSORCERY".equals(normalize(subclass))
@@ -127,6 +128,9 @@ public final class Crownfall5eSubclasses
             return c+" subclass choice is available at level "+choiceLevel(c)+". Options: "+join(choices)+". "+milestones(c,level)+". Selection records the archetype; most subclass abilities are not yet mechanically implemented.";
         if(!supports(c,subclass)) return "The recorded subclass does not belong to "+c+".";
         final String chosen=canonicalChoice(c,subclass);
+        if(c.equals("WARLOCK") && chosen.equals("GREAT_OLD_ONE"))
+            return "Warlock / Great Old One Patron (level "+level+"). Level 3: Awakened Mind, patron spells, and Psychic Spells. "
+                +"Level 6: Clairvoyant Combatant. Level 10: Eldritch Hex and Thought Shield. Level 14: Create Thrall. Use 5E GOO.";
         if(c.equals("WARLOCK") && chosen.equals("ARCHFEY"))
             return "Warlock / Archfey Patron (level "+level+"). Level 3: Archfey Spells and Steps of the Fey. "
                 +"Level 6: Misty Escape. Level 10: Beguiling Defenses. Level 14: Bewitching Magic. Use 5E ARCHFEY.";

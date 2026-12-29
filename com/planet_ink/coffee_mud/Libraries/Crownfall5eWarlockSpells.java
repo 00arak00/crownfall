@@ -27,19 +27,22 @@ public final class Crownfall5eWarlockSpells
     private static final class Frost
     {
         final int points;
+        final boolean psychic;
         final long expires=System.nanoTime()+TimeUnit.HOURS.toNanos(1);
-        Frost(final int points) { this.points=points; }
+        Frost(final int points, final boolean psychic) { this.points=points; this.psychic=psychic; }
     }
 
     private static final class Curse extends StdAbility
     {
         private volatile WeakReference<MOB> target;
         final String ability;
+        final boolean psychic;
 
-        Curse(final MOB target, final String ability)
+        Curse(final MOB target, final String ability, final boolean psychic)
         {
             this.target=new WeakReference<>(target);
             this.ability=ability;
+            this.psychic=psychic;
         }
         @Override public String ID() { return HEX; }
         @Override public String name() { return "Hex"; }
@@ -78,13 +81,14 @@ public final class Crownfall5eWarlockSpells
         }
         final int duration=slot>=5?86400:slot>=3?28800:3600;
         return Crownfall5eConcentration.invokeTimed(caster,Crownfall5eSpellCatalog.find(HEX),duration,()->{
-            final Curse effect=new Curse(target,ability);
+            final Curse effect=new Curse(target,ability,Crownfall5eGreatOldOne2024.psychic(caster));
             effect.setInvoker(caster);
             effect.setSavable(false);
             caster.addEffect(effect);
             if(caster.fetchEffect(HEX)!=effect) return false;
             HEX_SOURCES.put(caster,new WeakReference<>(target));
-            caster.tell("Hex curses "+target.name()+" and imposes disadvantage on "+ability+" checks.");
+            caster.tell("Hex curses "+target.name()+" and imposes disadvantage on "+ability+" checks"
+                +(Crownfall5eGreatOldOne2024.level(caster)>=10?" and saving throws.":"."));
             return true;
         });
     }
@@ -118,6 +122,16 @@ public final class Crownfall5eWarlockSpells
 
     public static boolean hexDisadvantage(final MOB target, final int stat)
     {
+        return hexDisadvantage(target,stat,false);
+    }
+
+    public static boolean eldritchHexDisadvantage(final MOB target, final int stat)
+    {
+        return hexDisadvantage(target,stat,true);
+    }
+
+    private static boolean hexDisadvantage(final MOB target, final int stat, final boolean save)
+    {
         final String ability;
         switch(stat)
         {
@@ -136,10 +150,17 @@ public final class Crownfall5eWarlockSpells
         }
         for(final MOB caster : casters)
         {
+            if(save && Crownfall5eGreatOldOne2024.level(caster)<10) continue;
             final Curse curse=curse(caster);
             if(curse!=null && curse.target.get()==target && curse.ability.equalsIgnoreCase(ability)) return true;
         }
         return false;
+    }
+
+    static boolean hexes(final MOB caster, final MOB target)
+    {
+        final Curse curse=curse(caster);
+        return curse!=null && curse.target.get()==target;
     }
 
     static void hexHit(final MOB source, final MOB target, final boolean critical)
@@ -147,15 +168,19 @@ public final class Crownfall5eWarlockSpells
         if(target.amDead() || target.amDestroyed() || source.location()!=target.location()) return;
         final Curse curse=curse(source);
         if(curse!=null && curse.target.get()==target)
-            CMLib.combat().postDamage(source,target,null,CMLib.dice().roll(critical?2:1,6,0),CMMsg.MASK_ALWAYS|CMMsg.TYP_UNDEAD,
+        {
+            final int amount=CMLib.dice().roll(critical?2:1,6,0);
+            if(curse.psychic) Crownfall5eGreatOldOne2024.psychicDamage(source,target,amount,"Hex");
+            else CMLib.combat().postDamage(source,target,null,amount,CMMsg.MASK_ALWAYS|CMMsg.TYP_UNDEAD,
                 Weapon.TYPE_CORRUPTING,"Hex <DAMAGES> <T-NAME>.");
+        }
     }
 
     public static boolean armor(final MOB caster, final int slot)
     {
         final int hp=5*slot;
         Crownfall5eConditions.offerTemporary(caster,hp);
-        ARMOR.put(caster,new Frost(hp));
+        ARMOR.put(caster,new Frost(hp,Crownfall5eGreatOldOne2024.psychic(caster)));
         caster.tell("Armor of Agathys offers "+hp+" temporary Hit Points and retaliates against melee hits.");
         return true;
     }
@@ -175,7 +200,9 @@ public final class Crownfall5eWarlockSpells
     static void retaliate(final MOB wearer, final MOB attacker, final int damage)
     {
         if(attacker.amDead() || attacker.amDestroyed() || wearer.location()!=attacker.location()) return;
-        CMLib.combat().postDamage(wearer,attacker,null,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_COLD,
+        final Frost frost=ARMOR.get(wearer);
+        if(frost!=null && frost.psychic) Crownfall5eGreatOldOne2024.psychicDamage(wearer,attacker,damage,"Armor of Agathys");
+        else CMLib.combat().postDamage(wearer,attacker,null,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_COLD,
             Weapon.TYPE_FROSTING,"Armor of Agathys <DAMAGES> <T-NAME>.");
     }
 

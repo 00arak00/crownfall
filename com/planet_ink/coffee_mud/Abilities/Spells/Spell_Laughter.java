@@ -132,7 +132,8 @@ public class Spell_Laughter extends Spell
 
 		// if they can't hear the sleep spell, it
 		// won't happen
-		if((!auto)&&(!CMLib.flags().canBeHeardSpeakingBy(mob,target)))
+		if((!auto)&&(!CMLib.flags().canBeHeardSpeakingBy(mob,target))
+        && !com.planet_ink.coffee_mud.Libraries.Crownfall5eGreatOldOne2024.omitsComponents(mob))
 		{
 			mob.tell(L("@x1 can't hear your words.",target.charStats().HeShe()));
 			return false;

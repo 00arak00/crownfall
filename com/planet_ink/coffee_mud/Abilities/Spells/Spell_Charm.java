@@ -243,7 +243,8 @@ public class Spell_Charm extends Spell
 		if(levelDiff<0)
 			levelDiff=0;
 
-		if(!CMLib.flags().canSpeak(mob))
+		final boolean silent=com.planet_ink.coffee_mud.Libraries.Crownfall5eGreatOldOne2024.omitsComponents(mob);
+		if(!silent && !CMLib.flags().canSpeak(mob))
 		{
 			mob.tell(L("You can't speak!"));
 			return false;
@@ -251,7 +252,7 @@ public class Spell_Charm extends Spell
 
 		// if they can't hear the sleep spell, it
 		// won't happen
-		if((!auto)&&(!CMLib.flags().canBeHeardSpeakingBy(mob,target)))
+		if(!silent && !auto && !CMLib.flags().canBeHeardSpeakingBy(mob,target))
 		{
 			mob.tell(L("@x1 can't hear your words.",target.charStats().HeShe()));
 			return false;

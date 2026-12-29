@@ -96,7 +96,7 @@ public class Spell_HearThoughts extends Spell
 					for(final Enumeration<MOB> m=R.inhabitants();m.hasMoreElements();)
 					{
 						final MOB M=m.nextElement();
-						if((numMobs>0)&&(M!=mob))
+						if((numMobs>0)&&(M!=mob) && !com.planet_ink.coffee_mud.Libraries.Crownfall5eGreatOldOne2024.blocksReading(M))
 						{
 							mobs.add(M);
 							numMobs--;

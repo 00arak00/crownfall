@@ -423,6 +423,7 @@ public final class Crownfall5eRest
         Crownfall5eIllusionist2024.rest(mob,type==RestType.LONG);
         Crownfall5eFiend2024.rest(mob,type==RestType.LONG);
         Crownfall5eArchfey2024.rest(mob,type==RestType.LONG);
+        Crownfall5eGreatOldOne2024.rest(mob);
         if(type==RestType.SHORT)
         {
             Crownfall5eSpellSlots.restoreShortRest(mob,className,r.level);

@@ -68,6 +68,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eClockwork2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eFiend2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eArchfey2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eGreatOldOne2024;
 import com.planet_ink.coffee_mud.Abilities.Spells.Crownfall5ePsionicSpell;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildSurges;
@@ -176,6 +177,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E CLASS <class>      Choose your core 5e class (once)\n"
                 + "  5E SUBCLASS [name|LIST] Choose or show a subclass for your class\n"
                 + "  5E EVOKER [SAVANT <spell ID>] Show Evoker features or claim a Savant spell\n"
+                + "  5E GOO [LINK|CONTEST|SPEAK|RESTORE|SHIELD]  Great Old One Patron features\n"
                 + "  5E ARCHFEY [STEP|ESCAPE|BEGUILE|BEWITCH]   Archfey Patron features\n"
                 + "  5E WILD [TIDES|SURGE|BEND|PICK|TABLE|TAME|TARGET|BLINK]  Wild Magic features\n"
                 + "  5E DRACONIC [AFFINITY <type>|WINGS [OFF|RESTORE]|BREATH <foes>|ORDER <foe|OFF>]\n"
@@ -1057,6 +1059,11 @@ public class Crownfall5e extends StdCommand
                 mob.tell("That Fighting Style choice is unavailable. Use 5E STYLE to see the supported feats.");
             return false;
         }
+        if(sub.equals("GOO"))
+        {
+            useGreatOldOne(mob,commands);
+            return false;
+        }
         if(sub.equals("ARCHFEY"))
         {
             final String result=Crownfall5eArchfey2024.command(mob,commands.subList(2,commands.size()));
@@ -1502,6 +1509,21 @@ public class Crownfall5e extends StdCommand
         catch(final IllegalArgumentException | IllegalStateException invalid) { mob.tell(invalid.getMessage()); }
     }
 
+    private void useGreatOldOne(final MOB mob, final List<String> args)
+    {
+        if(args.size()==2) { mob.tell(Crownfall5eGreatOldOne2024.status(mob)); return; }
+        final String option=args.get(2).toUpperCase(java.util.Locale.ROOT);
+        final String text=String.join(" ",args.subList(3,args.size()));
+        final String result;
+        if((option.equals("LINK") || option.equals("CONTEST")) && !text.isEmpty())
+            result=Crownfall5eGreatOldOne2024.link(mob,classTarget(mob,text),option.equals("CONTEST"));
+        else if(option.equals("SPEAK") && !text.isEmpty()) result=Crownfall5eGreatOldOne2024.reply(mob,text);
+        else if(option.equals("SHIELD") && (text.equalsIgnoreCase("OPEN") || text.equalsIgnoreCase("CLOSE")))
+            result=Crownfall5eGreatOldOne2024.option(mob,text.toUpperCase(java.util.Locale.ROOT));
+        else result=Crownfall5eGreatOldOne2024.option(mob,text.isEmpty() && (option.equals("CLEAR") || option.equals("RESTORE"))?option:"");
+        if(result!=null) mob.tell(result);
+    }
+
     private void useFiend(final MOB mob, final List<String> args)
     {
         if(args.size()==2) { mob.tell(Crownfall5eFiend2024.status(mob)); return; }
@@ -1903,6 +1925,7 @@ public class Crownfall5e extends StdCommand
         mob.tell(Crownfall5eKnownSpells.summary(mob,c,r.level));
         if(Crownfall5eFiend2024.level(mob)>0) mob.tell(Crownfall5eFiend2024.status(mob));
         if(Crownfall5eArchfey2024.level(mob)>0) mob.tell(Crownfall5eArchfey2024.status(mob));
+        if(Crownfall5eGreatOldOne2024.level(mob)>0) mob.tell(Crownfall5eGreatOldOne2024.status(mob));
         if(Crownfall5eClockwork2024.level(mob)>0) mob.tell(Crownfall5eClockwork2024.status(mob));
         if(Crownfall5eAberrant2024.level(mob)>0) mob.tell("Always prepared: "+Crownfall5eAberrant2024.prepared(mob)+".");
         if(Crownfall5eDraconic2024.level(mob)>0) mob.tell("Always prepared: "+Crownfall5eDraconic2024.available(mob)+".");
@@ -2004,7 +2027,8 @@ public class Crownfall5e extends StdCommand
         final boolean psionic=commands.get(2).equalsIgnoreCase("PSIONIC");
         if(psionic && !Crownfall5eAberrant2024.eligible(mob,spell))
         { mob.tell("Psionic Sorcery requires Aberrant Sorcerer level 6 and a leveled Psionic Spell."); return; }
-        final boolean originPrepared=Crownfall5eAberrant2024.alwaysPrepared(mob,spell.id) || Crownfall5eClockwork2024.prepared(mob,spell.id) || Crownfall5eFiend2024.prepared(mob,spell.id) || Crownfall5eArchfey2024.prepared(mob,spell.id);
+        final boolean originPrepared=Crownfall5eAberrant2024.alwaysPrepared(mob,spell.id) || Crownfall5eClockwork2024.prepared(mob,spell.id) || Crownfall5eFiend2024.prepared(mob,spell.id) || Crownfall5eArchfey2024.prepared(mob,spell.id)
+            || Crownfall5eGreatOldOne2024.prepared(mob,spell.id);
         final int slotLevel=(eyeCast || phantasmalFree || freeDragon || psionic)?spell.level:featureSlot(commands.get(2));
         if(spell.id.equals(Crownfall5eRanger2024.MARK) || spell.id.equals(Crownfall5ePaladin2024.STEED_SPELL)
         || spell.id.equals(Crownfall5ePaladin2024.SMITE_SPELL))
@@ -2054,8 +2078,10 @@ public class Crownfall5e extends StdCommand
         final Crownfall5eEvoker2024.Cast evoker;
         final Crownfall5eIllusionist2024.Cast illusion;
         final Crownfall5eDraconic2024.Cast draconic;
+        final Crownfall5eGreatOldOne2024.Cast greatOldOne;
         try
         {
+            greatOldOne=Crownfall5eGreatOldOne2024.plan(mob,spell,slotLevel,spellArgs);
             metamagic=Crownfall5eMetamagic.plan(mob,spell,hasMeta?commands.get(5):null);
             evoker=Crownfall5eEvoker2024.cast(mob,spell,slotLevel,spellArgs);
             draconic=Crownfall5eDraconic2024.cast(mob,spell,freeDragon,spellArgs);
@@ -2110,10 +2136,10 @@ public class Crownfall5e extends StdCommand
         final Ability castingAbility=selected;
         final boolean cureWounds=spell.id.equals("Prayer_CureLight");
         final Crownfall5eWildSurges.Cast wildCast=Crownfall5eWildSurges.cast(mob);
-        final java.util.function.BooleanSupplier invoke=()->wildCast.invoke(()->abjurer.invoke(castingAbility,()->evoker.invoke(()->metamagic.invoke(
+        final java.util.function.BooleanSupplier invoke=()->greatOldOne.invoke(castingAbility,()->wildCast.invoke(()->abjurer.invoke(castingAbility,()->evoker.invoke(()->metamagic.invoke(
             ()->draconic.invoke(()->illusion.invoke(()->illusion.custom()
                 ? (draconic.brief?illusion.create(castingAbility):Crownfall5eConcentration.invoke(mob,spell,()->illusion.create(castingAbility)))
-                : invokeMapped(mob,r,spell,castingAbility,spellArgs,slotLevel,false)))))));
+                : invokeMapped(mob,r,spell,castingAbility,spellArgs,slotLevel,false))))))));
         final CastResult result;
         final boolean breathBonus=Crownfall5eDraconic2024.BREATH.equals(spell.id);
         final boolean wildBonus=Crownfall5eWildSurges.quick(mob) && (spell.castingTime.equals("Action") || spell.castingTime.equals("Action or ritual"));
@@ -2208,6 +2234,8 @@ public class Crownfall5e extends StdCommand
             { mob.tell("Armor of Agathys targets only yourself."); return false; }
             return Crownfall5eWarlockSpells.armor(mob,slot);
         }
+        if(spell.id.equals(Crownfall5eGreatOldOne2024.SUMMON) && Crownfall5eGreatOldOne2024.briefSummon(mob))
+            return ability.invoke(mob,args,null,intervention,0);
         return Crownfall5eConcentration.invoke(mob,spell,()->{
             if(spell.id.equals(Crownfall5eDruid2024.WISP))
                 return Crownfall5eDruid2024.starryWisp(mob,classTarget(mob,String.join(" ",args)),cls,record.level);
@@ -2266,7 +2294,7 @@ public class Crownfall5e extends StdCommand
             final boolean invoked=ability.invoke(mob,args,null,intervention,0);
             if(invoked && spell.id.equals("Spell_HearThoughts")) Crownfall5eAberrant2024.focusThoughts(mob);
             if(invoked && spell.concentrationSeconds>0 && (Crownfall5eFiend2024.prepared(mob,spell.id)
-                || Crownfall5eArchfey2024.prepared(mob,spell.id)) && mob.location()!=null)
+                || Crownfall5eArchfey2024.prepared(mob,spell.id) || Crownfall5eGreatOldOne2024.prepared(mob,spell.id)) && mob.location()!=null)
                 for(final Enumeration<Ability> effects=mob.location().effects();effects.hasMoreElements();)
                 {
                     final Ability effect=effects.nextElement();
@@ -2696,6 +2724,11 @@ public class Crownfall5e extends StdCommand
         {
             dis=true;
             mob.tell("Staggering Blow applies disadvantage to this save.");
+        }
+        if(Crownfall5eWarlockSpells.eldritchHexDisadvantage(mob,scoreCode))
+        {
+            dis=true;
+            mob.tell("Eldritch Hex applies disadvantage to this save.");
         }
         if(Crownfall5eBarbarian2024.advantageOnSave(mob,save)
         || (save==Crownfall5eCombat.SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(mob)))
