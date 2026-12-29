@@ -1511,7 +1511,8 @@ public class StdMOB implements MOB
 				return CMLib.combat().mayIAttackThisVessel(this, victim);
 			return false;
 		}
-		if(isEitherOfUsDead((MOB) victim))
+		if(isEitherOfUsDead((MOB) victim)
+		|| com.planet_ink.coffee_mud.Libraries.Crownfall5eFeyStep2024.charmedBy(this,(MOB)victim))
 			return false;
 		return isPermissableToFight((MOB) victim);
 	}

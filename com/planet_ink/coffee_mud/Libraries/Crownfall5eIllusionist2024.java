@@ -271,9 +271,10 @@ public final class Crownfall5eIllusionist2024
         {
             final Room room=caster.location();
             if(room==null) return false;
+            final MOB placement=anchor.isEmpty()?caster:room.fetchInhabitant(anchor);
             if(!anchor.isEmpty())
             {
-                final MOB target=room.fetchInhabitant(anchor);
+                final MOB target=placement;
                 final int feet=rangeFeet(summon(spell.id)?90:(spell.level==0?30:60),improved);
                 if(target==null || !CMLib.flags().canBeSeenBy(target,caster)
                     || !Crownfall5eSpellcasting.inSpellRange(caster,target,feet/5))
@@ -287,7 +288,7 @@ public final class Crownfall5eIllusionist2024
             final CMMsg message=CMClass.getMsg(caster,null,ability,code,"<S-NAME> cast(s) "+spell.name+".");
             if(!room.okMessage(caster,message)) return false;
             room.send(caster,message);
-            if(summon(spell.id)) return createSpirit(room);
+            if(summon(spell.id)) return createSpirit(room,placement);
             if(prop!=null)
             {
                 final Item item=object(room,prop,false);
@@ -309,7 +310,7 @@ public final class Crownfall5eIllusionist2024
             if(paid && image!=null && SILENT.equals(spell.id)) image.paid=true;
         }
 
-        private boolean createSpirit(final Room room)
+        private boolean createSpirit(final Room room, final MOB placement)
         {
             final boolean beast=BEAST.equals(spell.id);
             final MOB spirit=CMClass.getMOB("GenMob");
@@ -335,9 +336,11 @@ public final class Crownfall5eIllusionist2024
             spirit.recoverMaxState();
             spirit.resetToMaxState();
             spirit.bringToLife(room,true);
-            final int attack=Crownfall5eSpellcasting.spellAttackBonus(cls,record.level,
-                caster.charStats().getStat(Crownfall5eSpellcasting.abilityStat(cls)));
+            final int score=caster.charStats().getStat(Crownfall5eSpellcasting.abilityStat(cls));
+            final int attack=Crownfall5eSpellcasting.spellAttackBonus(cls,record.level,score);
             final Manifestation effect=new Manifestation(spell.id,spell.name,3600,false,null,slot,attack,form);
+            effect.saveDC=Crownfall5eSpellcasting.spellSaveDC(cls,record.level,score);
+            effect.position=new WeakReference<>(placement);
             effect.attach(caster,spirit);
             SPIRITS.put(caster,new WeakReference<>(effect));
             if(!Crownfall5eInitiative.enrolled(caster)) CMLib.commands().postFollow(spirit,caster,true);
@@ -461,10 +464,43 @@ public final class Crownfall5eIllusionist2024
         return "Your spirit is ordered to attack "+target.name()+".";
     }
 
+    public static String step(final MOB owner, final MOB target, final MOB charm, final boolean here, final boolean clear)
+    {
+        final Manifestation effect=spirit(owner);
+        if(effect==null || !FEY.equals(effect.id)) return "Summon a Fey Spirit before ordering Fey Step.";
+        if(clear)
+        {
+            effect.queueStep(null);
+            return "Fey Step order cleared.";
+        }
+        final MOB fey=(MOB)effect.affecting();
+        if(!here && !effect.reachable(fey,target)) return "Choose a visible anchor within 30 feet of your fey.";
+        if(charm!=null && !"MIRTHFUL".equals(effect.form)) return "The CHARM option requires a Mirthful fey.";
+        final MOB subject=charm!=null?charm:target;
+        final MOB destination=here?effect.position(fey):target;
+        if("MIRTHFUL".equals(effect.form) && !effect.canCharm(fey,destination,subject))
+            return "Choose a visible creature within 10 feet of the destination for Mirthful Fey Step.";
+        effect.queueStep(new Step(target,subject,here));
+        return "Fey Step is queued for your spirit's next turn.";
+    }
+
+    private static final class Step
+    {
+        final WeakReference<MOB> target, charm;
+        final boolean here;
+
+        Step(final MOB target, final MOB charm, final boolean here)
+        {
+            this.target=new WeakReference<>(target);
+            this.charm=new WeakReference<>(charm);
+            this.here=here;
+        }
+    }
+
     static void endTurn(final MOB caster, final long turn)
     {
         final Manifestation spirit=spirit(caster);
-        if(spirit!=null) spirit.attack(turn);
+        if(spirit!=null) spirit.takeTurn(turn);
     }
 
     public static String status(final MOB mob)
@@ -491,6 +527,9 @@ public final class Crownfall5eIllusionist2024
         private final Prop prop;
         private volatile boolean paid, realized;
         private volatile WeakReference<MOB> target;
+        private volatile WeakReference<MOB> position;
+        private Step pendingStep;
+        private int saveDC;
         private long lastTurn=Long.MIN_VALUE;
 
         Manifestation(final String id, final String name, final int seconds, final boolean real, final Prop prop,
@@ -545,11 +584,86 @@ public final class Crownfall5eIllusionist2024
                 return false;
             }
             if(affecting() instanceof MOB && invoker()!=null && !Crownfall5eInitiative.enrolled(invoker()))
-                attack(-1-Crownfall5eActiveFeatures.round());
+                takeTurn(-1-Crownfall5eActiveFeatures.round());
             return super.tick(ticking,tickID);
         }
 
-        void attack(final long turn)
+        private MOB position(final MOB fey)
+        {
+            final WeakReference<MOB> previous=position;
+            final MOB anchor=previous==null?null:previous.get();
+            final MOB owner=invoker();
+            return anchor!=null && anchor.location()==fey.location()?anchor:
+                (owner!=null && owner.location()==fey.location()?owner:fey);
+        }
+
+        private int distance(final MOB fey, final MOB target)
+        {
+            final MOB anchor=position(fey);
+            return target==anchor?0:Crownfall5eMobTopple2024.range(anchor,target);
+        }
+
+        boolean reachable(final MOB fey, final MOB target)
+        {
+            return target!=null && !target.amDead() && !target.amDestroyed() && fey.location()!=null
+                && target.location()==fey.location() && CMLib.flags().canBeSeenBy(target,fey)
+                && Crownfall5eFeyStep2024.inStepRange(distance(fey,target));
+        }
+
+        boolean canCharm(final MOB fey, final MOB anchor, final MOB target)
+        {
+            final MOB owner=invoker();
+            return owner!=null && target!=null && target!=owner && target!=fey && !target.amDead()
+                && !target.amDestroyed() && target.location()==fey.location()
+                && (target==anchor || Crownfall5eMobTopple2024.range(anchor,target)<=2)
+                && owner.mayIFight(target) && CMLib.flags().canBeSeenBy(target,fey);
+        }
+
+        synchronized void queueStep(final Step order) { pendingStep=order; }
+
+        void takeTurn(final long turn)
+        {
+            final MOB fey=(MOB)affecting();
+            if(fey==null || !alive() || fey.amDead()) return;
+            final Step order;
+            synchronized(this)
+            {
+                if(lastTurn==turn) return;
+                lastTurn=turn;
+                order=pendingStep;
+                pendingStep=null;
+            }
+            try
+            {
+                if(Crownfall5eConditions.incapacitated(fey)) return;
+                final MOB owner=invoker();
+                if(owner==null || fey.location()==null || owner.location()!=fey.location()) return;
+                if(order!=null)
+                {
+                    final MOB anchor=order.here?position(fey):order.target.get();
+                    if(order.here || reachable(fey,anchor))
+                    {
+                        position=new WeakReference<>(anchor);
+                        owner.tell("Your fey teleports with Fey Step.");
+                        if("MIRTHFUL".equals(form))
+                        {
+                            final MOB subject=order.charm.get();
+                            if(canCharm(fey,anchor,subject)) Crownfall5eFeyStep2024.mirthful(owner,fey,subject,saveDC);
+                            else owner.tell("The Mirthful target is no longer within reach.");
+                        }
+                        else if("TRICKSY".equals(form)) Crownfall5eFeyStep2024.tricksy(fey,anchor,turn);
+                    }
+                    else owner.tell("Your fey cannot reach the chosen Fey Step destination.");
+                }
+                attack(turn);
+            }
+            finally
+            {
+                if(FEY.equals(id)) Crownfall5eFeyStep2024.endTurn(fey,turn);
+            }
+        }
+
+        private void attack(final long turn)
         {
             final WeakReference<MOB> aim=target;
             final MOB foe=aim==null?null:aim.get();
@@ -557,19 +671,15 @@ public final class Crownfall5eIllusionist2024
             final MOB owner=invoker();
             if(!alive() || foe==null || spirit.amDead() || foe.amDead() || owner==null
                 || spirit.location()==null || spirit.location()!=owner.location() || foe.location()!=spirit.location()
-                || !owner.mayIFight(foe) || !spirit.mayIFight(foe) || Crownfall5eMobTopple2024.range(owner,foe)>0
-                || Crownfall5eConditions.incapacitated(spirit) || !CMLib.flags().canBeSeenBy(foe,spirit)
+                || !owner.mayIFight(foe) || !spirit.mayIFight(foe) || distance(spirit,foe)>0
+                || (!CMLib.flags().canBeSeenBy(foe,spirit) && !Crownfall5eFeyStep2024.obscures(spirit,foe))
                 || (turn>0 && !Crownfall5eInitiative.enrolled(foe))) return;
-            synchronized(this)
-            {
-                if(lastTurn==turn) return;
-                lastTurn=turn;
-            }
             final boolean beast=BEAST.equals(id);
             for(int strike=0;strike<slot/2 && !foe.amDead();strike++)
             {
                 final int die=Crownfall5eDiviner2024.roll(spirit,Crownfall5eDiviner2024.Test.ATTACK,
-                    strike==0 && "FUMING".equals(form),false);
+                    (strike==0 && "FUMING".equals(form)) || Crownfall5eFeyStep2024.obscures(foe,spirit),
+                    Crownfall5eFeyStep2024.obscures(spirit,foe));
                 if(Crownfall5eSpellcasting.attackLands(spirit,foe,die,attack,Crownfall5eCombat.armorClass(foe)))
                 {
                     final int dice=(beast?1:2)*(die==20?2:1);
@@ -584,6 +694,7 @@ public final class Crownfall5eIllusionist2024
         @Override public void unInvoke()
         {
             final Physical thing=affecting();
+            if(FEY.equals(id) && thing instanceof MOB) Crownfall5eFeyStep2024.dismiss((MOB)thing);
             super.unInvoke();
             if(thing==null || thing.amDestroyed()) return;
             final Room room=CMLib.map().roomLocation(thing);

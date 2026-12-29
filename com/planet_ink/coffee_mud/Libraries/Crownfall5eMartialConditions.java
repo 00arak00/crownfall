@@ -78,7 +78,7 @@ public final class Crownfall5eMartialConditions
     static boolean unseen(final MOB attacker, final MOB defender)
     {
         return (attacker.fetchEffect("Thief_Hide")!=null && !com.planet_ink.coffee_mud.core.CMLib.flags().canBeSeenBy(attacker,defender))
-            || active(defender,Kind.BLINDED);
+            || Crownfall5eFeyStep2024.obscures(defender,attacker) || active(defender,Kind.BLINDED);
     }
 
     static boolean attacksHaveDisadvantage(final MOB mob)

@@ -1481,6 +1481,9 @@ public class Sense extends StdLibrary implements CMFlagLibrary
 
 		final Physical seenP=(Physical)seen;
 
+		if(Crownfall5eFeyStep2024.obscures(seer,seen))
+			return false;
+
 		if((!isSeeable(seenP))&&(seer!=null))
 				return false;
 

@@ -111,8 +111,8 @@ public final class Crownfall5eSpellcasting
         final boolean conditionAdvantage=Crownfall5eMartialConditions.grantsAttackAdvantage(target);
         final boolean innate=Crownfall5eSorcerer2024.active(caster);
         final boolean advantage=!Crownfall5eRogueFeatures.suppressesAttackAdvantage(target)
-            && (aim || conditionAdvantage || innate || Crownfall5eRanger2024.precise(caster,target) || Crownfall5eRanger2024.unseenInCombat(caster,target) || (prone && (nearby || (!ranged && Crownfall5eMobTopple2024.range(caster,target)<0))) || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
-        final boolean disadvantage=(ranged && ((prone && !nearby) || threatened(caster))) || Crownfall5eRanger2024.unseenInCombat(target,caster) || Crownfall5ePaladin2024.seesFearSource(caster) || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
+            && (aim || conditionAdvantage || innate || Crownfall5eRanger2024.precise(caster,target) || Crownfall5eRanger2024.unseenInCombat(caster,target) || Crownfall5eFeyStep2024.obscures(target,caster) || (prone && (nearby || (!ranged && Crownfall5eMobTopple2024.range(caster,target)<0))) || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
+        final boolean disadvantage=Crownfall5eFeyStep2024.obscures(caster,target) || (ranged && ((prone && !nearby) || threatened(caster))) || Crownfall5eRanger2024.unseenInCombat(target,caster) || Crownfall5ePaladin2024.seesFearSource(caster) || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
             || (Crownfall5eMonkFocus2024.dodgeActive(target) && CMLib.flags().canBeSeenBy(caster,target));
         if(innate && advantage && !disadvantage) caster.tell("Innate Sorcery grants advantage on the spell attack.");
         return Crownfall5eDiviner2024.roll(caster,Crownfall5eDiviner2024.Test.ATTACK,advantage,disadvantage);

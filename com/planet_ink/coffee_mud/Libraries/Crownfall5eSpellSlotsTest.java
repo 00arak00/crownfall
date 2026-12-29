@@ -148,7 +148,20 @@ public class Crownfall5eSpellSlotsTest
   verifyAbjurer(d20Rolls);
   verifyDiviner(d20Rolls);
   verifyIllusionist();
+  verifyFeyStep();
   verifyRitualCasting(command);
+ }
+
+ private static void verifyFeyStep()
+ {
+  require(Crownfall5eFeyStep2024.inStepRange(-1) && Crownfall5eFeyStep2024.inStepRange(6)
+      && !Crownfall5eFeyStep2024.inStepRange(7),"Fey Step uses a 30-foot limit when range is known");
+  require(!Crownfall5eFeyStep2024.inCube(-1) && Crownfall5eFeyStep2024.inCube(0)
+      && Crownfall5eFeyStep2024.inCube(1) && !Crownfall5eFeyStep2024.inCube(2),
+      "Tricksy includes known nearby creatures instead of darkening the whole room");
+  final FakeMob owner=new FakeMob();
+  require(Crownfall5eIllusionist2024.step(owner.mob,null,null,true,false).contains("Summon a Fey Spirit"),
+      "Fey Step requires an active fey");
  }
 
  private static void verifyIllusionist()

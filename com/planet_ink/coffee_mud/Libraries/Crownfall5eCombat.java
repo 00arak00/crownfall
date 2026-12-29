@@ -581,7 +581,7 @@ public final class Crownfall5eCombat
         final boolean proneTarget=Crownfall5eMobTopple2024.prone(defender);
         final boolean downed=Crownfall5eConditions.downed(defender) || Crownfall5eMartialConditions.unconscious(defender);
         final boolean studied=Crownfall5eFighterFeatures.studied(attacker,defender);
-        final boolean disadvantage=patientDefense||mastery.disadvantage||Crownfall5eMartialConditions.attacksHaveDisadvantage(attacker)
+        final boolean disadvantage=patientDefense||mastery.disadvantage||Crownfall5eFeyStep2024.obscures(attacker,defender)||Crownfall5eMartialConditions.attacksHaveDisadvantage(attacker)
             || Crownfall5ePaladin2024.seesFearSource(attacker)
             || Crownfall5eRanger2024.unseenInCombat(defender,attacker)
             ||Crownfall5eTopple2024.attackDisadvantage(

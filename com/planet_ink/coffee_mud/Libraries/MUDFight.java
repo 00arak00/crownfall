@@ -2955,6 +2955,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				msg.tool() instanceof Ability && Crownfall5eSpellcasting.isSpellAbility((Ability)msg.tool())));
 		if(msg.value()>0)
 		{
+			Crownfall5eFeyStep2024.damaged(target);
 			Crownfall5eRest.interrupt(target,"taking damage");
 			Crownfall5eWarlock2024.interrupt(target);
 			Crownfall5eWizardTranscription.interrupt(target);

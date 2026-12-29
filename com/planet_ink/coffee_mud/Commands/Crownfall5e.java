@@ -63,6 +63,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eEvoker2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eAbjurer2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eDiviner2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eIllusionist2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eFeyStep2024;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_DispelMagic;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_Fireball;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_Frost;
@@ -166,7 +167,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E CLASS <class>      Choose your core 5e class (once)\n"
                 + "  5E SUBCLASS [name|LIST] Choose or show a subclass for your class\n"
                 + "  5E EVOKER [SAVANT <spell ID>] Show Evoker features or claim a Savant spell\n"
-                + "  5E ILLUSIONIST [SAVANT|CANTRIP|SELF|RECHARGE|REALITY|CROSS|ORDER]  Illusionist features\n"
+                + "  5E ILLUSIONIST [SAVANT|CANTRIP|SELF|RECHARGE|REALITY|CROSS|ORDER|STEP]  Illusionist features\n"
                 + "  5E DIVINER [SAVANT <spell ID>|PORTENT <die> <ATTACK|CHECK|SAVE|ANY> [creature]|EYE <mode>]  Diviner features\n"
                 + "  5E ABJURER [SAVANT <spell ID>|RECHARGE <slot>|PROJECT <ally>|COUNTER <caster>]  Abjurer features\n"
                 + "  5E STYLE [style]      Choose/show Fighting Style (Archery, Defense, Dueling)\n"
@@ -1467,12 +1468,22 @@ public class Crownfall5e extends StdCommand
             result=Crownfall5eIllusionist2024.ready(mob,args.get(3).equalsIgnoreCase("ON"));
         else if(args.size()<=4 && option.equals("REALITY")) result=Crownfall5eIllusionist2024.reality(mob,args.size()==3?"":args.get(3));
         else if(args.size()==3 && option.equals("CROSS")) result=Crownfall5eIllusionist2024.cross(mob);
+        else if(args.size()>=4 && option.equals("STEP"))
+        {
+            int modifier=4;
+            while(modifier<args.size() && !args.get(modifier).equalsIgnoreCase("CHARM")) modifier++;
+            final String name=String.join(" ",args.subList(3,modifier));
+            final boolean here=name.equalsIgnoreCase("HERE"), clear=name.equalsIgnoreCase("OFF");
+            final MOB subject=modifier+1<args.size()?classTarget(mob,String.join(" ",args.subList(modifier+1,args.size()))):null;
+            if(modifier<args.size() && (clear || subject==null)) result="Choose a creature after CHARM.";
+            else result=Crownfall5eIllusionist2024.step(mob,here||clear?null:classTarget(mob,name),subject,here,clear);
+        }
         else if(args.size()>=4 && option.equals("ORDER"))
         {
             final String target=String.join(" ",args.subList(3,args.size()));
             result=Crownfall5eIllusionist2024.order(mob,classTarget(mob,target),target.equalsIgnoreCase("OFF"));
         }
-        else result="Use 5E ILLUSIONIST [SAVANT <spell ID>|CANTRIP <spell ID>|SELF <ON|OFF>|RECHARGE <slot>|REALITY [direction]|CROSS|ORDER <creature|OFF>].";
+        else result="Use 5E ILLUSIONIST [SAVANT <spell ID>|CANTRIP <spell ID>|SELF <ON|OFF>|RECHARGE <slot>|REALITY [direction]|CROSS|ORDER <creature|OFF>|STEP <creature|HERE|OFF> [CHARM <creature>]].";
         if(result!=null) mob.tell(result);
     }
 
@@ -2313,6 +2324,7 @@ public class Crownfall5e extends StdCommand
         catch(final NumberFormatException e) { mob.tell("The ability-check DC must be a number."); return; }
         if((dc<1)||(dc>50)) { mob.tell("The DC must be between 1 and 50."); return; }
         boolean proficient=false, expertise=false, advantage=false, disadvantage=false, useStroke=false, useTactical=false, primal=false;
+        MOB socialTarget=null;
         for(int i=4;i<commands.size();i++)
         {
             final String option=commands.get(i).toUpperCase();
@@ -2327,6 +2339,16 @@ public class Crownfall5e extends StdCommand
                 if(!Crownfall5eRanger2024.tracksQuarry(mob,skill))
                 { mob.tell("TRACKMARK requires an active Hunter's Mark and a Perception or Survival check to find its target."); return; }
                 advantage=true;
+            }
+            else if(option.equals("AGAINST"))
+            {
+                if(socialTarget!=null || i+1>=commands.size()
+                    || (skill!=Crownfall5eCombat.Skill.PERSUASION && skill!=Crownfall5eCombat.Skill.DECEPTION
+                        && skill!=Crownfall5eCombat.Skill.INTIMIDATION && skill!=Crownfall5eCombat.Skill.PERFORMANCE))
+                { mob.tell("Use AGAINST <creature> with a social skill check."); return; }
+                socialTarget=classTarget(mob,commands.get(++i));
+                if(socialTarget==null || socialTarget==mob)
+                { mob.tell("Choose another creature in this room for the social check."); return; }
             }
             else if(option.equals("TACTICAL"))
             { if(useTactical||useStroke) { mob.tell("Choose one check recovery option."); return; } useTactical=true; }
@@ -2348,6 +2370,11 @@ public class Crownfall5e extends StdCommand
         proficient|=Crownfall5eBarbarian2024.knowsSkill(mob,skill);
         disadvantage|=Crownfall5ePaladin2024.seesFearSource(mob) || Crownfall5eWarlockSpells.hexDisadvantage(mob,stat);
         advantage|=stat==CharStats.STAT_STRENGTH && Crownfall5eActiveFeatures.isRaging(mob);
+        if(Crownfall5eFeyStep2024.charmedBy(socialTarget,mob))
+        {
+            advantage=true;
+            mob.tell("The Charmed condition grants advantage on this social check.");
+        }
         final int portent=Crownfall5eDiviner2024.replacement(mob,Crownfall5eDiviner2024.Test.CHECK);
         final int first=portent==0?Crownfall5eCombat.rollD20(false,false):portent;
         final int second=(portent==0 && (advantage||disadvantage))?Crownfall5eCombat.rollD20(false,false):0;
