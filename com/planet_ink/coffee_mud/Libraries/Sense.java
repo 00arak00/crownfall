@@ -1517,7 +1517,7 @@ public class Sense extends StdLibrary implements CMFlagLibrary
 			{
 				if((isGlowing(seenP))||(isLightSource(seer)))
 					return true;
-				if(canSeeInDark(seer)||Crownfall5eDiviner2024.darkvision(seer,seenP))
+				if(canSeeInDark(seer)||Crownfall5eDiviner2024.darkvision(seer,seenP)||Crownfall5eWildHeart2024.darkvision(seer,seenP))
 					return true;
 				if((!isGolem(seenP))&&(canSeeInfrared(seer))&&(seenP instanceof MOB))
 					return true;
@@ -1553,7 +1553,7 @@ public class Sense extends StdLibrary implements CMFlagLibrary
 
 			if(isLightSource(seer))
 				return true;
-			if(canSeeInDark(seer)||Crownfall5eDiviner2024.darkvision(seer,seenP))
+			if(canSeeInDark(seer)||Crownfall5eDiviner2024.darkvision(seer,seenP)||Crownfall5eWildHeart2024.darkvision(seer,seenP))
 				return true;
 			return false;
 		}

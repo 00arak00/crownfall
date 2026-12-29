@@ -671,6 +671,7 @@ public final class Crownfall5eInitiative
     {
         Crownfall5eFiend2024.tick(mob);
         Crownfall5eArchfey2024.tick(mob);
+        Crownfall5eWildHeart2024.tick(mob);
         final long owned=ownedTurn(mob);
         Crownfall5eWildSurges.turn(mob,owned);
         if(owned==0) Crownfall5eBerserker2024.repeatSave(mob,true);

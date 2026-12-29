@@ -76,6 +76,15 @@ public final class Crownfall5eMovement
         return true;
     }
 
+    static boolean dashAndDisengage(final MOB mob)
+    {
+        final Allowance move=Crownfall5eInitiative.movement(mob);
+        if(move==null) return false;
+        move.dash();
+        move.disengage();
+        return true;
+    }
+
     static boolean aberrantEscape(final MOB mob)
     {
         final Allowance move=Crownfall5eInitiative.movement(mob);

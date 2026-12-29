@@ -23,7 +23,7 @@ public final class Crownfall5eSubclasses
     static
     {
         final Map<String,List<String>> o=new LinkedHashMap<String,List<String>>();
-        o.put("BARBARIAN",list("BERSERKER","TOTEM_WARRIOR"));
+        o.put("BARBARIAN",list("BERSERKER","WILD_HEART"));
         o.put("BARD",list("LORE","VALOR"));
         o.put("CLERIC",list("KNOWLEDGE","LIFE","LIGHT","NATURE","TEMPEST","TRICKERY","WAR"));
         o.put("DRUID",list("LAND","MOON"));
@@ -67,6 +67,8 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
+        if("BARBARIAN".equals(normalize(className)) && ("PATHOFTHEWILDHEART".equals(normalize(subclass))
+            || "TOTEMWARRIOR".equals(normalize(subclass)))) return "WILD_HEART";
         if("BARBARIAN".equals(normalize(className)) && "PATHOFTHEBERSERKER".equals(normalize(subclass))) return "BERSERKER";
         if("WARLOCK".equals(normalize(className)) && "CELESTIALPATRON".equals(normalize(subclass))) return "CELESTIAL";
         if("WARLOCK".equals(normalize(className)) && "GREATOLDONEPATRON".equals(normalize(subclass))) return "GREAT_OLD_ONE";
@@ -97,7 +99,8 @@ public final class Crownfall5eSubclasses
         final Tattoo first=mob.findTattooStartsWith(PREFIX);
         final Tattoo t=first==null?Crownfall5eCharacterData.findByName(mob,PREFIX):first;
         if(t==null) return "";
-        return t.getTattooName().substring(PREFIX.length());
+        final String saved=t.getTattooName().substring(PREFIX.length());
+        return "TOTEMWARRIOR".equals(normalize(saved))?"WILD_HEART":saved;
     }
     public static boolean canChoose(final MOB mob, final String className, final int level, final String subclass)
     { return mob!=null && level>=choiceLevel(className) && supports(className,subclass) && selected(mob).length()==0; }
@@ -130,6 +133,9 @@ public final class Crownfall5eSubclasses
             return c+" subclass choice is available at level "+choiceLevel(c)+". Options: "+join(choices)+". "+milestones(c,level)+". Selection records the archetype; most subclass abilities are not yet mechanically implemented.";
         if(!supports(c,subclass)) return "The recorded subclass does not belong to "+c+".";
         final String chosen=canonicalChoice(c,subclass);
+        if(c.equals("BARBARIAN") && chosen.equals("WILD_HEART"))
+            return "Barbarian / Path of the Wild Heart (level "+level+"). Level 3: Animal Speaker and Rage of the Wilds. "
+                +"Level 6: Aspect of the Wilds. Level 10: Nature Speaker. Level 14: Power of the Wilds. Use 5E WILDHEART.";
         if(c.equals("BARBARIAN") && chosen.equals("BERSERKER"))
             return "Barbarian / Path of the Berserker (level "+level+"). Level 3: Frenzy. Level 6: Mindless Rage. "
                 +"Level 10: Retaliation. Level 14: Intimidating Presence. Use 5E BERSERKER.";

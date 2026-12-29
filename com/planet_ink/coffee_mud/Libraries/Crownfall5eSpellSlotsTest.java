@@ -18,6 +18,7 @@ import com.planet_ink.coffee_mud.Common.DefaultPhyStats;
 import com.planet_ink.coffee_mud.Common.interfaces.CharStats;
 import com.planet_ink.coffee_mud.Common.interfaces.CMMsg;
 import com.planet_ink.coffee_mud.Common.interfaces.PhyStats;
+import com.planet_ink.coffee_mud.Items.interfaces.Weapon;
 import com.planet_ink.coffee_mud.Libraries.interfaces.DiceLibrary;
 import com.planet_ink.coffee_mud.Libraries.interfaces.LanguageLibrary;
 import com.planet_ink.coffee_mud.Locales.interfaces.Room;
@@ -159,7 +160,39 @@ public class Crownfall5eSpellSlotsTest
   verifyGreatOldOne();
   verifyCelestial();
   verifyBerserker();
+  verifyWildHeart();
   verifyRitualCasting(command);
+ }
+
+ private static void verifyWildHeart()
+ {
+  final FakeMob wild=new FakeMob();
+  Crownfall5eCharacterData.save(wild.mob,Crownfall5eCombat.CoreClass.BARBARIAN,Crownfall5eCombat.xpForLevel(3));
+  wild.mob.addTattoo("CROWNfall5E_SUBCLASS:TOTEM_WARRIOR");
+  require(Crownfall5eSubclasses.supports("BARBARIAN","Path of the Wild Heart")
+      && Crownfall5eSubclasses.selected(wild.mob).equals("WILD_HEART"),"legacy Totem Warrior selection enables Wild Heart");
+  require(Crownfall5eConcentration.canCastRitual(wild.mob,Crownfall5eSpellCatalog.find(Crownfall5eWildHeart2024.BEAST))
+      && Crownfall5eConcentration.canCastRitual(wild.mob,Crownfall5eSpellCatalog.find(Crownfall5eWildHeart2024.SPEAK))
+      && !Crownfall5eConcentration.canCastRitual(wild.mob,Crownfall5eSpellCatalog.find(Crownfall5eWildHeart2024.NATURE)),
+      "Animal Speaker grants only its rituals at level 3");
+  require(Crownfall5eWildHeart2024.selectAspect(wild.mob,"OWL").contains("level 6"),"Aspect unlocks at level 6");
+  Crownfall5eCharacterData.save(wild.mob,Crownfall5eCombat.CoreClass.BARBARIAN,Crownfall5eCombat.xpForLevel(10));
+  require(Crownfall5eConcentration.canCastRitual(wild.mob,Crownfall5eSpellCatalog.find(Crownfall5eWildHeart2024.NATURE)),
+      "Nature Speaker grants Commune with Nature at level 10");
+  require(Crownfall5eWildHeart2024.selectAspect(wild.mob,"OWL").contains("Aspect of the Wilds: OWL"),"first Aspect applies immediately");
+  require(Crownfall5eWildHeart2024.selectAspect(wild.mob,"SALMON").contains("long rest"),"later Aspect change queues");
+  Crownfall5eWildHeart2024.rest(wild.mob,false);
+  require(Crownfall5eWildHeart2024.status(wild.mob).contains("Aspect: OWL"),"short rest preserves current Aspect");
+  Crownfall5eWildHeart2024.rest(wild.mob,true);
+  require(Crownfall5eWildHeart2024.status(wild.mob).contains("Aspect: SALMON"),"completed long rest switches Aspect");
+  require(Crownfall5eWildHeart2024.bearType(-1,CMMsg.TYP_FIRE,false)
+      && Crownfall5eWildHeart2024.bearType(Weapon.TYPE_FROSTING,CMMsg.TYP_COLD,false)
+      && !Crownfall5eWildHeart2024.bearType(Weapon.TYPE_BURSTING,-1,true)
+      && !Crownfall5eWildHeart2024.bearType(Weapon.TYPE_CORRUPTING,CMMsg.TYP_UNDEAD,false)
+      && !Crownfall5eWildHeart2024.bearType(Weapon.TYPE_STULTIFYING,CMMsg.TYP_MIND,false)
+      && !Crownfall5eWildHeart2024.bearType(Weapon.TYPE_LASERING,CMMsg.TYP_LASER,false),"Bear excludes Force, Necrotic, Psychic, and Radiant");
+  require(Crownfall5eWildHeart2024.ramSize("LARGE",200,false)
+      && !Crownfall5eWildHeart2024.ramSize("HUGE",72,true),"Ram honors declared creature size");
  }
 
  private static void verifyBerserker()

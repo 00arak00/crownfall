@@ -211,6 +211,7 @@ public final class Crownfall5eConcentration
             || Crownfall5eWizard2024.armorBlocksSpells(caster)) return false;
         final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(caster);
         if(record.characterClass==null) return false;
+        if(Crownfall5eWildHeart2024.ritual(caster,spell.id)) return true;
         if(record.characterClass==Crownfall5eCombat.CoreClass.WARLOCK && Crownfall5eInvocations.tomeGrants(caster,spell.id)) return true;
         if(!spell.availableTo(record.characterClass.name())) return false;
         final String className=record.characterClass.name();
@@ -223,6 +224,7 @@ public final class Crownfall5eConcentration
 
     private static Ability nativeAbility(final MOB caster, final String id)
     {
+        if(Crownfall5eWildHeart2024.ritual(caster,id)) return Crownfall5eWildHeart2024.ritualAbility(caster,id);
         for(final Enumeration<Ability> abilities=caster.allAbilities();abilities.hasMoreElements();)
         {
             final Ability ability=abilities.nextElement();
@@ -247,7 +249,12 @@ public final class Crownfall5eConcentration
         final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(id);
         if(Crownfall5eWizard2024.armorBlocksSpells(caster)) return "Remove armor or your shield before casting a Wizard ritual.";
         if(!canCastRitual(caster,spell))
-            return "Choose a mapped ritual from your prepared list or your Wizard spellbook.";
+            return "Choose a mapped ritual from your prepared list, spellbook, or class features.";
+        if(Crownfall5eWildHeart2024.ritual(caster,spell.id))
+        {
+            final String problem=com.planet_ink.coffee_mud.Abilities.Spells.Crownfall5eWildRitual.validate(caster,spell.id,args);
+            if(problem!=null) return problem;
+        }
         if(nativeAbility(caster,spell.id)==null)
             return "You must also know the mapped CoffeeMud ability "+spell.id+".";
         if(!canConcentrate(caster) || caster.isInCombat() || Crownfall5eInitiative.enrolled(caster) || caster.location()==null)
@@ -292,6 +299,15 @@ public final class Crownfall5eConcentration
         {
             if(!end(caster,cast)) return;
             success=ability.invoke(caster,cast.ritualArgs,null,false,0);
+        }
+        if(success && Crownfall5eWildHeart2024.SPEAK.equals(cast.spell.id) && Crownfall5eWildHeart2024.ritual(caster,cast.spell.id))
+        {
+            final Ability effect=caster.fetchEffect(cast.spell.id);
+            if(effect!=null)
+            {
+                final long tick=com.planet_ink.coffee_mud.core.CMProps.getTickMillis();
+                effect.setStat("TICKDOWN",Long.toString((600000L+tick-1)/tick));
+            }
         }
         caster.tell(success ? "You completed the ritual without spending a spell slot." : "The ritual failed to invoke.");
     }

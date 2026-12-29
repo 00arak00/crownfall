@@ -797,8 +797,8 @@ public final class Crownfall5eIllusionist2024
             {
                 final boolean guided=Crownfall5eCelestial2024.takeGuidance(foe);
                 final Crownfall5eWildMagic2024.Roll roll=Crownfall5eWildMagic2024.roll(spirit,Crownfall5eDiviner2024.Test.ATTACK,
-                    !Crownfall5eClockwork2024.inTrance(foe) && (guided || (strike==0 && "FUMING".equals(form)) || Crownfall5eFeyStep2024.obscures(foe,spirit)),
-                    Crownfall5eFeyStep2024.obscures(spirit,foe),null);
+                    !Crownfall5eClockwork2024.inTrance(foe) && (guided || Crownfall5eWildHeart2024.wolf(spirit,foe) || (strike==0 && "FUMING".equals(form)) || Crownfall5eFeyStep2024.obscures(foe,spirit)),
+                    Crownfall5eFeyStep2024.obscures(spirit,foe) || Crownfall5eWildHeart2024.lion(spirit,foe),null);
                 final int die=roll.natural;
                 if(Crownfall5eSpellcasting.attackLands(spirit,foe,die,attack+roll.modifier,Crownfall5eCombat.armorClass(foe)))
                 {

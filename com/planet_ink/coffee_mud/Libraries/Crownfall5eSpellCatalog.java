@@ -77,6 +77,10 @@ public final class Crownfall5eSpellCatalog
     }
 
     private static final Spell[] SPELLS = {
+        new Spell(Crownfall5eWildHeart2024.BEAST,"Beast Sense",2,"","Ritual","Touch","Up to 1 hour",
+            "Share a willing beast's senses.",3600,true),
+        new Spell(Crownfall5eWildHeart2024.NATURE,"Commune with Nature",5,"","Ritual","Self","Instantaneous",
+            "Learn up to three facts from nearby mapped rooms in wilderness or a natural cave.",0,true),
         new Spell(Crownfall5eCelestial2024.BOLT,"Guiding Bolt",1,"","Action","120 feet","1 round",
             "A ranged spell attack for radiant damage, scaled with the slot, followed by advantage on the next attack.",true,true,false),
         new Spell(Crownfall5eCelestial2024.DAYLIGHT,"Daylight",3,"","Action","60 feet","1 hour",

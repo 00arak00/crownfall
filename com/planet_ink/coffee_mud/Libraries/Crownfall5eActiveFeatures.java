@@ -73,7 +73,9 @@ public final class Crownfall5eActiveFeatures
         return false;
     }
 
-    public static String activateRage(final MOB mob)
+    public static String activateRage(final MOB mob) { return activateRage(mob,null); }
+
+    static String activateRage(final MOB mob, final Crownfall5eWildHeart2024.RageForm form)
     {
         if(mob==null) return "No character.";
         synchronized(mob) {
@@ -97,6 +99,7 @@ public final class Crownfall5eActiveFeatures
             }
             Crownfall5eConcentration.onRage(mob);
             Crownfall5eBerserker2024.enterRage(mob);
+            Crownfall5eWildHeart2024.beginRage(mob,form);
             clearLegacyRage(mob);
             return "You enter a Rage. Strength-based weapon and unarmed attacks gain +"+Crownfall5eFeatures.rageDamage(r.level)
                 +" damage. Maintain your Rage by attacking or using 5E RAGE EXTEND.";
@@ -154,6 +157,7 @@ public final class Crownfall5eActiveFeatures
         synchronized(mob) {
             final Crownfall5eActionTiming2024.State s=TIMING.get(mob);
             if(s!=null) s.endRage(); // Do not refund the bonus action.
+            Crownfall5eWildHeart2024.endRage(mob);
             clearLegacyRage(mob);
         }
     }

@@ -52,6 +52,8 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eBarbarian2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eBerserker2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildHeart2024;
+import com.planet_ink.coffee_mud.Abilities.Spells.Crownfall5eWildRitual;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eRest;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
 import com.planet_ink.coffee_mud.core.CMath;
@@ -228,6 +230,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E UNPREPARE <ability ID> Remove a preparation when above your class limit\n"
                 + "  5E PREPARED           Show your prepared spells\n"
                 + "  5E SPEND <resource> [amount]  Spend a class resource\n"
+                + "  5E WILDHEART [RAGE|ASPECT|EAGLE|RAM|SENSE]  Path of the Wild Heart features\n"
                 + "  5E BERSERKER [RETALIATE|PRESENCE]  Path of the Berserker features\n"
                 + "  5E RAGE [OFF|EXTEND|RECOVERY]  Manage Barbarian Rage\n"
                 + "  5E RAGE POUNCE <ADVANCE|RETREAT> <steps>  Move while entering Rage\n"
@@ -640,6 +643,22 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("SPEND"))
         {
             spendResource(mob,commands);
+            return false;
+        }
+        if(sub.equals("WILDHEART") || sub.equals("WILD_HEART"))
+        {
+            final String option=commands.size()>2?commands.get(2).toUpperCase(java.util.Locale.ROOT):"";
+            final String text=String.join(" ",commands.subList(Math.min(3,commands.size()),commands.size()));
+            final String result;
+            if(option.isEmpty()) result=Crownfall5eWildHeart2024.status(mob);
+            else if(option.equals("RAGE")) result=Crownfall5eWildHeart2024.rage(mob,commands.subList(3,commands.size()));
+            else if(option.equals("ASPECT")) result=Crownfall5eWildHeart2024.selectAspect(mob,text);
+            else if(option.equals("EAGLE") && text.isEmpty()) result=Crownfall5eWildHeart2024.eagle(mob);
+            else if(option.equals("RAM") && (text.equalsIgnoreCase("ON") || text.equalsIgnoreCase("OFF")))
+                result=Crownfall5eWildHeart2024.ramMode(mob,text.equalsIgnoreCase("ON"));
+            else if(option.equals("SENSE") && text.isEmpty()) result=Crownfall5eWildRitual.sense(mob);
+            else result="Use 5E WILDHEART [RAGE <animal> [power]|ASPECT <animal|OFF>|EAGLE|RAM <ON|OFF>|SENSE].";
+            if(result!=null) mob.tell(result);
             return false;
         }
         if(sub.equals("BERSERKER"))
