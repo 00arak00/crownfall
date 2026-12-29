@@ -55,7 +55,7 @@ public final class Crownfall5eIllusionist2024
         return level>=3 && "ILLUSION".equals(Crownfall5eSubclasses.selected(mob))?level:0;
     }
 
-    public static boolean summon(final String id) { return BEAST.equals(id) || FEY.equals(id) || Crownfall5eDraconic2024.DRAGON.equals(id); }
+    public static boolean summon(final String id) { return BEAST.equals(id) || FEY.equals(id) || Crownfall5eDraconic2024.DRAGON.equals(id) || Crownfall5eCelestial2024.SUMMON.equals(id); }
 
     public static boolean alwaysPrepared(final MOB mob, final String id)
     {
@@ -197,8 +197,9 @@ public final class Crownfall5eIllusionist2024
             bonus=minor && level>0 && (args.isEmpty() || !args.get(0).equalsIgnoreCase("ACTION"));
             if(minor && level>0 && !bonus) args.remove(0);
             final boolean summoning=summon(spell.id);
-            spectral=summoning && !dragon && level>=6 && (free || (!args.isEmpty() && args.get(0).equalsIgnoreCase("ILLUSION")));
-            if(summoning && !dragon && !args.isEmpty() && args.get(0).equalsIgnoreCase("ILLUSION")) args.remove(0);
+            final boolean celestial=Crownfall5eCelestial2024.SUMMON.equals(spell.id);
+            spectral=summoning && !dragon && !celestial && level>=6 && (free || (!args.isEmpty() && args.get(0).equalsIgnoreCase("ILLUSION")));
+            if(summoning && !dragon && !celestial && !args.isEmpty() && args.get(0).equalsIgnoreCase("ILLUSION")) args.remove(0);
             improved=level>0 && (spell.illusion || spectral);
             if(free && caster.findTattoo(FREE+spell.id)!=null)
                 throw new IllegalArgumentException("That free phantasmal casting returns after a long rest.");
@@ -214,6 +215,14 @@ public final class Crownfall5eIllusionist2024
                 if(dragonElement==null || !dragonElement.basic() || dragonBreath==null || !dragonBreath.basic() || args.size()>2)
                     throw new IllegalArgumentException("Choose ACID, COLD, FIRE, LIGHTNING, or POISON as shared resistance and optional breath type.");
                 form=dragonElement.name();
+                prop=null;
+                sound="";
+            }
+            else if(celestial)
+            {
+                form=args.isEmpty()?"AVENGER":mode;
+                if(args.size()>1 || !("AVENGER".equals(form) || "DEFENDER".equals(form)))
+                    throw new IllegalArgumentException("Choose AVENGER or DEFENDER for Summon Celestial.");
                 prop=null;
                 sound="";
             }
@@ -328,9 +337,10 @@ public final class Crownfall5eIllusionist2024
         {
             final boolean beast=BEAST.equals(spell.id);
             final boolean dragon=Crownfall5eDraconic2024.DRAGON.equals(spell.id);
+            final boolean celestial=Crownfall5eCelestial2024.SUMMON.equals(spell.id);
             final MOB spirit=CMClass.getMOB("GenMob");
             if(spirit==null) return false;
-            final String kind=dragon?"draconic":beast?"bestial":"fey";
+            final String kind=dragon?"draconic":celestial?"celestial":beast?"bestial":"fey";
             final String name=(spectral?"a spectral ":"a ")+kind+" spirit";
             spirit.setName(name);
             spirit.setDisplayText(name+" waits here.");
@@ -340,7 +350,7 @@ public final class Crownfall5eIllusionist2024
             final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(caster);
             final String cls=record.characterClass.name();
             spirit.basePhyStats().setLevel(record.level);
-            if(dragon || "AIR".equals(form)) spirit.basePhyStats().setDisposition(PhyStats.IS_FLYING);
+            if(dragon || celestial || "AIR".equals(form)) spirit.basePhyStats().setDisposition(PhyStats.IS_FLYING);
             if(dragon)
             {
                 spirit.basePhyStats().setSensesMask(PhyStats.CAN_SEE_DARK);
@@ -353,7 +363,14 @@ public final class Crownfall5eIllusionist2024
                     spirit.addTattoo("CROWNFALL5E_IMMUNE:"+condition);
             }
             if("WATER".equals(form)) spirit.basePhyStats().setDisposition(PhyStats.IS_SWIMMING);
-            spirit.baseState().setHitPoints(dragon?dragonHP(slot):spiritHP(beast,form,slot,free));
+            if(celestial)
+            {
+                spirit.basePhyStats().setSensesMask(PhyStats.CAN_SEE_DARK);
+                spirit.addTattoo("CROWNFALL5E_TYPE:CELESTIAL");
+                spirit.addTattoo("CROWNFALL5E_IMMUNE:CHARMED");
+                spirit.addTattoo("CROWNFALL5E_IMMUNE:FRIGHTENED");
+            }
+            spirit.baseState().setHitPoints(dragon?dragonHP(slot):celestial?40+10*(slot-5):spiritHP(beast,form,slot,free));
             spirit.addTattoo("SYSTEM_SUMMONED");
             spirit.addTattoo("SUMMONED_BY:"+caster.Name());
             final Ability noXP=CMClass.getAbility("Prop_ModExperience","0");
@@ -487,8 +504,12 @@ public final class Crownfall5eIllusionist2024
         Ability ability=mob.fetchEffect(BEAST);
         if(ability==null) ability=mob.fetchEffect(FEY);
         if(ability==null) ability=mob.fetchEffect(Crownfall5eDraconic2024.DRAGON);
-        return ability instanceof Manifestation
-            ?(Crownfall5eDraconic2024.DRAGON.equals(ability.ID())?14:13)+((Manifestation)ability).slot:-1;
+        if(ability==null) ability=mob.fetchEffect(Crownfall5eCelestial2024.SUMMON);
+        if(!(ability instanceof Manifestation)) return -1;
+        final Manifestation spirit=(Manifestation)ability;
+        if(Crownfall5eCelestial2024.SUMMON.equals(spirit.id))
+            return 11+spirit.slot+("DEFENDER".equals(spirit.form)?2:0);
+        return (Crownfall5eDraconic2024.DRAGON.equals(spirit.id)?14:13)+spirit.slot;
     }
 
     static boolean dragonResistance(final MOB mob, final int type, final int code)
@@ -515,6 +536,29 @@ public final class Crownfall5eIllusionist2024
             return "Choose a visible foe in your spirit's room.";
         effect.target=new WeakReference<>(target);
         return "Your spirit is ordered to attack "+target.name()+".";
+    }
+
+    public static String celestialOrder(final MOB mob, final MOB target, final boolean clear)
+    {
+        final Manifestation effect=spirit(mob);
+        return effect==null || !Crownfall5eCelestial2024.SUMMON.equals(effect.id)
+            ?"You have no active celestial spirit.":order(mob,target,clear);
+    }
+
+    public static String celestialTouch(final MOB mob, final MOB target)
+    {
+        final Manifestation effect=spirit(mob);
+        if(effect==null || !Crownfall5eCelestial2024.SUMMON.equals(effect.id)) return "You have no active celestial spirit.";
+        final MOB spirit=(MOB)effect.affecting();
+        if(target==null || target==spirit || target.amDead() || target.location()!=spirit.location()
+            || effect.distance(spirit,target)>0 || !CMLib.flags().canBeSeenBy(target,spirit))
+            return "Choose a nearby creature for the celestial's Healing Touch.";
+        synchronized(effect)
+        {
+            if(effect.touchSpent) return "That celestial has used Healing Touch.";
+            effect.touchTarget=new WeakReference<>(target);
+        }
+        return "Your celestial will use Healing Touch on "+target.name(mob)+" on its next turn.";
     }
 
     public static String step(final MOB owner, final MOB target, final MOB charm, final boolean here, final boolean clear)
@@ -582,6 +626,8 @@ public final class Crownfall5eIllusionist2024
         private volatile WeakReference<MOB> target;
         private volatile WeakReference<MOB> position;
         private Step pendingStep;
+        private WeakReference<MOB> touchTarget;
+        private boolean touchSpent;
         private int saveDC;
         private Element dragonElement, dragonBreath;
         private long lastTurn=Long.MIN_VALUE;
@@ -709,12 +755,29 @@ public final class Crownfall5eIllusionist2024
                     }
                     else owner.tell("Your fey cannot reach the chosen Fey Step destination.");
                 }
-                attack(turn);
+                if(!healCelestial(fey,owner)) attack(turn);
             }
             finally
             {
                 if(FEY.equals(id)) Crownfall5eFeyStep2024.endTurn(fey,turn);
             }
+        }
+
+        private boolean healCelestial(final MOB spirit, final MOB owner)
+        {
+            final MOB target;
+            synchronized(this)
+            {
+                if(touchTarget==null || touchSpent) return false;
+                target=touchTarget.get();
+                touchTarget=null;
+                if(target==null || target.amDead() || target.location()!=spirit.location()
+                    || distance(spirit,target)>0 || !CMLib.flags().canBeSeenBy(target,spirit)) return false;
+                touchSpent=true;
+            }
+            final int hp=Crownfall5eConditions.healAmount(target,CMLib.dice().roll(2,8,slot));
+            owner.tell("Your celestial's Healing Touch restores "+hp+" HP to "+target.name(owner)+".");
+            return true;
         }
 
         private void attack(final long turn)
@@ -725,19 +788,30 @@ public final class Crownfall5eIllusionist2024
             final MOB owner=invoker();
             if(!alive() || foe==null || spirit.amDead() || foe.amDead() || owner==null
                 || spirit.location()==null || spirit.location()!=owner.location() || foe.location()!=spirit.location()
-                || !owner.mayIFight(foe) || !spirit.mayIFight(foe) || distance(spirit,foe)>(dragonElement==null?0:6)
+                || !owner.mayIFight(foe) || !spirit.mayIFight(foe)
+                || distance(spirit,foe)>("AVENGER".equals(form)?119:dragonElement!=null?6:0)
                 || (!CMLib.flags().canBeSeenBy(foe,spirit) && !Crownfall5eFeyStep2024.obscures(spirit,foe))
                 || (turn>0 && !Crownfall5eInitiative.enrolled(foe))) return;
             final boolean beast=BEAST.equals(id);
             for(int strike=0;strike<slot/2 && !foe.amDead() && (dragonElement==null || distance(spirit,foe)<=2);strike++)
             {
+                final boolean guided=Crownfall5eCelestial2024.takeGuidance(foe);
                 final Crownfall5eWildMagic2024.Roll roll=Crownfall5eWildMagic2024.roll(spirit,Crownfall5eDiviner2024.Test.ATTACK,
-                    !Crownfall5eClockwork2024.inTrance(foe) && ((strike==0 && "FUMING".equals(form)) || Crownfall5eFeyStep2024.obscures(foe,spirit)),
+                    !Crownfall5eClockwork2024.inTrance(foe) && (guided || (strike==0 && "FUMING".equals(form)) || Crownfall5eFeyStep2024.obscures(foe,spirit)),
                     Crownfall5eFeyStep2024.obscures(spirit,foe),null);
                 final int die=roll.natural;
                 if(Crownfall5eSpellcasting.attackLands(spirit,foe,die,attack+roll.modifier,Crownfall5eCombat.armorClass(foe)))
                 {
                     final boolean rend=dragonElement!=null;
+                    if(Crownfall5eCelestial2024.SUMMON.equals(id))
+                    {
+                        final boolean defender="DEFENDER".equals(form);
+                        final int damage=CMLib.dice().roll((defender?1:2)*(die==20?2:1),defender?10:6,(defender?3:2)+slot);
+                        CMLib.combat().postDamage(spirit,foe,null,damage,CMMsg.MASK_ALWAYS|CMMsg.TYP_LASER,
+                            Weapon.TYPE_LASERING,"<S-NAME> <DAMAGES> <T-NAME> with radiant energy.");
+                        if(defender) Crownfall5eConditions.offerTemporary(spirit,CMLib.dice().roll(1,10,0));
+                        continue;
+                    }
                     final int dice=(beast || rend?1:2)*(die==20?2:1);
                     final int amount=CMLib.dice().roll(dice,beast?8:6,(beast || rend?4:3)+slot);
                     CMLib.combat().postDamage(spirit,foe,null,amount,CMMsg.MASK_ALWAYS|CMMsg.TYP_JUSTICE,

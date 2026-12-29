@@ -675,6 +675,7 @@ public final class Crownfall5eInitiative
         Crownfall5eMartialConditions.tick(mob,owned);
         Crownfall5ePaladin2024.senseTick(mob);
         Crownfall5eConditions.tick(mob,owned);
+        com.planet_ink.coffee_mud.Abilities.Spells.Crownfall5eCelestialSpells.tickGuardian(mob,owned);
         if(owned==0 && Crownfall5eCleric2024.turned(mob))
         {
             Crownfall5eCleric2024.fleeTurn(mob);

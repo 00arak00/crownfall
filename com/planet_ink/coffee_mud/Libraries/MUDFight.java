@@ -1072,6 +1072,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 
         if(attacker==target && weapon instanceof Ability && weapon.ID().equals("Falling"))
             damage=Crownfall5eMonkDefense.slowFall(target,damage);
+        if(damage>0 && weapon instanceof Ability && Crownfall5eSpellcasting.isSpellAbility((Ability)weapon))
+            damage+=Crownfall5eCelestial2024.radiantSoul(attacker,target,damageType,damageCode);
         int markDamage=0;
         if(attackRoll)
         {
@@ -1522,7 +1524,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         final int draconic=Math.min(other,Crownfall5eDraconic2024.resist(target,type,code,damage));
         final boolean psychic=Crownfall5eGreatOldOne2024.psychicDamage(type,code)
             && (Crownfall5eAberrant2024.psychicDefense(target) || Crownfall5eGreatOldOne2024.thoughtShield(target));
-        final boolean resist=psychic || Crownfall5eFiend2024.resists(target,type,code,force) || Crownfall5eWildSurges.resists(target);
+        final boolean resist=psychic || Crownfall5eCelestial2024.resistsRadiant(target,type,code)
+            || Crownfall5eFiend2024.resists(target,type,code,force) || Crownfall5eWildSurges.resists(target);
         return Crownfall5eWildSurges.received(target,type,resist?Math.min(draconic,damage/2):draconic);
     }
 

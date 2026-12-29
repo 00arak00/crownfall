@@ -472,7 +472,11 @@ public final class Crownfall5eRest
             Crownfall5eConditions.heal(mob,mob.maxState().getHitPoints()-mob.curState().getHitPoints());
             write(mob,DICE_USED,null);
         }
-        if(r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK) Crownfall5eInvocations.completeTome(mob);
+        if(r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK)
+        {
+            Crownfall5eInvocations.completeTome(mob);
+            Crownfall5eCelestial2024.rest(mob,ledgerRest);
+        }
         mob.tell("Your "+label(type)+" rest recovery is complete.");
         if(spellsSwapped>0) mob.tell("Prepared spell replacements applied: "+spellsSwapped+".");
     }

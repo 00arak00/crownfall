@@ -15,6 +15,7 @@ public final class Crownfall5eMobTopple2024 {
  }
  public static boolean prone(MOB m){Crownfall5eProneEffect2024 a=effect(m);return a!=null&&a.prone();}
  public static String stand(MOB m){Crownfall5eProneEffect2024 a=effect(m);return a==null?"You are not prone.":a.stand(m);}
+ static void clearProne(MOB m){Crownfall5eProneEffect2024 a=effect(m);if(a!=null)a.unInvoke();}
  /** Use only a known pair range. Native range 0 is adjacent; unknown range grants neither target modifier. */
  public static int range(MOB source,MOB target){
   if(source==null||target==null||source.location()==null||source.location()!=target.location())return -1;

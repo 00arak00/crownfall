@@ -157,7 +157,47 @@ public class Crownfall5eSpellSlotsTest
   verifyFiend();
   verifyArchfey();
   verifyGreatOldOne();
+  verifyCelestial();
   verifyRitualCasting(command);
+ }
+
+ private static void verifyCelestial()
+ {
+  final FakeMob warlock=new FakeMob();
+  final FakeMob patient=new FakeMob();
+  Crownfall5eCharacterData.save(warlock.mob,Crownfall5eCombat.CoreClass.WARLOCK,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(warlock.mob,"WARLOCK",3,"Celestial Patron"),"choose Celestial Patron at level 3");
+  require(Crownfall5eCelestial2024.prepared(warlock.mob,"Prayer_CureLight")
+      && Crownfall5eCelestial2024.prepared(warlock.mob,Crownfall5eCleric2024.FLAME)
+      && !Crownfall5eCelestial2024.prepared(warlock.mob,Crownfall5eCelestial2024.DAYLIGHT),"Celestial spells unlock at their listed tiers");
+  require(Crownfall5eCelestial2024.lightDice(warlock.mob)==4,"Healing Light starts with Warlock level plus one dice");
+  warlock.charisma=8;
+  require(Crownfall5eCelestial2024.maxHealingDice(warlock.mob)==1,"Healing Light has a minimum one die cap");
+  warlock.charisma=18;
+  require(Crownfall5eCelestial2024.maxHealingDice(warlock.mob)==4,"Healing Light caps dice at Charisma modifier");
+  require(Crownfall5eCelestial2024.heal(warlock.mob,null,1).contains("visible living")
+      && Crownfall5eCelestial2024.lightDice(warlock.mob)==4,"invalid Healing Light patient spends no dice");
+  require(Crownfall5eResourceLedger2024.spend(warlock.mob,"WARLOCK","Healing Light",3,3),"spend three Healing Light dice");
+  Crownfall5eCelestial2024.rest(warlock.mob,Crownfall5eResources2024.Rest.SHORT);
+  require(Crownfall5eCelestial2024.lightDice(warlock.mob)==1,"short rest preserves spent Healing Light dice");
+  Crownfall5eCelestial2024.rest(warlock.mob,Crownfall5eResources2024.Rest.LONG);
+  require(Crownfall5eCelestial2024.lightDice(warlock.mob)==4,"long rest refreshes the full pool");
+  Crownfall5eCharacterData.save(warlock.mob,Crownfall5eCombat.CoreClass.WARLOCK,Crownfall5eCombat.xpForLevel(6));
+  final int radiant=com.planet_ink.coffee_mud.Items.interfaces.Weapon.TYPE_LASERING;
+  final int fire=com.planet_ink.coffee_mud.Items.interfaces.Weapon.TYPE_BURNING;
+  require(Crownfall5eCelestial2024.resistsRadiant(warlock.mob,radiant,-1)
+      && !Crownfall5eCelestial2024.resistsRadiant(warlock.mob,fire,-1),"Radiant Soul resists radiant, not fire");
+  Crownfall5eCelestial2024.radiantTarget(warlock.mob,null,"OFF");
+  require(Crownfall5eCelestial2024.radiantSoul(warlock.mob,patient.mob,fire,-1)==0,"Radiant Soul is optional");
+  Crownfall5eCelestial2024.radiantTarget(warlock.mob,null,"AUTO");
+  require(Crownfall5eCelestial2024.radiantSoul(warlock.mob,patient.mob,fire,-1)==4
+      && Crownfall5eCelestial2024.radiantSoul(warlock.mob,patient.mob,radiant,-1)==0,"Radiant Soul enhances one qualifying target per turn");
+  require(Crownfall5eCelestial2024.selfTemporary(11,4)==15 && Crownfall5eCelestial2024.otherTemporary(11,4)==9,
+      "Celestial Resilience uses full level for the caster and half level for recipients");
+  require(Crownfall5eResources2024.maximum("WARLOCK","Searing Vengeance",13)==0
+      && Crownfall5eResources2024.maximum("WARLOCK","Searing Vengeance",14)==1
+      && Crownfall5eResources2024.recovered("WARLOCK","Searing Vengeance",14,0,Crownfall5eResources2024.Rest.SHORT)==0,
+      "Searing Vengeance unlocks at level 14 and does not recover on a short rest");
  }
 
  private static void verifyGreatOldOne()

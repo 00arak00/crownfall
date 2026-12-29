@@ -301,6 +301,7 @@ public final class Crownfall5eConditions
                 state.nextSaveAt=saveDeadline;
             }
         }
+        if(saveDeadline!=0 && Crownfall5eCelestial2024.interceptDeathSave(mob)) return;
         final Crownfall5eWildMagic2024.Roll roll=saveDeadline==0?new Crownfall5eWildMagic2024.Roll(0,0)
             :Crownfall5eWildMagic2024.roll(mob,Crownfall5eDiviner2024.Test.SAVE,false,false,null);
         final int die=roll.natural;
@@ -336,15 +337,34 @@ public final class Crownfall5eConditions
         mob.tell("You regain consciousness.");
     }
 
-    static void heal(final MOB mob, final int amount)
+    static void heal(final MOB mob, final int amount) { healAmount(mob,amount); }
+
+    static int healAmount(final MOB mob, final int amount)
+    {
+        final int restored;
+        synchronized(mob.curState())
+        {
+            final State state=state(mob,false);
+            if(amount<=0 || mob.amDead() || (state!=null && state.deathPending)) return 0;
+            final int before=mob.curState().getHitPoints();
+            mob.curState().adjHitPoints(amount,mob.maxState());
+            restored=mob.curState().getHitPoints()-before;
+        }
+        healed(mob);
+        return restored;
+    }
+
+    static boolean searingRecovery(final MOB mob, final int hp)
     {
         synchronized(mob.curState())
         {
             final State state=state(mob,false);
-            if(amount<=0 || mob.amDead() || (state!=null && state.deathPending)) return;
-            mob.curState().adjHitPoints(amount,mob.maxState());
+            if(state==null || !state.downed || state.stable || state.deathPending || mob.amDead()
+                || mob.curState().getHitPoints()!=0) return false;
+            mob.curState().setHitPoints(hp);
+            state.regainHP();
+            return true;
         }
-        healed(mob);
     }
 
     public static String status(final MOB mob)

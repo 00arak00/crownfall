@@ -23,6 +23,8 @@ public final class Crownfall5eResources2024 {
    if(r.equals("MAGICAL CUNNING")) return level>=2?1:0;
    if(r.equals("CONTACT PATRON")) return level>=9?1:0;
    if(r.equals("GIFT OF THE DEPTHS")) return level>=5?1:0;
+   if(r.equals("HEALING LIGHT")) return level>=3?level+1:0;
+   if(r.equals("SEARING VENGEANCE")) return level>=14?1:0;
   }
   if(c.equals("CLERIC")&&r.equals("CHANNEL DIVINITY")) return level>=18?4:level>=6?3:level>=2?2:0;
   if(c.equals("PALADIN")) {

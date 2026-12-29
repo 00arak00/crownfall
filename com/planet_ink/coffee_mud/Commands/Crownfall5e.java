@@ -69,6 +69,8 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eClockwork2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eFiend2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eArchfey2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eGreatOldOne2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eCelestial2024;
+import com.planet_ink.coffee_mud.Abilities.Spells.Crownfall5eCelestialSpells;
 import com.planet_ink.coffee_mud.Abilities.Spells.Crownfall5ePsionicSpell;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildSurges;
@@ -177,6 +179,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E CLASS <class>      Choose your core 5e class (once)\n"
                 + "  5E SUBCLASS [name|LIST] Choose or show a subclass for your class\n"
                 + "  5E EVOKER [SAVANT <spell ID>] Show Evoker features or claim a Savant spell\n"
+                + "  5E CELESTIAL [HEAL|RADIANT|BLESS|SEAR|SPLASH|ORDER|TOUCH]  Celestial Patron features\n"
                 + "  5E GOO [LINK|CONTEST|SPEAK|RESTORE|SHIELD]  Great Old One Patron features\n"
                 + "  5E ARCHFEY [STEP|ESCAPE|BEGUILE|BEWITCH]   Archfey Patron features\n"
                 + "  5E WILD [TIDES|SURGE|BEND|PICK|TABLE|TAME|TARGET|BLINK]  Wild Magic features\n"
@@ -1059,6 +1062,11 @@ public class Crownfall5e extends StdCommand
                 mob.tell("That Fighting Style choice is unavailable. Use 5E STYLE to see the supported feats.");
             return false;
         }
+        if(sub.equals("CELESTIAL"))
+        {
+            useCelestial(mob,commands);
+            return false;
+        }
         if(sub.equals("GOO"))
         {
             useGreatOldOne(mob,commands);
@@ -1509,6 +1517,24 @@ public class Crownfall5e extends StdCommand
         catch(final IllegalArgumentException | IllegalStateException invalid) { mob.tell(invalid.getMessage()); }
     }
 
+    private void useCelestial(final MOB mob, final List<String> args)
+    {
+        if(args.size()==2) { mob.tell(Crownfall5eCelestial2024.status(mob)); return; }
+        final String option=args.get(2).toUpperCase(java.util.Locale.ROOT);
+        final String name=String.join(" ",args.subList(3,args.size()));
+        final String result;
+        if(option.equals("HEAL") && args.size()>3)
+            result=Crownfall5eCelestial2024.heal(mob,args.size()==4?mob:classTarget(mob,String.join(" ",args.subList(4,args.size()))),featureSlot(args.get(3)));
+        else if(option.equals("RADIANT") && !name.isEmpty()) result=Crownfall5eCelestial2024.radiantTarget(mob,classTarget(mob,name),name);
+        else if(option.equals("BLESS") && !name.isEmpty()) result=Crownfall5eCelestial2024.bless(mob,name);
+        else if(option.equals("SEAR") && !name.isEmpty()) result=Crownfall5eCelestial2024.sear(mob,classTarget(mob,name),name);
+        else if(option.equals("SPLASH") && !name.isEmpty()) result=Crownfall5eCelestial2024.splash(mob,name);
+        else if(option.equals("ORDER") && !name.isEmpty()) result=Crownfall5eIllusionist2024.celestialOrder(mob,classTarget(mob,name),name.equalsIgnoreCase("OFF"));
+        else if(option.equals("TOUCH") && !name.isEmpty()) result=Crownfall5eIllusionist2024.celestialTouch(mob,classTarget(mob,name));
+        else result="Use 5E CELESTIAL [HEAL <dice> [target]|RADIANT <target|AUTO|OFF>|BLESS <targets|OFF>|SEAR <SELF|ANY|ally|OFF>|SPLASH <foes|NONE>|ORDER <foe|OFF>|TOUCH <creature>].";
+        if(result!=null) mob.tell(result);
+    }
+
     private void useGreatOldOne(final MOB mob, final List<String> args)
     {
         if(args.size()==2) { mob.tell(Crownfall5eGreatOldOne2024.status(mob)); return; }
@@ -1926,6 +1952,7 @@ public class Crownfall5e extends StdCommand
         if(Crownfall5eFiend2024.level(mob)>0) mob.tell(Crownfall5eFiend2024.status(mob));
         if(Crownfall5eArchfey2024.level(mob)>0) mob.tell(Crownfall5eArchfey2024.status(mob));
         if(Crownfall5eGreatOldOne2024.level(mob)>0) mob.tell(Crownfall5eGreatOldOne2024.status(mob));
+        if(Crownfall5eCelestial2024.level(mob)>0) mob.tell(Crownfall5eCelestial2024.status(mob));
         if(Crownfall5eClockwork2024.level(mob)>0) mob.tell(Crownfall5eClockwork2024.status(mob));
         if(Crownfall5eAberrant2024.level(mob)>0) mob.tell("Always prepared: "+Crownfall5eAberrant2024.prepared(mob)+".");
         if(Crownfall5eDraconic2024.level(mob)>0) mob.tell("Always prepared: "+Crownfall5eDraconic2024.available(mob)+".");
@@ -2028,7 +2055,7 @@ public class Crownfall5e extends StdCommand
         if(psionic && !Crownfall5eAberrant2024.eligible(mob,spell))
         { mob.tell("Psionic Sorcery requires Aberrant Sorcerer level 6 and a leveled Psionic Spell."); return; }
         final boolean originPrepared=Crownfall5eAberrant2024.alwaysPrepared(mob,spell.id) || Crownfall5eClockwork2024.prepared(mob,spell.id) || Crownfall5eFiend2024.prepared(mob,spell.id) || Crownfall5eArchfey2024.prepared(mob,spell.id)
-            || Crownfall5eGreatOldOne2024.prepared(mob,spell.id);
+            || Crownfall5eGreatOldOne2024.prepared(mob,spell.id) || Crownfall5eCelestial2024.prepared(mob,spell.id);
         final int slotLevel=(eyeCast || phantasmalFree || freeDragon || psionic)?spell.level:featureSlot(commands.get(2));
         if(spell.id.equals(Crownfall5eRanger2024.MARK) || spell.id.equals(Crownfall5ePaladin2024.STEED_SPELL)
         || spell.id.equals(Crownfall5ePaladin2024.SMITE_SPELL))
@@ -2128,6 +2155,8 @@ public class Crownfall5e extends StdCommand
             if(selected!=null) selected.setProficiency(100);
         }
         if(illusion.custom()) selected=illusion.castingAbility();
+        final Crownfall5eCelestialSpells celestial=Crownfall5eCelestialSpells.create(spell.id);
+        if(celestial!=null) selected=celestial;
         if(Crownfall5eClockwork2024.AID.equals(spell.id)) selected=Crownfall5eClockwork2024.aidTool(slotLevel);
         if(Crownfall5ePsionicSpell.mapped(spell.id)) selected=Crownfall5ePsionicSpell.create(spell.id,spell.name);
         if(Crownfall5eDraconic2024.ORB.equals(spell.id) || Crownfall5eDraconic2024.BREATH.equals(spell.id)) selected=new Crownfall5eDraconicSpells(Crownfall5eDraconic2024.BREATH.equals(spell.id));
@@ -2246,6 +2275,8 @@ public class Crownfall5e extends StdCommand
             final int dc=Crownfall5eSpellcasting.spellSaveDC(cls,record.level,score)+Crownfall5eSorcerer2024.saveBonus(mob);
             final int attack=Crownfall5eSpellcasting.spellAttackBonus(cls,record.level,score);
             if(Crownfall5eClockwork2024.AID.equals(spell.id)) return Crownfall5eClockwork2024.aid(mob,ability,args,slot);
+            if(ability instanceof Crownfall5eCelestialSpells) return ((Crownfall5eCelestialSpells)ability).cast(mob,args,slot,dc,attack);
+            if(Crownfall5eCelestial2024.REVIVIFY.equals(spell.id)) return Crownfall5eCelestialSpells.revivify(mob,ability,args,intervention);
             if(ability instanceof Crownfall5ePsionicSpell) return ((Crownfall5ePsionicSpell)ability).invokeCrownfall(mob,args,slot,record.level,dc);
             if(ability instanceof Crownfall5eDraconicSpells)
                 return Crownfall5eDraconic2024.BREATH.equals(spell.id)?((Crownfall5eDraconicSpells)ability).breathe(mob,args,slot,dc)
@@ -2294,7 +2325,7 @@ public class Crownfall5e extends StdCommand
             final boolean invoked=ability.invoke(mob,args,null,intervention,0);
             if(invoked && spell.id.equals("Spell_HearThoughts")) Crownfall5eAberrant2024.focusThoughts(mob);
             if(invoked && spell.concentrationSeconds>0 && (Crownfall5eFiend2024.prepared(mob,spell.id)
-                || Crownfall5eArchfey2024.prepared(mob,spell.id) || Crownfall5eGreatOldOne2024.prepared(mob,spell.id)) && mob.location()!=null)
+                || Crownfall5eArchfey2024.prepared(mob,spell.id) || Crownfall5eGreatOldOne2024.prepared(mob,spell.id) || Crownfall5eCelestial2024.prepared(mob,spell.id)) && mob.location()!=null)
                 for(final Enumeration<Ability> effects=mob.location().effects();effects.hasMoreElements();)
                 {
                     final Ability effect=effects.nextElement();

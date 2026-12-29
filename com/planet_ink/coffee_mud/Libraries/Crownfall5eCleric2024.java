@@ -282,7 +282,8 @@ public final class Crownfall5eCleric2024
             caster.tell("Sacred Flame needs a visible foe within 60 feet.");
             return false;
         }
-        final String cls=cleric?"CLERIC":"BARD";
+        final boolean celestial=!cleric && Crownfall5eCelestial2024.level(caster)>0;
+        final String cls=cleric?"CLERIC":celestial?"WARLOCK":"BARD";
         final int score=caster.charStats().getStat(cleric?CharStats.STAT_WISDOM:CharStats.STAT_CHARISMA);
         final int dc=Crownfall5eSpellcasting.spellSaveDC(cls,level,score);
         final CMMsg message=CMClass.getMsg(caster,target,null,CMMsg.MSG_OK_VISUAL,"Sacred flame descends on <T-NAMESELF>.");
@@ -297,7 +298,7 @@ public final class Crownfall5eCleric2024
             {
                 final int hp=target.curState().getHitPoints();
                 final int temporary=Crownfall5eConditions.temporary(target);
-                energy(caster,target,damage,false,"Sacred Flame");
+                energy(caster,target,damage+(celestial?Crownfall5eCelestial2024.radiantSoul(caster,target,Weapon.TYPE_LASERING,-1):0),false,"Sacred Flame");
                 if(potent && level>=14 && wisdom>0 && (target.amDead() || target.curState().getHitPoints()<hp
                 || Crownfall5eConditions.temporary(target)<temporary))
                     Crownfall5eConditions.offerTemporary(caster,2*wisdom);

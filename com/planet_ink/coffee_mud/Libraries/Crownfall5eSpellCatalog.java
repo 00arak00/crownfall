@@ -77,6 +77,16 @@ public final class Crownfall5eSpellCatalog
     }
 
     private static final Spell[] SPELLS = {
+        new Spell(Crownfall5eCelestial2024.BOLT,"Guiding Bolt",1,"","Action","120 feet","1 round",
+            "A ranged spell attack for radiant damage, scaled with the slot, followed by advantage on the next attack.",true,true,false),
+        new Spell(Crownfall5eCelestial2024.DAYLIGHT,"Daylight",3,"","Action","60 feet","1 hour",
+            "Illuminates the caster's room."),
+        new Spell(Crownfall5eCelestial2024.REVIVIFY,"Revivify",3,"","Action","Touch","Instantaneous",
+            "Uses native resurrection on a body less than one minute old."),
+        new Spell(Crownfall5eCelestial2024.GUARD,"Guardian of Faith",4,"","Action","30 feet","8 hours",
+            "Room guardian that deals radiant damage to nearby enemies, up to 60 damage."),
+        new Spell(Crownfall5eCelestial2024.SUMMON,"Summon Celestial",5,"","Action","90 feet","Up to 1 hour",
+            "Summons a celestial Avenger or Defender.",3600,false),
         new Spell("Spell_Laughter","Tasha's Hideous Laughter",1,"","Action","30 feet","Up to 1 minute",
             "Uses native laughter with Crownfall concentration.",60,false),
         new Spell("Spell_Clairevoyance","Clairvoyance",3,"","10 minutes","1 mile","Up to 10 minutes",

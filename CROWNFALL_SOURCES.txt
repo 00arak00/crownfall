@@ -192,6 +192,8 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eClockwork2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eFiend2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eArchfey2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eGreatOldOne2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eCelestial2024.java
+com/planet_ink/coffee_mud/Abilities/Spells/Crownfall5eCelestialSpells.java
 com/planet_ink/coffee_mud/Abilities/Spells/Spell_Charm.java
 com/planet_ink/coffee_mud/Abilities/Spells/Spell_HearThoughts.java
 com/planet_ink/coffee_mud/Abilities/Spells/Spell_Laughter.java

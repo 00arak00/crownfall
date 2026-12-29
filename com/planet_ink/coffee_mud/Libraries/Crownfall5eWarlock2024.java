@@ -130,6 +130,7 @@ public final class Crownfall5eWarlock2024
                 }
                 spend(mob,CUNNING,rite.level);
                 mob.tell("Magical Cunning restores "+recovered+" Pact Magic "+(recovered==1?"slot.":"slots."));
+                Crownfall5eCelestial2024.resilience(mob);
             }
             else if(spend(mob,CONTACT,rite.level))
                 mob.tell("You contact your patron without spending a Pact Magic slot and automatically succeed on the saving throw. Ask your DM up to five questions.");
