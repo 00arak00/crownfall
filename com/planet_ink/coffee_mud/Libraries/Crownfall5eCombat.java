@@ -491,7 +491,7 @@ public final class Crownfall5eCombat
         final int monkDefense=bestProfile==null && shieldBonus==0 && Crownfall5eMonk2024.level(defender)>0
             && Crownfall5eMonk2024.unarmored(defender)
             ? abilityModifier(defender.charStats().getStat(CharStats.STAT_WISDOM)) : 0;
-        return baseAC+monkDefense+(!bodyArmor?Crownfall5eDraconic2024.armorBonus(defender):0)+Crownfall5eFightingStyles.defenseACBonus(defender);
+        return baseAC+monkDefense+(Crownfall5eWildSurges.shield(defender)?2:0)+(!bodyArmor?Crownfall5eDraconic2024.armorBonus(defender):0)+Crownfall5eFightingStyles.defenseACBonus(defender);
     }
 
     /** Kept as a named compatibility helper for tests and callers. */
@@ -584,8 +584,8 @@ public final class Crownfall5eCombat
         final boolean downed=Crownfall5eConditions.downed(defender) || Crownfall5eMartialConditions.unconscious(defender);
         final boolean studied=Crownfall5eFighterFeatures.studied(attacker,defender);
         final boolean disadvantage=patientDefense||mastery.disadvantage||Crownfall5eFeyStep2024.obscures(attacker,defender)||Crownfall5eMartialConditions.attacksHaveDisadvantage(attacker)
-            || Crownfall5ePaladin2024.seesFearSource(attacker)
-            || Crownfall5eRanger2024.unseenInCombat(defender,attacker)
+            || Crownfall5ePaladin2024.seesFearSource(attacker) || Crownfall5eWildSurges.afraid(attacker)
+            || Crownfall5eWildSurges.unseen(defender,attacker) || Crownfall5eRanger2024.unseenInCombat(defender,attacker)
             ||Crownfall5eTopple2024.attackDisadvantage(
             Crownfall5eMobTopple2024.prone(attacker),proneTarget,proneRange);
         final boolean strength=abilityCode==CharStats.STAT_STRENGTH;
@@ -597,12 +597,14 @@ public final class Crownfall5eCombat
         final boolean conditionAdvantage=Crownfall5eMartialConditions.grantsAttackAdvantage(defender);
         final boolean advantage=result.strike==null && !elusive && (aim || conditionAdvantage || Crownfall5eMartialConditions.unseen(attacker,defender) || recklessExposure || (reckless!=null && reckless.advantage)
             || (character.characterClass==CoreClass.RANGER && Crownfall5eRanger2024.precise(attacker,defender))
-            || Crownfall5eRanger2024.unseenInCombat(attacker,defender)
+            || Crownfall5eWildSurges.unseen(attacker,defender) || Crownfall5eRanger2024.unseenInCombat(attacker,defender)
             || Crownfall5eWildShape.packTactics(attacker,defender) || mastery.advantage || studied || downed || Crownfall5eTopple2024.attackAdvantage(proneTarget,proneRange));
         final int sundering=Crownfall5eRecklessAttack.sundering(attacker,defender,result.window);
         result.advantage=advantage && !disadvantage;
         result.disadvantage=disadvantage && !advantage;
-        final int naturalRoll=Crownfall5eDiviner2024.roll(attacker,Crownfall5eDiviner2024.Test.ATTACK,advantage,disadvantage);
+        final Crownfall5eWildMagic2024.Roll rolled=Crownfall5eWildMagic2024.roll(attacker,Crownfall5eDiviner2024.Test.ATTACK,advantage,disadvantage,null);
+        final int naturalRoll=rolled.natural;
+        Crownfall5eWildSurges.action(attacker);
 
         if(naturalRoll == 1)
         {
@@ -617,7 +619,7 @@ public final class Crownfall5eCombat
             result.critical=true;
             return true;
         }
-        final int baseTotal=naturalRoll+attackBonus+sundering;
+        final int baseTotal=rolled.total()+attackBonus+sundering;
         // A successful attack must not consume miss-only resources. Previously,
         // an unassisted miss returned true and incorrectly hit the defender.
         if(!Crownfall5eAttackResolution.needsMissRecovery(baseTotal,targetAC))

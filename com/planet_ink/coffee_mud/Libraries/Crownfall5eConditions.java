@@ -35,10 +35,13 @@ public final class Crownfall5eConditions
             return amount-absorbed;
         }
 
-        Outcome roll(final int die)
+        Outcome roll(final int die) { return roll(die,0); }
+
+        Outcome roll(final int die, final int modifier)
         {
             if(die==20) return Outcome.REVIVED;
-            if(die<10) return fail(die==1?2:1);
+            if(die==1) return fail(2);
+            if(die+modifier<10) return fail(1);
             if(++successes<3) return Outcome.CONTINUE;
             stabilize();
             return Outcome.STABLE;
@@ -104,7 +107,7 @@ public final class Crownfall5eConditions
 
     public static boolean incapacitated(final MOB mob)
     {
-        return mob.amDead() || mob.amDestroyed() || downed(mob) || Crownfall5eMartialConditions.incapacitated(mob) || Crownfall5eCleric2024.turned(mob)
+        return mob.amDead() || mob.amDestroyed() || Crownfall5eWildSurges.incapacitated(mob) || downed(mob) || Crownfall5eMartialConditions.incapacitated(mob) || Crownfall5eCleric2024.turned(mob)
             || (mob.phyStats().disposition()&PhyStats.IS_SLEEPING)!=0
             || (mob.phyStats().sensesMask()&PhyStats.CAN_NOT_MOVE)!=0;
     }
@@ -298,14 +301,16 @@ public final class Crownfall5eConditions
                 state.nextSaveAt=saveDeadline;
             }
         }
-        final int die=saveDeadline==0?0:Crownfall5eDiviner2024.roll(mob,Crownfall5eDiviner2024.Test.SAVE,false,false);
+        final Crownfall5eWildMagic2024.Roll roll=saveDeadline==0?new Crownfall5eWildMagic2024.Roll(0,0)
+            :Crownfall5eWildMagic2024.roll(mob,Crownfall5eDiviner2024.Test.SAVE,false,false,null);
+        final int die=roll.natural;
         final Outcome outcome;
         final MOB attacker;
         synchronized(mob.curState())
         {
             if(!state.downed || state.deathPending || mob.amDead() || mob.curState().getHitPoints()>0) return;
             if(die==0 ? !state.stable : (state.stable || state.nextSaveAt!=saveDeadline)) return;
-            outcome=die==0?Outcome.REVIVED:state.roll(die);
+            outcome=die==0?Outcome.REVIVED:state.roll(die,roll.modifier);
             attacker=state.attacker==null?null:state.attacker.get();
             if(outcome==Outcome.STABLE) state.recoverAt=recoveryDeadline();
             if(outcome==Outcome.REVIVED)

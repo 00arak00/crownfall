@@ -67,6 +67,7 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
+        if("SORCERER".equals(normalize(className)) && "WILDMAGICSORCERY".equals(normalize(subclass))) return "WILD_MAGIC";
         if("SORCERER".equals(normalize(className)) && ("DRACONIC".equals(normalize(subclass))
             || "DRACONICSORCERY".equals(normalize(subclass)))) return "DRACONIC_BLOODLINE";
         if("WIZARD".equals(normalize(className)))
@@ -120,6 +121,9 @@ public final class Crownfall5eSubclasses
             return c+" subclass choice is available at level "+choiceLevel(c)+". Options: "+join(choices)+". "+milestones(c,level)+". Selection records the archetype; most subclass abilities are not yet mechanically implemented.";
         if(!supports(c,subclass)) return "The recorded subclass does not belong to "+c+".";
         final String chosen=canonicalChoice(c,subclass);
+        if(c.equals("SORCERER") && chosen.equals("WILD_MAGIC"))
+            return "Sorcerer / Wild Magic (level "+level+"). Level 3: Wild Magic Surge and Tides of Chaos. "
+                +"Level 6: Bend Luck. Level 14: Controlled Chaos. Level 18: Tamed Surge. Use 5E WILD.";
         if(c.equals("SORCERER") && chosen.equals("DRACONIC_BLOODLINE"))
             return "Sorcerer / Draconic Sorcery (level "+level+"). Level 3: Draconic Resilience and Draconic Spells. "
                 +"Level 6: Elemental Affinity. Level 14: Dragon Wings. Level 18: Dragon Companion. Use 5E DRACONIC.";

@@ -59,14 +59,16 @@ public final class Crownfall5eDraconicSpells extends Crownfall5eCombatSpell
                 if(seen.size()>slot || !Crownfall5eSpellcasting.inSpellRange(last,target,6) && target!=first
                     || !seen.add(target) || !caster.mayIFight(target) || target.location()!=caster.location()) break;
                 final int ac=Crownfall5eCombat.armorClass(target);
-                final int die=Crownfall5eMetamagic.seek(caster,Crownfall5eSpellcasting.rollRangedSpellAttack(caster,target),bonus,ac);
-                if(!Crownfall5eSpellcasting.attackLands(caster,target,die,bonus,ac))
+                final com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024.Roll rolled=Crownfall5eSpellcasting.attackRoll(caster,target,true,bonus,ac);
+                final int die=rolled.natural;
+                if(!Crownfall5eSpellcasting.attackLands(caster,target,die,bonus+rolled.modifier,ac))
                 { caster.tell("Chromatic Orb misses "+target.name()+"."); break; }
                 final int[] dice=new int[(slot+2)*(die==20?2:1)];
                 int damage=Crownfall5eDraconic2024.damageBonus(caster,element.weapon);
+                final boolean maximize=com.planet_ink.coffee_mud.Libraries.Crownfall5eWildSurges.maximize(caster);
                 for(int i=0;i<dice.length;i++)
                 {
-                    dice[i]=CMLib.dice().roll(1,8,0);
+                    dice[i]=maximize?8:CMLib.dice().roll(1,8,0);
                     damage+=dice[i];
                 }
                 caster.tell("Chromatic Orb hits "+target.name()+" for "+damage+" damage before defenses.");

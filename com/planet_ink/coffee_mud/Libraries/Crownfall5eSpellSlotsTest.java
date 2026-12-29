@@ -150,7 +150,48 @@ public class Crownfall5eSpellSlotsTest
   verifyIllusionist();
   verifyFeyStep();
   verifyDraconic();
+  verifyWildMagic(d20Rolls);
   verifyRitualCasting(command);
+ }
+
+ private static void verifyWildMagic(final int[] d20Rolls)
+ {
+  final FakeMob wild=new FakeMob();
+  Crownfall5eCharacterData.save(wild.mob,Crownfall5eCombat.CoreClass.SORCERER,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(wild.mob,"SORCERER",3,"Wild Magic Sorcery"),"choose Wild Magic at level 3");
+  require(Crownfall5eWildMagic2024.tides(wild.mob,"CHECK").contains("ready"),"declare Tides for a specific roll");
+  final int before=d20Rolls[0];
+  Crownfall5eDiviner2024.roll(wild.mob,Crownfall5eDiviner2024.Test.SAVE,false,false);
+  require(Crownfall5eWildMagic2024.status(wild.mob).contains("ready for CHECK"),"an unmatched test preserves Tides");
+  Crownfall5eDiviner2024.roll(wild.mob,Crownfall5eDiviner2024.Test.CHECK,false,false);
+  require(d20Rolls[0]-before==3 && Crownfall5eWildMagic2024.status(wild.mob).contains("Tides of Chaos: spent"),
+      "a matching test rolls two dice and spends Tides of Chaos");
+  Crownfall5eWildMagic2024.surgeMode(wild.mob,false);
+  final List<Integer> dice=new ArrayList<>();
+  final java.util.function.IntUnaryOperator oracle=sides->{dice.add(sides); return sides==100?5:1;};
+  Crownfall5eWildMagic2024.afterCast(wild.mob,3,1,oracle);
+  require(dice.equals(Arrays.asList(100,4)) && Crownfall5eWildMagic2024.status(wild.mob).contains("Tides of Chaos: available"),
+      "spent Tides skips the trigger d20 and forces a surge even when checks are off");
+  dice.clear();
+  Crownfall5eWildMagic2024.surgeMode(wild.mob,true);
+  Crownfall5eWildMagic2024.afterCast(wild.mob,3,1,oracle);
+  require(dice.isEmpty(),"the same turn cannot trigger another surge check");
+  Crownfall5eWildMagic2024.afterCast(wild.mob,3,2,oracle);
+  require(dice.equals(Arrays.asList(20)),"a non-20 causes no roll on the surge table");
+  dice.clear();
+  Crownfall5eWildMagic2024.afterCast(wild.mob,3,3,sides->{dice.add(sides);return sides==20?20:sides==100?5:1;});
+  require(dice.equals(Arrays.asList(20,100,4)),"a 20 triggers the surge table and its secondary die");
+  Crownfall5eCharacterData.save(wild.mob,Crownfall5eCombat.CoreClass.SORCERER,Crownfall5eCombat.xpForLevel(18));
+  require(Crownfall5eWildMagic2024.tame(wild.mob,25).contains("1 to 24")
+      && Crownfall5eWildMagic2024.tame(wild.mob,2).contains("ready"),"Tamed Surge excludes the final row");
+  dice.clear();
+  Crownfall5eWildMagic2024.afterCast(wild.mob,18,4,oracle);
+  require(dice.equals(Arrays.asList(4)) && Crownfall5eWildMagic2024.status(wild.mob).contains("Tamed Surge: spent"),
+      "Tamed Surge chooses a row while still rolling its secondary die");
+  Crownfall5eWildMagic2024.rest(wild.mob);
+  require(Crownfall5eWildMagic2024.status(wild.mob).contains("Tamed Surge: available"),"long rest restores Tamed Surge");
+  require(Crownfall5eWildMagic2024.row(4)==1 && Crownfall5eWildMagic2024.row(5)==2
+      && Crownfall5eWildMagic2024.row(100)==25,"all d100 boundaries map to the 25 surge rows");
  }
 
  private static void verifyDraconic()

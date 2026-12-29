@@ -1039,6 +1039,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
     {
 		if((attacker==null)||(target==null)||(target.location()==null))
 			return;
+        if(Crownfall5eWildSurges.phased(target)
+            || (Crownfall5eWildSurges.shield(target) && weapon instanceof Ability && ((Ability)weapon).ID().equals("Spell_MagicMissile"))) return;
 		if(allDisplayMessage!=null)
 			allDisplayMessage="^F^<FIGHT^>"+allDisplayMessage+"^</FIGHT^>^?";
 
@@ -1505,7 +1507,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
     {
         final int rage=force ? damage : Crownfall5eActiveFeatures.resistRageDamage(target,type,damage);
         final int other=Math.min(rage,Crownfall5eMonk2024.resist(target,force,damage));
-        return Math.min(other,Crownfall5eDraconic2024.resist(target,type,code,damage));
+        final int draconic=Math.min(other,Crownfall5eDraconic2024.resist(target,type,code,damage));
+        return Crownfall5eWildSurges.received(target,type,Crownfall5eWildSurges.resists(target)?Math.min(draconic,damage/2):draconic);
     }
 
     private CMMsg postWeaponAttackResult(final MOB sourceM, final MOB targetM, final Item item, final int bonusDmg, final boolean success, final Crownfall5eCombat.AttackResult attack, final int attackModifier)
@@ -2970,6 +2973,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		}
 		final Crownfall5eConditions.Damage damage=Crownfall5eConditions.applyDamage(target,attacker,msg.value(),
 			CRITICAL_DAMAGE.get()==msg);
+        if(target.curState().getHitPoints()<=0) Crownfall5eWildSurges.dropped(target);
 		final int dmg=damage.lostHP;
 		if(Log.combatChannelOn())
 		{
@@ -3050,6 +3054,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		Crownfall5eInitiative.leave(deadmob);
 		Crownfall5eConcentration.end(deadmob);
         Crownfall5eMonkFocus2024.death(deadmob);
+        if(Crownfall5eWildSurges.revive(deadmob)) return;
 		if(!deadmob.amDead())
 		{
 			if((!deadmob.isMonster())&&(deadmob.soulMate()==null))

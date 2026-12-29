@@ -380,8 +380,9 @@ public final class Crownfall5eDruid2024
         final boolean disadvantage=Crownfall5eFeyStep2024.obscures(caster,target) || Crownfall5eMobTopple2024.range(caster,target)==0
             || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
             || Crownfall5eRanger2024.unseenInCombat(target,caster);
-        final int roll=Crownfall5eDiviner2024.roll(caster,Crownfall5eDiviner2024.Test.ATTACK,advantage,disadvantage);
-        int bonus=Crownfall5eSpellcasting.spellAttackBonus(cls,level,score);
+        final Crownfall5eWildMagic2024.Roll rolled=Crownfall5eWildMagic2024.roll(caster,Crownfall5eDiviner2024.Test.ATTACK,advantage,disadvantage,null);
+        final int roll=rolled.natural;
+        int bonus=Crownfall5eSpellcasting.spellAttackBonus(cls,level,score)+rolled.modifier;
         final int ac=Crownfall5eCombat.armorClass(target);
         if(roll!=1 && !Crownfall5eSpellcasting.spellAttackHits(roll,bonus,ac))
             bonus+=Crownfall5eActiveFeatures.consumeBardicInspirationBonus(caster);

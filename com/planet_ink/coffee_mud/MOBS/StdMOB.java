@@ -4096,6 +4096,7 @@ public class StdMOB implements MOB
 		if(tickID == Tickable.TICKID_MOB)
 		{
 			Crownfall5eConcentration.tick(this);
+			com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024.tick(this);
 			com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.tick(this);
 			Crownfall5eInitiative.tick(this);
 			Crownfall5eRest.tick(this);

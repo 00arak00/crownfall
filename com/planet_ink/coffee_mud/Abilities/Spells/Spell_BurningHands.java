@@ -157,7 +157,7 @@ public class Spell_BurningHands extends Spell
                 continue;
             }
 			final int save=Crownfall5eSpellcasting.rollSaveAgainstSpell(target,SavingThrow.DEXTERITY,saveDC,false,
-                Crownfall5eMetamagic.heightened(target));
+                com.planet_ink.coffee_mud.Libraries.Crownfall5eWildSurges.disadvantage(mob) || Crownfall5eMetamagic.heightened(target));
 			final boolean evasion=Crownfall5eMonkDefense.hasEvasion(target) && !Crownfall5eConditions.incapacitated(target) && save!=Integer.MIN_VALUE
 				&& CMLib.flags().isAliveAwakeMobile(target,true);
 			final int resolved=Crownfall5eSpellcasting.dexterityHalfDamage(damage,save>=saveDC,evasion);

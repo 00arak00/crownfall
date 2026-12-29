@@ -731,10 +731,11 @@ public final class Crownfall5eIllusionist2024
             final boolean beast=BEAST.equals(id);
             for(int strike=0;strike<slot/2 && !foe.amDead() && (dragonElement==null || distance(spirit,foe)<=2);strike++)
             {
-                final int die=Crownfall5eDiviner2024.roll(spirit,Crownfall5eDiviner2024.Test.ATTACK,
+                final Crownfall5eWildMagic2024.Roll roll=Crownfall5eWildMagic2024.roll(spirit,Crownfall5eDiviner2024.Test.ATTACK,
                     (strike==0 && "FUMING".equals(form)) || Crownfall5eFeyStep2024.obscures(foe,spirit),
-                    Crownfall5eFeyStep2024.obscures(spirit,foe));
-                if(Crownfall5eSpellcasting.attackLands(spirit,foe,die,attack,Crownfall5eCombat.armorClass(foe)))
+                    Crownfall5eFeyStep2024.obscures(spirit,foe),null);
+                final int die=roll.natural;
+                if(Crownfall5eSpellcasting.attackLands(spirit,foe,die,attack+roll.modifier,Crownfall5eCombat.armorClass(foe)))
                 {
                     final boolean rend=dragonElement!=null;
                     final int dice=(beast || rend?1:2)*(die==20?2:1);

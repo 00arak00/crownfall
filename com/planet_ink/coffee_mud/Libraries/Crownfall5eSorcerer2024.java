@@ -141,6 +141,7 @@ public final class Crownfall5eSorcerer2024
         STATES.remove(mob);
         Crownfall5eSorcerousRestoration.onLongRest(mob);
         Crownfall5eDraconic2024.rest(mob);
+        Crownfall5eWildMagic2024.rest(mob);
     }
 
     public static void endInnate(final MOB mob)

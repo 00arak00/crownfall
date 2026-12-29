@@ -185,8 +185,7 @@ public final class Crownfall5eDiviner2024
 
     public static int roll(final MOB roller, final Test test, final boolean advantage, final boolean disadvantage)
     {
-        final int value=replacement(roller,test);
-        return value==0?Crownfall5eCombat.rollD20(advantage,disadvantage):value;
+        return Crownfall5eWildMagic2024.roll(roller,test,advantage,disadvantage,null).total();
     }
 
     private static int award(final MOB mob, final int level, final Spell spell)

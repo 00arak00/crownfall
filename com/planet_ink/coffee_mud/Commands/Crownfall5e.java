@@ -64,6 +64,8 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eAbjurer2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eDiviner2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eIllusionist2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eWildSurges;
 import com.planet_ink.coffee_mud.Abilities.Spells.Crownfall5eDraconicSpells;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eFeyStep2024;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_DispelMagic;
@@ -169,6 +171,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E CLASS <class>      Choose your core 5e class (once)\n"
                 + "  5E SUBCLASS [name|LIST] Choose or show a subclass for your class\n"
                 + "  5E EVOKER [SAVANT <spell ID>] Show Evoker features or claim a Savant spell\n"
+                + "  5E WILD [TIDES|SURGE|BEND|PICK|TABLE|TAME|TARGET|BLINK]  Wild Magic features\n"
                 + "  5E DRACONIC [AFFINITY <type>|WINGS [OFF|RESTORE]|BREATH <foes>|ORDER <foe|OFF>]\n"
                 + "  5E ILLUSIONIST [SAVANT|CANTRIP|SELF|RECHARGE|REALITY|CROSS|ORDER|STEP]  Illusionist features\n"
                 + "  5E DIVINER [SAVANT <spell ID>|PORTENT <die> <ATTACK|CHECK|SAVE|ANY> [creature]|EYE <mode>]  Diviner features\n"
@@ -1048,6 +1051,11 @@ public class Crownfall5e extends StdCommand
                 mob.tell("That Fighting Style choice is unavailable. Use 5E STYLE to see the supported feats.");
             return false;
         }
+        if(sub.equals("WILD"))
+        {
+            useWild(mob,commands);
+            return false;
+        }
         if(sub.equals("DRACONIC"))
         {
             useDraconic(mob,commands);
@@ -1467,6 +1475,35 @@ public class Crownfall5e extends StdCommand
         catch(final IllegalArgumentException | IllegalStateException invalid) { mob.tell(invalid.getMessage()); }
     }
 
+    private void useWild(final MOB mob, final List<String> args)
+    {
+        if(args.size()==2) { mob.tell(Crownfall5eWildMagic2024.status(mob)); return; }
+        final String option=args.get(2).toUpperCase(Locale.ROOT);
+        final String result;
+        if(option.equals("TABLE") && args.size()==3) result=Crownfall5eWildSurges.table();
+        else if(option.equals("TIDES") && args.size()<=4) result=Crownfall5eWildMagic2024.tides(mob,args.size()==3?"ANY":args.get(3));
+        else if(option.equals("SURGE") && args.size()==4 && (args.get(3).equalsIgnoreCase("ON") || args.get(3).equalsIgnoreCase("OFF")))
+            result=Crownfall5eWildMagic2024.surgeMode(mob,args.get(3).equalsIgnoreCase("ON"));
+        else if(option.equals("PICK") && args.size()==4) result=Crownfall5eWildMagic2024.pick(mob,CMath.s_int(args.get(3)));
+        else if(option.equals("TAME") && args.size()==4)
+            result=Crownfall5eWildMagic2024.tame(mob,args.get(3).equalsIgnoreCase("OFF")?0:featureSlot(args.get(3)));
+        else if(option.equals("BEND") && args.size()==4 && args.get(3).equalsIgnoreCase("OFF"))
+            result=Crownfall5eWildMagic2024.bend(mob,"OFF","",null);
+        else if(option.equals("BEND") && args.size()>=6)
+            result=Crownfall5eWildMagic2024.bend(mob,args.get(3),args.get(4),classTarget(mob,String.join(" ",args.subList(5,args.size()))));
+        else if(option.equals("TARGET") && args.size()>=4)
+        {
+            final String names=String.join(" ",args.subList(3,args.size()));
+            final List<MOB> targets=new ArrayList<>();
+            if(!names.equalsIgnoreCase("OFF"))
+                for(final String name:names.split("\\+",-1)) targets.add(name.trim().isEmpty()?null:classTarget(mob,name.trim()));
+            result=Crownfall5eWildSurges.targets(mob,targets);
+        }
+        else if(option.equals("BLINK") && args.size()==4) result=Crownfall5eWildSurges.blink(mob,args.get(3));
+        else result="Use 5E WILD [TIDES [ATTACK|CHECK|SAVE|ANY|OFF]|SURGE ON/OFF|BEND <PLUS|MINUS> <test> <creature>|PICK 1/2|TABLE|TAME <row|OFF>|TARGET <creatures|OFF>|BLINK <direction>].";
+        if(result!=null) mob.tell(result);
+    }
+
     private void useDraconic(final MOB mob, final List<String> args)
     {
         if(args.size()==2) { mob.tell(Crownfall5eDraconic2024.status(mob)); return; }
@@ -1867,6 +1904,8 @@ public class Crownfall5e extends StdCommand
         { mob.tell("Your 5e class does not have spellcasting."); return; }
         if(commands.size()<4)
         { mob.tell("Usage: 5E CAST <slot level|0 for cantrip> <ability ID> [target arguments]"); return; }
+        if(Crownfall5eWildMagic2024.pending(mob))
+        { mob.tell("Choose your Controlled Chaos result with 5E WILD PICK before casting again."); return; }
         final String requested=commands.get(3);
         final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(requested);
         if(spell==null)
@@ -1982,18 +2021,20 @@ public class Crownfall5e extends StdCommand
         { mob.tell("You must know the mapped CoffeeMud ability "+requested+" before casting it."); return; }
         final Ability castingAbility=selected;
         final boolean cureWounds=spell.id.equals("Prayer_CureLight");
-        final java.util.function.BooleanSupplier invoke=()->abjurer.invoke(castingAbility,()->evoker.invoke(()->metamagic.invoke(
+        final Crownfall5eWildSurges.Cast wildCast=Crownfall5eWildSurges.cast(mob);
+        final java.util.function.BooleanSupplier invoke=()->wildCast.invoke(()->abjurer.invoke(castingAbility,()->evoker.invoke(()->metamagic.invoke(
             ()->draconic.invoke(()->illusion.invoke(()->illusion.custom()
                 ? (draconic.brief?illusion.create(castingAbility):Crownfall5eConcentration.invoke(mob,spell,()->illusion.create(castingAbility)))
-                : invokeMapped(mob,r,spell,castingAbility,spellArgs,slotLevel,false))))));
+                : invokeMapped(mob,r,spell,castingAbility,spellArgs,slotLevel,false)))))));
         final CastResult result;
         final boolean breathBonus=Crownfall5eDraconic2024.BREATH.equals(spell.id);
-        final Cost cost=dispelBonus || illusion.bonus() || metamagic.quickened() || spell.castingTime.equals("Bonus action") ? Cost.BONUS : Cost.MAGIC;
+        final boolean wildBonus=Crownfall5eWildSurges.quick(mob) && (spell.castingTime.equals("Action") || spell.castingTime.equals("Action or ritual"));
+        final Cost cost=dispelBonus || illusion.bonus() || wildBonus || metamagic.quickened() || spell.castingTime.equals("Bonus action") ? Cost.BONUS : Cost.MAGIC;
         try(final Use use=Crownfall5eInitiative.reserve(mob,cost,true))
         {
             if(!metamagic.actionAvailable(use) || (warlockSpell && !Crownfall5eWarlockSpells.bonusAvailable(mob,use))
                 || !illusion.bonusAvailable(use)
-                || (breathBonus && !Crownfall5eDraconic2024.bonusAvailable(mob,use))
+                || ((breathBonus || wildBonus) && !Crownfall5eDraconic2024.bonusAvailable(mob,use))
                 || (dispelBonus && !Crownfall5eAbjurer2024.bonusAvailable(mob,use))) return;
             final java.util.function.BooleanSupplier authorized=()->Crownfall5eInitiative.invokeSpell(mob,invoke);
             result=usesSlot
@@ -2003,7 +2044,7 @@ public class Crownfall5e extends StdCommand
             if(result==CastResult.CAST || result==CastResult.SPEND_FAILED || abjurer.retainedSlot())
             {
                 if(illusion.bonus()) illusion.spendBonus(use);
-                else if(breathBonus) Crownfall5eDraconic2024.spendBonus(mob,use);
+                else if(breathBonus || wildBonus) Crownfall5eDraconic2024.spendBonus(mob,use);
                 else if(dispelBonus) Crownfall5eAbjurer2024.spendBonus(mob,use);
                 else if(warlockSpell) Crownfall5eWarlockSpells.spendBonus(mob,use);
                 else metamagic.spendAction(use);
@@ -2056,6 +2097,8 @@ public class Crownfall5e extends StdCommand
             mob.tell("The selected higher-level slot is tracked, but CoffeeMud's native spell effect is not yet scaled for upcasting.");
         mob.tell("Native CoffeeMud mana costs and resistance rules still apply. Only spells in the current mapped catalog are accepted.");
         evoker.complete();
+        Crownfall5eWildSurges.action(mob);
+        if(usesSlot && result==CastResult.CAST && spell.availableTo("SORCERER")) Crownfall5eWildMagic2024.onSlotCast(mob);
     }
 
     private boolean invokeMapped(final MOB mob, final Record record, final Crownfall5eSpellCatalog.Spell spell,
@@ -2413,7 +2456,8 @@ public class Crownfall5e extends StdCommand
         expertise|=Crownfall5eRanger2024.expertise(mob,skill) || Crownfall5eWizard2024.expertise(mob,skill);
         proficient|=expertise || Crownfall5eRanger2024.proficient(mob,skill) || Crownfall5eWizard2024.proficient(mob,skill);
         proficient|=Crownfall5eBarbarian2024.knowsSkill(mob,skill);
-        disadvantage|=Crownfall5ePaladin2024.seesFearSource(mob) || Crownfall5eWarlockSpells.hexDisadvantage(mob,stat);
+        disadvantage|=Crownfall5ePaladin2024.seesFearSource(mob) || Crownfall5eWildSurges.afraid(mob) || Crownfall5eWarlockSpells.hexDisadvantage(mob,stat);
+        advantage|=skill==Crownfall5eCombat.Skill.PERCEPTION && Crownfall5eWildSurges.perception(mob);
         advantage|=stat==CharStats.STAT_STRENGTH && Crownfall5eActiveFeatures.isRaging(mob);
         if(Crownfall5eFeyStep2024.charmedBy(socialTarget,mob))
         {
@@ -2421,12 +2465,14 @@ public class Crownfall5e extends StdCommand
             mob.tell("The Charmed condition grants advantage on this social check.");
         }
         final int portent=Crownfall5eDiviner2024.replacement(mob,Crownfall5eDiviner2024.Test.CHECK);
+        if(portent==0) advantage|=Crownfall5eWildMagic2024.takeTides(mob,Crownfall5eDiviner2024.Test.CHECK);
         final int first=portent==0?Crownfall5eCombat.rollD20(false,false):portent;
         final int second=(portent==0 && (advantage||disadvantage))?Crownfall5eCombat.rollD20(false,false):0;
         final int die=Crownfall5eRogueFeatures.resolveReliableTalentRoll(first,second,portent==0 && advantage,portent==0 && disadvantage,
                 proficient,record.characterClass.name(),record.level);
         final int score=mob.charStats().getStat(stat);
         final int bonus=Crownfall5eCombat.skillCheckBonus(score,record.level,proficient,expertise)
+            +(portent==0?Crownfall5eWildMagic2024.bendBonus(mob,Crownfall5eDiviner2024.Test.CHECK):0)
             +Crownfall5eCleric2024.thaumaturgeBonus(mob,skill)+Crownfall5eDruid2024.magicianBonus(mob,skill)
             +(!proficient && skill!=null && record.characterClass==Crownfall5eCombat.CoreClass.BARD && record.level>=2
                 ?Crownfall5eCombat.proficiencyBonus(record.level)/2:0);
@@ -2541,9 +2587,10 @@ public class Crownfall5e extends StdCommand
         if(Crownfall5eBarbarian2024.advantageOnSave(mob,save)
         || (save==Crownfall5eCombat.SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(mob)))
             adv=true;
-        final int natural=Crownfall5eDiviner2024.roll(mob,Crownfall5eDiviner2024.Test.SAVE,adv,dis);
+        final Crownfall5eWildMagic2024.Roll savingRoll=Crownfall5eWildMagic2024.roll(mob,Crownfall5eDiviner2024.Test.SAVE,adv,dis,null);
+        final int natural=savingRoll.natural;
         final int base=save==Crownfall5eCombat.SavingThrow.STRENGTH
-            ?Crownfall5eBarbarian2024.strengthTotal(mob,natural+bonus+aura):natural+bonus+aura;
+            ?Crownfall5eBarbarian2024.strengthTotal(mob,savingRoll.total()+bonus+aura):savingRoll.total()+bonus+aura;
         final int total=base+(base<dc?Crownfall5eActiveFeatures.consumeBardicInspirationBonus(mob):0);
         boolean succeeded=total>=dc;
         mob.tell("5e "+save.name()+" save: d20 "+natural+(bonus>=0?" + ":" - ")+Math.abs(bonus)

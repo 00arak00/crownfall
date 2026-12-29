@@ -23,13 +23,13 @@ public final class Crownfall5eInitiative
     private static long nextTurn;
     private static final ThreadLocal<MOB> CASTING=new ThreadLocal<MOB>();
 
-    public enum Cost { ACTION, MAGIC, BONUS, REACTION, SURGE, SURGE_ACTION }
+    public enum Cost { ACTION, MAGIC, BONUS, REACTION, SURGE, SURGE_ACTION, WILD_ACTION }
 
     static final class Budget
     {
         private final EnumSet<Cost> used=EnumSet.noneOf(Cost.class);
         private final EnumSet<Cost> pending=EnumSet.noneOf(Cost.class);
-        private boolean dodging, steadyAim;
+        private boolean dodging, steadyAim, wildAction;
         private Cost dazedCost;
         private boolean dazedMovement;
 
@@ -67,6 +67,8 @@ public final class Crownfall5eInitiative
             final Cost payment;
             if(cost==Cost.ACTION && used.contains(Cost.SURGE) && available(Cost.SURGE_ACTION))
                 payment=Cost.SURGE_ACTION;
+            else if((cost==Cost.ACTION || cost==Cost.MAGIC) && !available(Cost.ACTION) && wildAction)
+                payment=Cost.WILD_ACTION;
             else
                 payment=cost==Cost.MAGIC ? Cost.ACTION : cost;
             if(!available(payment)) return null;
@@ -582,6 +584,12 @@ public final class Crownfall5eInitiative
         return encounter==null ? "You are not in Crownfall initiative. Use 5E INITIATIVE <opponent>." : describe(encounter);
     }
 
+    static synchronized void wildAction(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        if(encounter!=null && encounter.owner.mob==mob) encounter.owner.budget.wildAction=true;
+    }
+
     public static String endTurn(final MOB mob)
     {
         return endTurn(mob,false);
@@ -606,6 +614,7 @@ public final class Crownfall5eInitiative
             result=describe(encounter);
         }
         Crownfall5eMartialConditions.endTurn(mob);
+        Crownfall5eWildSurges.endTurn(mob);
         Crownfall5eIllusionist2024.endTurn(mob,ended);
         if(next!=mob && !next.isMonster()) next.tell("It is your Crownfall turn.");
         return result;
@@ -633,6 +642,7 @@ public final class Crownfall5eInitiative
     public static void tick(final MOB mob)
     {
         final long owned=ownedTurn(mob);
+        Crownfall5eWildSurges.turn(mob,owned);
         Crownfall5eMartialConditions.tick(mob,owned);
         Crownfall5ePaladin2024.senseTick(mob);
         Crownfall5eConditions.tick(mob,owned);
@@ -688,7 +698,11 @@ public final class Crownfall5eInitiative
                 }
                 else next=null;
             }
-            if(next!=null) Crownfall5eMartialConditions.endTurn(mob);
+            if(next!=null)
+            {
+                Crownfall5eMartialConditions.endTurn(mob);
+                Crownfall5eWildSurges.endTurn(mob);
+            }
             if(next!=null && !next.isMonster()) next.tell("It is your Crownfall turn.");
         }
     }

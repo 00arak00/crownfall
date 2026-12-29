@@ -100,7 +100,7 @@ public abstract class Crownfall5eCombatSpell extends Spell
             {
                 if(!present(caster,target,room)) continue;
                 final int save=Crownfall5eSpellcasting.rollSaveAgainstSpell(target,savingThrow,dc,false,
-                    Crownfall5eMetamagic.heightened(target) || (disadvantage!=null && disadvantage.test(target)));
+                    com.planet_ink.coffee_mud.Libraries.Crownfall5eWildSurges.disadvantage(caster) || Crownfall5eMetamagic.heightened(target) || (disadvantage!=null && disadvantage.test(target)));
                 final boolean saved=save>=dc;
                 final boolean evasion=half && savingThrow==SavingThrow.DEXTERITY && save!=Integer.MIN_VALUE
                     && Crownfall5eMonkDefense.hasEvasion(target) && !Crownfall5eConditions.incapacitated(target)
@@ -153,11 +153,12 @@ public abstract class Crownfall5eCombatSpell extends Spell
                                       final int attackBonus, final int code, final int type)
     {
         final int armor=Crownfall5eCombat.armorClass(target);
-        final int die=Crownfall5eMetamagic.seek(caster,Crownfall5eSpellcasting.rollRangedSpellAttack(caster,target),attackBonus,armor);
-        final boolean hit=Crownfall5eSpellcasting.attackLands(caster,target,die,attackBonus,armor);
+        final com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024.Roll rolled=Crownfall5eSpellcasting.attackRoll(caster,target,true,attackBonus,armor);
+        final int die=rolled.natural;
+        final boolean hit=Crownfall5eSpellcasting.attackLands(caster,target,die,attackBonus+rolled.modifier,armor);
         final boolean critical=hit && (die==20 || (Crownfall5eConditions.downed(target)
             && Crownfall5eSpellcasting.inSpellRange(caster,target,0)));
-        caster.tell(name()+": d20 "+die+", total "+(die+attackBonus)+" vs AC "+armor+". "+(hit?"Hit.":"Miss."));
+        caster.tell(name()+": d20 "+die+", total "+(rolled.total()+attackBonus)+" vs AC "+armor+". "+(hit?"Hit.":"Miss."));
         if(hit || Crownfall5eEvoker2024.potent(caster))
         {
             final int raw=Crownfall5eEvoker2024.damage(caster,dice*(critical?2:1),sides,Crownfall5eDraconic2024.damageBonus(caster,type));

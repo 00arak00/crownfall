@@ -103,8 +103,9 @@ public class Spell_ShockingGrasp extends Spell
 		if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()) return true;
 
 		final int armorClass=Crownfall5eCombat.armorClass(target);
-        final int natural=Crownfall5eMetamagic.seek(mob,Crownfall5eSpellcasting.rollMeleeSpellAttack(mob,target),attackBonus,armorClass);
-		final boolean hit=Crownfall5eSpellcasting.attackLands(mob,target,natural,attackBonus,armorClass);
+        final com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024.Roll rolled=Crownfall5eSpellcasting.attackRoll(mob,target,false,attackBonus,armorClass);
+        final int natural=rolled.natural;
+		final boolean hit=Crownfall5eSpellcasting.attackLands(mob,target,natural,attackBonus+rolled.modifier,armorClass);
 		final boolean critical=hit && (natural==20 || (Crownfall5eConditions.downed(target) && Crownfall5eSpellcasting.inSpellRange(mob,target,0)));
 		mob.tell(L("Shocking Grasp: d20 @x1, total @x2 vs AC @x3. @x4",
 			Integer.toString(natural),Integer.toString(natural+attackBonus),Integer.toString(armorClass),

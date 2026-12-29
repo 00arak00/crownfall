@@ -303,9 +303,10 @@ public final class Crownfall5eInvocations
     public static void fireBeam(final MOB caster, final MOB target, final Ability spell, final int level, final int charisma)
     {
         final int bonus=Crownfall5eSpellcasting.spellAttackBonus("WARLOCK",level,charisma);
-        final int die=Crownfall5eSpellcasting.rollRangedSpellAttack(caster,target);
         final int ac=Crownfall5eCombat.armorClass(target);
-        if(!Crownfall5eSpellcasting.attackLands(caster,target,die,bonus,ac))
+        final Crownfall5eWildMagic2024.Roll roll=Crownfall5eSpellcasting.attackRoll(caster,target,true,bonus,ac);
+        final int die=roll.natural;
+        if(!Crownfall5eSpellcasting.attackLands(caster,target,die,bonus+roll.modifier,ac))
         {
             caster.tell("Eldritch Blast misses "+target.name()+" ("+(die+bonus)+" vs. AC "+ac+").");
             return;

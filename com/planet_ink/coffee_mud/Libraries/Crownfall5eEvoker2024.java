@@ -245,7 +245,7 @@ public final class Crownfall5eEvoker2024
     public static int damage(final MOB caster, final int count, final int sides, final int flat)
     {
         final Cast cast=active(caster);
-        final int rolled=cast!=null && cast.overchannel?count*sides:Crownfall5eMetamagic.damage(caster,CMLib.dice(),count,sides);
+        final int rolled=(cast!=null && cast.overchannel) || Crownfall5eWildSurges.maximize(caster)?count*sides:Crownfall5eMetamagic.damage(caster,CMLib.dice(),count,sides);
         if(cast==null || cast.bonus==0 || cast.appliedBonus) return Math.max(0,rolled+flat);
         cast.appliedBonus=true;
         caster.tell("Empowered Evocation adds "+cast.bonus+" damage to one roll.");

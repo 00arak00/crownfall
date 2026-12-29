@@ -215,6 +215,28 @@ public final class Crownfall5eSpellSlots
         return spent ? CastResult.CAST : CastResult.SPEND_FAILED;
     }
 
+    static void restoreLowest(final MOB mob)
+    {
+        final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(mob);
+        if(record.characterClass==null) return;
+        synchronized(mob)
+        {
+            final String cls=record.characterClass.name();
+            if("WARLOCK".equals(cls))
+            {
+                if(recoverPactSlots(mob,record.level,1)>0) mob.tell("Wild magic restores one Pact Magic slot.");
+                return;
+            }
+            for(final Slot slot:load(mob,cls,record.level))
+            {
+                if(slot.current>=slot.maximum) continue;
+                if(saveBalance(mob,PREFIX+slot.level+":",slot.current+1))
+                    mob.tell("Wild magic restores one level-"+slot.level+" spell slot.");
+                return;
+            }
+        }
+    }
+
     static boolean recoverWizardSlots(final MOB mob, final int level, final int[] requested)
     {
         synchronized(mob)
