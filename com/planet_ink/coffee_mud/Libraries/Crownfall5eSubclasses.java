@@ -184,7 +184,8 @@ public final class Crownfall5eSubclasses
             return "Wizard / Evoker (level "+level+"). Level 3: Evocation Savant and Potent Cantrip. Level 6: Sculpt Spells. "
                 +"Level 10: Empowered Evocation. Level 14: Overchannel. Use 5E EVOKER for current feature status.";
         if(c.equals("FIGHTER") && chosen.equals("CHAMPION"))
-            return "Fighter / Champion (level "+level+"): Improved Critical "+(level>=15?"18-20":(level>=3?"19-20":"20"))+". Remarkable Athlete, Additional Fighting Style, and Survivor are not fully integrated.";
+            return "Fighter / Champion (level "+level+"). Level 3: Improved Critical and Remarkable Athlete. "
+                +"Level 7: Additional Fighting Style. Level 10: Heroic Warrior. Level 15: Superior Critical. Level 18: Survivor. Use 5E CHAMPION.";
         return c+" / "+chosen+" (level "+level+"). "+milestones(c,level)+". Archetype selection is persistent; its listed feature effects are not yet all mechanically implemented.";
     }
     private static String join(final List<String> values)

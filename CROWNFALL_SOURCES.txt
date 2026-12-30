@@ -66,6 +66,7 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eFeaturesTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eFeralSenses.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eFeralSensesTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eFighterFeatures.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eChampion2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eFighterFeaturesTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eFighterTactics2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eFighterTactics2024Test.java

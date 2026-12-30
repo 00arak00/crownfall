@@ -20,6 +20,7 @@ public final class Crownfall5eMovement
     private static final ThreadLocal<CMMsg> OPPORTUNITY=new ThreadLocal<CMMsg>();
     private static final ThreadLocal<MOB> WITHDRAWING=new ThreadLocal<MOB>();
     private static final ThreadLocal<MOB> POUNCING=new ThreadLocal<MOB>();
+    private static final ThreadLocal<MOB> ATHLETE=new ThreadLocal<MOB>();
 
     private Crownfall5eMovement() {}
 
@@ -124,19 +125,38 @@ public final class Crownfall5eMovement
     {
         final MOB opponent=mob.getVictim();
         if(mob.location()==null || opponent==null || opponent.location()!=mob.location()
-        || !Crownfall5eInitiative.enrolled(opponent)) return false;
+        || (ATHLETE.get()!=mob && !Crownfall5eInitiative.enrolled(opponent))) return false;
         if(!retreat && (Crownfall5ePaladin2024.cannotApproach(mob,opponent) || Crownfall5eBerserker2024.cannotApproach(mob,opponent)))
         {
             mob.tell("You are Frightened and cannot willingly approach that foe.");
             return false;
         }
         final int range=mob.rangeToTarget();
-        return range>=0 && (retreat ? range<mob.location().maxRange() : range>0) && canStep(mob);
+        return range>=0 && (retreat ? range<mob.location().maxRange() : range>0)
+            && (ATHLETE.get()==mob?athleteCanMove(mob):canStep(mob));
+    }
+
+    private static boolean athleteCanMove(final MOB mob)
+    {
+        final Allowance move=Crownfall5eInitiative.movement(mob);
+        return mob.riding()==null && (!(mob instanceof Rideable) || ((Rideable)mob).numRiders()==0)
+            && !Crownfall5eConditions.incapacitated(mob) && CMLib.flags().isAliveAwakeMobile(mob,true)
+            && (move==null || (!move.speedLocked() && movementAllowed(mob,false)))
+            && Crownfall5eSlowEffect2024.speed(mob)>=2*stepCost(mob);
     }
 
     /** Call only after native room/exit approvals and before the actual movement. */
     public static boolean moveStep(final MOB mob, final boolean retreat, final boolean leavesRoom)
     {
+        if(!leavesRoom && ATHLETE.get()==mob)
+        {
+            if(!canChangeRange(mob,retreat)) return false;
+            final Allowance move=Crownfall5eInitiative.movement(mob);
+            if(move==null) return true;
+            if(!movementAllowed(mob,true)) return false;
+            move.markMoved();
+            return true;
+        }
         if(!Crownfall5eInitiative.enrolled(mob)) return true;
         if(!(leavesRoom?canStep(mob):canChangeRange(mob,retreat))) return false;
         final Allowance move=Crownfall5eInitiative.movement(mob);
@@ -162,6 +182,13 @@ public final class Crownfall5eMovement
     {
         if(!Crownfall5eInitiative.enrolled(mob)) return "Join initiative to track movement.";
         if(!Crownfall5eInitiative.allowAction(mob)) return null;
+        final int moved=changeRangeSteps(mob,retreat,steps);
+        return moved==0 ? "You did not change combat range."
+            : "You move "+(moved*STEP)+" feet. "+status(mob);
+    }
+
+    private static int changeRangeSteps(final MOB mob, final boolean retreat, final int steps)
+    {
         int moved=0;
         for(int i=0;i<steps && canChangeRange(mob,retreat);i++)
         {
@@ -174,8 +201,23 @@ public final class Crownfall5eMovement
             if(mob.location()!=room || mob.rangeToTarget()!=range+(retreat?1:-1)) break;
             moved++;
         }
-        return moved==0 ? "You did not change combat range."
-            : "You move "+(moved*STEP)+" feet. "+status(mob);
+        return moved;
+    }
+
+    static int athleteShift(final MOB mob, final boolean retreat, final int steps)
+    {
+        final MOB previous=ATHLETE.get();
+        ATHLETE.set(mob);
+        try
+        {
+            final int capped=Math.min(steps,Crownfall5eSlowEffect2024.speed(mob)/(2*stepCost(mob)));
+            return changeRangeSteps(mob,retreat,capped)*STEP;
+        }
+        finally
+        {
+            if(previous==null) ATHLETE.remove();
+            else ATHLETE.set(previous);
+        }
     }
 
     private static boolean movementAllowed(final MOB mob, final boolean record)

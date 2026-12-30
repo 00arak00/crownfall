@@ -9,8 +9,8 @@ public class Crownfall5eFightingStylesTest
         check(Crownfall5eFightingStyles.availableSlots("FIGHTER",1,"")==1,"Fighter style at level 1");
         check(Crownfall5eFightingStyles.availableSlots("PALADIN",1,"")==0,"Paladin waits until level 2");
         check(Crownfall5eFightingStyles.availableSlots("RANGER",2,"")==1,"Ranger style at level 2");
-        check(Crownfall5eFightingStyles.availableSlots("FIGHTER",9,"CHAMPION")==1,"Champion extra style not before 10");
-        check(Crownfall5eFightingStyles.availableSlots("FIGHTER",10,"CHAMPION")==2,"Champion extra style at 10");
+        check(Crownfall5eFightingStyles.availableSlots("FIGHTER",6,"CHAMPION")==1,"Champion extra style not before 7");
+        check(Crownfall5eFightingStyles.availableSlots("FIGHTER",7,"CHAMPION")==2,"Champion extra style at 7");
         check(Crownfall5eFightingStyles.archeryAttackBonus(true,true)==2,"Archery adds +2 to ranged attacks");
         check(Crownfall5eFightingStyles.archeryAttackBonus(true,false)==0,"Archery does not improve melee attacks");
         check(Crownfall5eFightingStyles.defenseACBonus(true,true)==1,"Defense adds +1 AC while armored");

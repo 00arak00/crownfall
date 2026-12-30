@@ -34,6 +34,13 @@ public final class Crownfall5eConditionsTest
         check(saves.stable && saves.successes==0 && saves.failures==0,"stability resets both counters");
         check(saves.fail(2)==Outcome.CONTINUE && !saves.stable,"a critical hit destabilizes and adds two failures");
         check(saves.fail(1)==Outcome.DEAD && saves.deathPending,"third failure is native death");
+        final State champion=new State();
+        check(champion.roll(17,0,true)==Outcome.CONTINUE && champion.successes==1,"Defy Death still needs a natural 18");
+        check(champion.roll(18,0,true)==Outcome.REVIVED && champion.roll(19,0,true)==Outcome.REVIVED,
+            "Defy Death treats a natural 18 or 19 as a revival");
+        check(new State().roll(18,0,false)==Outcome.CONTINUE,"ordinary death saves do not revive on 18");
+        check(Crownfall5eChampion2024.rally(10,21,16)==8 && Crownfall5eChampion2024.rally(11,21,16)==0
+            && Crownfall5eChampion2024.rally(0,21,16)==0,"Heroic Rally requires positive HP at or below half");
         System.out.println("Crownfall5eConditionsTest passed");
     }
 }

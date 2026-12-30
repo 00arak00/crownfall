@@ -21,6 +21,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eFeatures;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eFeatureData;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eFeatureData.Entry;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eActiveFeatures;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eChampion2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkFeatures;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonk2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eRogue2024;
@@ -232,6 +233,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E UNPREPARE <ability ID> Remove a preparation when above your class limit\n"
                 + "  5E PREPARED           Show your prepared spells\n"
                 + "  5E SPEND <resource> [amount]  Spend a class resource\n"
+                + "  5E CHAMPION [SHIFT|INSPIRATION]  Champion Fighter features\n"
                 + "  5E ZEALOT [FURY|HEAL|FOCUS|PRESENCE|RAGE|RESCUE]  Path of the Zealot features\n"
                 + "  5E WORLDTREE [GIFT|BRANCH|ROOTS|RAGE|TRAVEL|FOLLOW]  Path of the World Tree features\n"
                 + "  5E WILDHEART [RAGE|ASPECT|EAGLE|RAM|SENSE]  Path of the Wild Heart features\n"
@@ -647,6 +649,11 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("SPEND"))
         {
             spendResource(mob,commands);
+            return false;
+        }
+        if(sub.equals("CHAMPION"))
+        {
+            useChampion(mob,commands);
             return false;
         }
         if(sub.equals("ZEALOT"))
@@ -1564,6 +1571,32 @@ public class Crownfall5e extends StdCommand
                 choices.getOrDefault("CANTRIP",empty),choices.getOrDefault("MASTERY",empty)));
         }
         catch(final IllegalArgumentException | IllegalStateException invalid) { mob.tell(invalid.getMessage()); }
+    }
+
+    private void useChampion(final MOB mob, final List<String> args)
+    {
+        if(args.size()==2) { mob.tell(Crownfall5eChampion2024.status(mob)); return; }
+        final String option=args.get(2).toUpperCase(java.util.Locale.ROOT);
+        if(option.equals("INSPIRATION") && args.size()==4)
+        {
+            mob.tell(Crownfall5eChampion2024.inspiration(mob,args.get(3)));
+            return;
+        }
+        if(option.equals("SHIFT") && args.size()==4 && args.get(3).equalsIgnoreCase("OFF"))
+        {
+            mob.tell(Crownfall5eChampion2024.shift(mob,false,0));
+            return;
+        }
+        if(option.equals("SHIFT") && args.size()==5)
+        {
+            final boolean retreat=args.get(3).equalsIgnoreCase("RETREAT");
+            if((retreat || args.get(3).equalsIgnoreCase("ADVANCE")) && CMath.isInteger(args.get(4)))
+            {
+                mob.tell(Crownfall5eChampion2024.shift(mob,retreat,CMath.s_int(args.get(4))));
+                return;
+            }
+        }
+        mob.tell("Use 5E CHAMPION SHIFT <ADVANCE|RETREAT> <steps>, SHIFT OFF, or INSPIRATION <ATTACK|CHECK|SAVE|DAMAGE|FEATURE|ANY|OFF>.");
     }
 
     private void useZealot(final MOB mob, final List<String> args)
@@ -2715,6 +2748,7 @@ public class Crownfall5e extends StdCommand
             else { mob.tell("Unknown check option: "+commands.get(i)+"."); return; }
         }
         if(primal) stat=CharStats.STAT_STRENGTH;
+        advantage|=skill==Crownfall5eCombat.Skill.ATHLETICS && Crownfall5eChampion2024.athlete(mob);
         expertise|=Crownfall5eRanger2024.expertise(mob,skill) || Crownfall5eWizard2024.expertise(mob,skill);
         proficient|=expertise || Crownfall5eRanger2024.proficient(mob,skill) || Crownfall5eWizard2024.proficient(mob,skill);
         proficient|=Crownfall5eBarbarian2024.knowsSkill(mob,skill);
@@ -2729,8 +2763,13 @@ public class Crownfall5e extends StdCommand
         final int portent=Crownfall5eDiviner2024.replacement(mob,Crownfall5eDiviner2024.Test.CHECK);
         if(portent==0) advantage|=Crownfall5eWildMagic2024.takeTides(mob,Crownfall5eDiviner2024.Test.CHECK);
         if(portent==0 && Crownfall5eClockwork2024.balance(mob,advantage,disadvantage)) advantage=disadvantage=false;
-        final int first=portent==0?Crownfall5eClockwork2024.floor(mob,Crownfall5eCombat.rollD20(false,false)):portent;
-        final int second=(portent==0 && (advantage||disadvantage))?Crownfall5eClockwork2024.floor(mob,Crownfall5eCombat.rollD20(false,false)):0;
+        int first=portent==0?Crownfall5eClockwork2024.floor(mob,Crownfall5eCombat.rollD20(false,false)):portent;
+        int second=(portent==0 && advantage!=disadvantage)?Crownfall5eClockwork2024.floor(mob,Crownfall5eCombat.rollD20(false,false)):0;
+        if(portent==0 && Crownfall5eChampion2024.rerolls(mob,Crownfall5eChampion2024.Roll.CHECK))
+        {
+            if(second==0 || first<=second) first=Crownfall5eCombat.rollD20(false,false);
+            else second=Crownfall5eCombat.rollD20(false,false);
+        }
         final int die=Crownfall5eRogueFeatures.resolveReliableTalentRoll(first,second,portent==0 && advantage,portent==0 && disadvantage,
                 proficient,record.characterClass.name(),record.level);
         final int score=mob.charStats().getStat(stat);

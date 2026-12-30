@@ -185,7 +185,8 @@ public final class Crownfall5eWildMagic2024
         if(replacement!=0) return new Roll(replacement,0);
         final boolean tides=takeTides(mob,kind);
         final boolean balanced=Crownfall5eClockwork2024.balance(mob,advantage || tides,disadvantage);
-        final int natural=Crownfall5eCombat.rollD20(!balanced && (advantage || tides),!balanced && disadvantage);
+        final int natural=Crownfall5eChampion2024.rollD20(mob,Crownfall5eChampion2024.Roll.valueOf(kind.name()),
+            !balanced && (advantage || tides),!balanced && disadvantage);
         final int die=Crownfall5eClockwork2024.floor(mob,natural);
         return new Roll(after==null?die:Crownfall5eClockwork2024.floor(mob,after.applyAsInt(die)),bendBonus(mob,kind));
     }

@@ -175,11 +175,11 @@ public final class Crownfall5eInitiative
         }
         if(starting && !opponent.isMonster() && enrolled(actor) && enrolled(opponent))
             opponent.tell("Crownfall initiative began. "+status(opponent));
-        if(starting) startWorldTreeTurn(actor);
+        if(starting) startTurnFeatures(actor);
         return result;
     }
 
-    private static void startWorldTreeTurn(final MOB participant)
+    private static void startTurnFeatures(final MOB participant)
     {
         final MOB owner;
         final long turn;
@@ -191,11 +191,12 @@ public final class Crownfall5eInitiative
             turn=encounter.turn;
         }
         Crownfall5eWorldTree2024.startTurn(owner,turn);
+        Crownfall5eChampion2024.startTurn(owner,turn);
     }
 
     private static int initiativeRoll(final MOB actor)
     {
-        return Crownfall5eDiviner2024.roll(actor,Crownfall5eDiviner2024.Test.CHECK,Crownfall5eBarbarian2024.initiativeAdvantage(actor),Crownfall5eConditions.incapacitated(actor));
+        return Crownfall5eDiviner2024.roll(actor,Crownfall5eDiviner2024.Test.CHECK,Crownfall5eBarbarian2024.initiativeAdvantage(actor) || Crownfall5eChampion2024.athlete(actor),Crownfall5eConditions.incapacitated(actor));
     }
 
     static synchronized String enter(final MOB actor, final MOB opponent, final int actorRoll, final int opponentRoll)
@@ -659,7 +660,7 @@ public final class Crownfall5eInitiative
         Crownfall5eWildSurges.endTurn(mob);
         Crownfall5eIllusionist2024.endTurn(mob,ended);
         Crownfall5eBerserker2024.repeatSave(mob,false);
-        startWorldTreeTurn(next);
+        startTurnFeatures(next);
         if(next!=mob && !next.isMonster()) next.tell("It is your Crownfall turn.");
         return result;
     }
@@ -691,6 +692,7 @@ public final class Crownfall5eInitiative
         Crownfall5eZealot2024.tick(mob);
         final long owned=ownedTurn(mob);
         Crownfall5eWorldTree2024.tick(mob,owned);
+        Crownfall5eChampion2024.startTurn(mob,owned);
         Crownfall5eWildSurges.turn(mob,owned);
         if(owned==0) Crownfall5eBerserker2024.repeatSave(mob,true);
         Crownfall5eMartialConditions.tick(mob,owned);
@@ -754,7 +756,7 @@ public final class Crownfall5eInitiative
                 Crownfall5eMartialConditions.endTurn(mob);
                 Crownfall5eWildSurges.endTurn(mob);
                 Crownfall5eBerserker2024.repeatSave(mob,false);
-                startWorldTreeTurn(next);
+                startTurnFeatures(next);
             }
             if(next!=null && !next.isMonster()) next.tell("It is your Crownfall turn.");
         }

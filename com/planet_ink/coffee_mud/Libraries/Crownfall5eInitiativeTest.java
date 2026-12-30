@@ -39,6 +39,7 @@ public final class Crownfall5eInitiativeTest
                 case "isMonster":
                 case "amDead":
                 case "amDestroyed": return false;
+                case "findTattooStartsWith":
                 case "tell": return null;
                 default: throw new AssertionError(method.getName());
                 }

@@ -1617,9 +1617,10 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                 if(fury!=null && (delivered==null || delivered.targetMinor()!=CMMsg.TYP_DAMAGE))
                     Crownfall5eZealot2024.releaseFury(sourceM,fury);
             }
-            if(frenzyDamage>0 && delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE)
+            final boolean landed=delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE;
+            if(frenzyDamage>0 && landed)
                 sourceM.tell("Frenzy adds "+frenzyDamage+" damage.");
-            if(delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE)
+            if(landed)
             {
                 if(fury!=null) sourceM.tell("Divine Fury channels "+Crownfall5eZealot2024.damageName(fury.type)+" damage.");
                 if(retaliation>0) Crownfall5eWarlockSpells.retaliate(targetM,sourceM,retaliation);
@@ -1634,15 +1635,17 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                     Crownfall5eFiend2024.hit(sourceM,targetM);
                 }
             }
-            if(rolledAttack && !monkStrike && delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE && weapon!=null)
+            final boolean usesMastery=rolledAttack && !monkStrike && landed && weapon!=null;
+            if(usesMastery)
             {
                 Crownfall5eMobMastery2024.onDeliveredHit(sourceM,targetM,weapon,
                     delivered.value()>0,attackModifier);
                 Crownfall5eWorldTree2024.rootsHit(sourceM,targetM,weapon,attackModifier);
                 if(attack.strike!=null)
                     Crownfall5eRecklessAttack.delivered(sourceM,targetM,attack.strike,attack.window);
-                tryCleave(sourceM,targetM,weapon);
             }
+            if(criticalHit && landed && weapon!=null) Crownfall5eChampion2024.critical(sourceM);
+            if(usesMastery) tryCleave(sourceM,targetM,weapon);
 		}
 		else
 		{

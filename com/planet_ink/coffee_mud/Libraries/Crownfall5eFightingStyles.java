@@ -30,7 +30,7 @@ public final class Crownfall5eFightingStyles
         if(c.equals("FIGHTER"))
         {
             if(level<1) return 0;
-            return 1+((level>=10)&&("CHAMPION".equalsIgnoreCase(subclass))?1:0);
+            return 1+((level>=7)&&("CHAMPION".equalsIgnoreCase(subclass))?1:0);
         }
         if((c.equals("PALADIN")||c.equals("RANGER")) && (level>=2)) return 1;
         return 0;

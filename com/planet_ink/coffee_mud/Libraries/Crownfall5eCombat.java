@@ -374,7 +374,8 @@ public final class Crownfall5eCombat
             return Crownfall5eMonkFocus2024.strikeDamage(attacker,critical);
         final WeaponProfile profile=weaponProfileForID(weapon.ID());
         if(profile == null)
-            return (weapon.weaponClassification()==Weapon.CLASS_NATURAL && Crownfall5eBarbarian2024.level(attacker)>0)
+            return (weapon.weaponClassification()==Weapon.CLASS_NATURAL
+                && (Crownfall5eBarbarian2024.level(attacker)>0 || Crownfall5eChampion2024.athlete(attacker)))
                 ? Math.max(0,1+abilityModifier(attacker.charStats().getStat(CharStats.STAT_STRENGTH))) : -1;
         final int modifier=martial>0?abilityModifier(attacker.charStats().getStat(Crownfall5eMonkFocus2024.strikeAbility(attacker)))
             :abilityModifier(attacker.charStats().getStat(attackAbilityCode(attacker,weapon)));
@@ -384,7 +385,7 @@ public final class Crownfall5eCombat
         final boolean greatWeapon=Crownfall5eFightingStyles.greatWeaponFighting(attacker,weapon);
         for(int i=0;i<count;i++)
         {
-            final int die=CMLib.dice().roll(1,dieSize,0);
+            final int die=Crownfall5eChampion2024.rollDie(attacker,Crownfall5eChampion2024.Roll.DAMAGE,dieSize);
             total += greatWeapon?Crownfall5eFightingStyles.greatWeaponDie(die):die;
         }
         return Math.max(cleave?0:1,total);
@@ -636,8 +637,8 @@ public final class Crownfall5eCombat
         final int inspiredTotal=baseTotal+inspiration;
         final int precision=Crownfall5eBattleMaster.consumePrecisionBonus(attacker,inspiredTotal,targetAC);
         final boolean hit=Crownfall5eAttackResolution.hitsAfterRecovery(baseTotal,inspiration,precision,targetAC);
-        final boolean recovered=hit || Crownfall5eStrokeOfLuck.consumeAttackMiss(attacker);
-        result.critical=recovered;
-        return recovered;
+        final boolean stroked=!hit && Crownfall5eStrokeOfLuck.consumeAttackMiss(attacker);
+        result.critical=stroked || (hit && downed && proneRange==0);
+        return hit || stroked;
     }
 }

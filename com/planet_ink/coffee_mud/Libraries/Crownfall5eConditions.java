@@ -60,9 +60,11 @@ public final class Crownfall5eConditions
 
         Outcome roll(final int die) { return roll(die,0); }
 
-        Outcome roll(final int die, final int modifier)
+        Outcome roll(final int die, final int modifier) { return roll(die,modifier,false); }
+
+        Outcome roll(final int die, final int modifier, final boolean defyDeath)
         {
-            if(die==20) return Outcome.REVIVED;
+            if(die>=Crownfall5eChampion2024.revivalThreshold(defyDeath)) return Outcome.REVIVED;
             if(die==1) return fail(2);
             if(die+modifier<10) return fail(1);
             if(++successes<3) return Outcome.CONTINUE;
@@ -336,8 +338,9 @@ public final class Crownfall5eConditions
             }
         }
         if(saveDeadline!=0 && Crownfall5eCelestial2024.interceptDeathSave(mob)) return;
+        final boolean defyDeath=saveDeadline!=0 && Crownfall5eChampion2024.defyDeath(mob);
         final Crownfall5eWildMagic2024.Roll roll=saveDeadline==0?new Crownfall5eWildMagic2024.Roll(0,0)
-            :Crownfall5eWildMagic2024.roll(mob,Crownfall5eDiviner2024.Test.SAVE,Crownfall5eZealot2024.inspired(mob),false,null);
+            :Crownfall5eWildMagic2024.roll(mob,Crownfall5eDiviner2024.Test.SAVE,defyDeath || Crownfall5eZealot2024.inspired(mob),false,null);
         final int die=roll.natural;
         final Outcome outcome;
         final MOB attacker;
@@ -345,7 +348,7 @@ public final class Crownfall5eConditions
         {
             if(!state.downed || state.deathPending || mob.amDead() || mob.curState().getHitPoints()>0) return;
             if(die==0 ? !state.stable : (state.stable || state.nextSaveAt!=saveDeadline)) return;
-            outcome=die==0?Outcome.REVIVED:state.roll(die,roll.modifier);
+            outcome=die==0?Outcome.REVIVED:state.roll(die,roll.modifier,defyDeath);
             attacker=state.attacker==null?null:state.attacker.get();
             if(outcome==Outcome.STABLE) state.recoverAt=recoveryDeadline();
             if(outcome==Outcome.REVIVED)

@@ -259,7 +259,7 @@ public final class Crownfall5eActiveFeatures
             final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
             if(r.characterClass!=Crownfall5eCombat.CoreClass.FIGHTER || r.level<2 || r.level>20 || !canAct(mob)) return 0;
             if(!Crownfall5eFighterTactics2024.mindEligible(r.level,total,dc,Crownfall5eResourceLedger2024.current(mob,"Fighter","Second Wind",r.level))) return 0;
-            final int die=CMLib.dice().roll(1,10,0);
+            final int die=Crownfall5eChampion2024.rollDie(mob,Crownfall5eChampion2024.Roll.FEATURE,10);
             if(!Crownfall5eFighterTactics2024.mindSucceeds(total,dc,die)) return -die;
             return Crownfall5eResourceLedger2024.spend(mob,"Fighter","Second Wind",r.level,1)?die:0;
         }
@@ -284,7 +284,7 @@ public final class Crownfall5eActiveFeatures
                 if(!use.managed()) s.spendBonus(now);
                 use.spend();
             }
-            final int roll=CMLib.dice().roll(1,10,0)+r.level;
+            final int roll=Crownfall5eChampion2024.rollDie(mob,Crownfall5eChampion2024.Roll.FEATURE,10)+r.level;
             final int healed=Math.min(missing,roll);
             if(healed>0) mob.curState().adjHitPoints(healed,mob.maxState());
             if(shiftSteps!=0) Crownfall5eMobMovementMastery2024.shift(mob,r.level,shiftSteps);
