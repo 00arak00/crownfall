@@ -43,7 +43,7 @@ public final class Crownfall5eSpellcasting
             return CharStats.STAT_CHARISMA;
         if(c.equals("CLERIC")||c.equals("DRUID")||c.equals("RANGER"))
             return CharStats.STAT_WISDOM;
-        if(c.equals("WIZARD")) return CharStats.STAT_INTELLIGENCE;
+        if(c.equals("WIZARD") || c.equals(Crownfall5eEldritchKnight2024.CLASS)) return CharStats.STAT_INTELLIGENCE;
         return -1;
     }
 
@@ -81,6 +81,11 @@ public final class Crownfall5eSpellcasting
         if(!spellAttackHits(natural,attackBonus+precision,armorClass))
         {
             Crownfall5eBattleMaster.missedSpellAttack(caster,target);
+            return false;
+        }
+        if(natural!=20 && Crownfall5eEldritchKnight2024.blocksHit(target,natural+attackBonus+precision,armorClass))
+        {
+            Crownfall5eBattleMaster.takeSpellAttack(caster,target);
             return false;
         }
         if(!Crownfall5eIllusionist2024.deflect(caster,target)) return true;
@@ -157,7 +162,8 @@ public final class Crownfall5eSpellcasting
     public static int rollSaveAgainstSpell(final MOB target, final SavingThrow save, final int dc,
                                           final boolean advantage, final boolean disadvantage)
     {
-        return rollSpellSave(target,save,dc,false,advantage || Crownfall5eAbjurer2024.level(target)>=14,disadvantage);
+        return rollSpellSave(target,save,dc,false,advantage || Crownfall5eAbjurer2024.level(target)>=14,
+            Crownfall5eEldritchKnight2024.disadvantage(target) || disadvantage);
     }
 
     private static int rollSpellSave(final MOB target, final SavingThrow save, final int dc, final boolean fearOrCharm,

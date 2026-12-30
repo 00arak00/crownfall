@@ -144,6 +144,11 @@ public class Skill_Disarm extends StdSkill
 		if(!super.invoke(mob,commands,givenTarget,auto,asLevel))
 			return false;
 
+		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eWarBond.preventsDisarm(victim,hisWeapon))
+        {
+            mob.tell(L("A War Bond keeps @x1's weapon in hand.",victim.name(mob)));
+            return false;
+        }
 		int levelDiff=victim.phyStats().level()-(mob.phyStats().level()+(2*getXLEVELLevel(mob)));
 		if(levelDiff>0)
 			levelDiff=levelDiff*5;

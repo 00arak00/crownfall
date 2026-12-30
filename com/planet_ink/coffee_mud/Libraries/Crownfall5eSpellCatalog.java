@@ -336,7 +336,7 @@ public final class Crownfall5eSpellCatalog
         final StringBuilder b=new StringBuilder("Crownfall 5e mapped spells for ").append(className).append(":\n");
         boolean any=false;
         for(final Spell s : SPELLS)
-            if(s.availableTo(className))
+            if(Crownfall5eEldritchKnight2024.CLASS.equalsIgnoreCase(className)?Crownfall5eEldritchKnight2024.wizardSpell(s):s.availableTo(className))
             {
                 any=true;
                 b.append("  ").append(s.name).append(" (").append(levelLabel(s))

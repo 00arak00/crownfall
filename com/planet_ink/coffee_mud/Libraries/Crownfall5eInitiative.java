@@ -289,6 +289,12 @@ public final class Crownfall5eInitiative
         return encounter.owner.mob==mob ? encounter.turn : -1;
     }
 
+    static synchronized boolean surgeUsed(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        return encounter!=null && encounter.owner.mob==mob && encounter.owner.budget.used.contains(Cost.SURGE);
+    }
+
     static synchronized boolean spentBonus(final MOB mob)
     {
         final Encounter encounter=MEMBERS.get(mob);
@@ -692,6 +698,7 @@ public final class Crownfall5eInitiative
         Crownfall5eArchfey2024.tick(mob);
         Crownfall5eWildHeart2024.tick(mob);
         Crownfall5eZealot2024.tick(mob);
+        Crownfall5eWarBond.tick(mob);
         final long owned=ownedTurn(mob);
         Crownfall5eWorldTree2024.tick(mob,owned);
         Crownfall5eChampion2024.startTurn(mob,owned);

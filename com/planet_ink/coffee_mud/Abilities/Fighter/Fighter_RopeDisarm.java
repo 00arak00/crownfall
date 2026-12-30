@@ -177,7 +177,8 @@ public class Fighter_RopeDisarm extends FighterSkill
 		else
 			levelDiff=0;
 		final boolean hit=(auto)||CMLib.combat().rollToHit(mob,victim);
-		final boolean success=proficiencyCheck(mob,-levelDiff,auto)&&(hit);
+		final boolean success=proficiencyCheck(mob,-levelDiff,auto)&&(hit)
+            && !com.planet_ink.coffee_mud.Libraries.Crownfall5eWarBond.preventsDisarm(victim,hisWeapon);
 		if((success)
 		   &&((hisWeapon.fitsOn(Wearable.WORN_WIELD))
 			  ||hisWeapon.fitsOn(Wearable.WORN_WIELD|Wearable.WORN_HELD)))

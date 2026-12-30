@@ -173,7 +173,8 @@ public final class Crownfall5eAbjurer2024
     public static String declare(final MOB mob, final MOB target, final boolean counter, final boolean off)
     {
         final int required=counter?5:6;
-        if(level(mob)<required) return (counter?"Counterspell readiness":"Projected Ward")+" requires an Abjurer of level "+required+".";
+        final boolean knight=counter && Crownfall5eEldritchKnight2024.knows(mob,Crownfall5eSpellCatalog.find(COUNTER));
+        if(!knight && level(mob)<required) return (counter?"Counterspell readiness":"Projected Ward")+" requires an Abjurer of level "+required+".";
         final Map<MOB,WeakReference<MOB>> choices=counter?COUNTERS:PROJECTIONS;
         if(off)
         {
@@ -245,12 +246,12 @@ public final class Crownfall5eAbjurer2024
         return remaining==0?0:absorb(target,target,remaining,false);
     }
 
-    private static boolean reactionReady(final MOB mob, final Use use)
+    static boolean reactionReady(final MOB mob, final Use use)
     {
         return use.managed() || !Long.valueOf(Crownfall5eActiveFeatures.round()).equals(NATIVE_REACTIONS.get(mob));
     }
 
-    private static void spendReaction(final MOB mob, final Use use)
+    static void spendReaction(final MOB mob, final Use use)
     {
         use.spend();
         if(!use.managed()) NATIVE_REACTIONS.put(mob,Crownfall5eActiveFeatures.round());
@@ -276,8 +277,16 @@ public final class Crownfall5eAbjurer2024
 
     private static boolean counterspell(final MOB owner, final MOB caster)
     {
-        final int level=level(owner);
-        if(level<5 || Crownfall5eWizard2024.armorBlocksSpells(owner) || Crownfall5eConcentration.isCastingRitual(owner)
+        final int fighter=Crownfall5eEldritchKnight2024.level(owner);
+        final boolean knight=fighter>0;
+        final int level=knight?fighter:level(owner);
+        final String cls=knight?Crownfall5eEldritchKnight2024.CLASS:"WIZARD";
+        if(Crownfall5eConcentration.isCastingRitual(owner)) return false;
+        if(knight)
+        {
+            if(!Crownfall5eEldritchKnight2024.knows(owner,Crownfall5eSpellCatalog.find(COUNTER))) return false;
+        }
+        else if(level<5 || Crownfall5eWizard2024.armorBlocksSpells(owner)
             || (!spellBreaker(owner) && (!Crownfall5eWizardSpellbook.knows(owner,COUNTER)
                 || !Crownfall5ePreparedSpells.isPrepared(owner,COUNTER)))) return false;
         final int slot=3;
@@ -285,14 +294,15 @@ public final class Crownfall5eAbjurer2024
         try(final Use use=Crownfall5eInitiative.reserve(owner,Cost.REACTION,false))
         {
             if(use==null || !reactionReady(owner,use)) return false;
-            final Crownfall5eSpellSlots.CastResult cost=Crownfall5eSpellSlots.castReactionWithSlot(owner,"WIZARD",level,slot,()->{
+            final Crownfall5eSpellSlots.CastResult cost=Crownfall5eSpellSlots.castReactionWithSlot(owner,cls,level,slot,()->{
                 synchronized(owner)
                 {
                     if(!reactionReady(owner,use)) return false;
                     spendReaction(owner,use);
                 }
-                final int dc=Crownfall5eSpellcasting.spellSaveDC("WIZARD",level,owner.charStats().getStat(CharStats.STAT_INTELLIGENCE));
-                final int save=Crownfall5eSpellcasting.rollSaveAgainstSpell(caster,Crownfall5eCombat.SavingThrow.CONSTITUTION,dc,false,false);
+                final int dc=Crownfall5eSpellcasting.spellSaveDC(cls,level,owner.charStats().getStat(CharStats.STAT_INTELLIGENCE));
+                final int save=Crownfall5eEldritchKnight2024.withCaster(owner,()->Crownfall5eSpellcasting.rollSaveAgainstSpell(
+                    caster,Crownfall5eCombat.SavingThrow.CONSTITUTION,dc,false,false));
                 stopped[0]=save<dc;
                 owner.tell("Counterspell: "+caster.name()+" rolls "+save+" vs DC "+dc+". "+(stopped[0]?"Spell stopped.":"Spell continues."));
                 if(!stopped[0] && spellBreaker(owner)) owner.tell("Spell Breaker preserves your Counterspell slot.");

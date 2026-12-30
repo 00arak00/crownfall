@@ -229,7 +229,7 @@ public final class Crownfall5eSpellSlots
         if(record.characterClass==null) return;
         synchronized(mob)
         {
-            final String cls=record.characterClass.name();
+            final String cls=Crownfall5eEldritchKnight2024.spellClass(mob,record);
             if("WARLOCK".equals(cls))
             {
                 if(recoverPactSlots(mob,record.level,1)>0) mob.tell("Wild magic restores one Pact Magic slot.");

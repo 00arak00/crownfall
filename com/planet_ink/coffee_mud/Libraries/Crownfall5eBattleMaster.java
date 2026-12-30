@@ -749,7 +749,7 @@ public final class Crownfall5eBattleMaster
         case DISARMING_ATTACK:
             final Item held=choice.option.isEmpty()?(target.fetchWieldedItem()==null?target.fetchHeldItem():target.fetchWieldedItem())
                 :target.findItem(choice.option);
-            if(held!=null && (held==target.fetchWieldedItem() || held==target.fetchHeldItem()) && fails(target,SavingThrow.STRENGTH,dc,false))
+            if(held!=null && (held==target.fetchWieldedItem() || held==target.fetchHeldItem()) && !Crownfall5eWarBond.preventsDisarm(target,held) && fails(target,SavingThrow.STRENGTH,dc,false))
                 CMLib.commands().postDrop(target,held,false,false,false);
             break;
         case DISTRACTING_STRIKE: mark(target,source,hit.type,0,false); break;

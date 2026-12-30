@@ -1,0 +1,12 @@
+# Stage 136 — Eldritch Knight Fighter
+
+Choose the subclass with `5E SUBCLASS ELDRITCH KNIGHT` at Fighter level 3. `5E KNIGHT` shows your spell and bond selections.
+
+- **Spellcasting.** Use `5E LEARN` or `5E PREPARE` with a mapped Wizard spell ID. Eldritch Knights cast with Intelligence and start with two cantrips, three prepared spells, and two first-level slots. The third cantrip arrives at level 10. Second-, third-, and fourth-level slots unlock at levels 7, 13, and 19. A long rest restores slots. After gaining a Fighter level, use `5E REPLACE <old ID> <new ID>` for one cantrip change and one prepared spell change. All Wizard schools are eligible. The shared Crownfall cast command uses its existing native spell and equipment rules.
+- **War Bond.** `5E KNIGHT BOND <1|2> <weapon>` starts a one-MUD-hour ritual that can overlap a short rest. Keep the weapon in reach. `SUMMON <1|2>` spends a bonus action to move the loaded weapon into a free hand on the same plane. The bond prevents involuntary disarming while you are conscious and capable of acting. `RELEASE <1|2>` frees a bond slot.
+- **War Magic.** `5E KNIGHT WARMAGIC 0 <cantrip ID> [AFTER] [target arguments]` replaces one attack with an action cantrip at level 7. The spell normally goes first. Use `AFTER` to lead with a weapon attack. At level 18, you can instead use a level-1 or level-2 slot for a prepared action spell of those levels, replacing two attacks. The cast uses the usual one-slot-per-turn rule. `WARMAGIC OFF` clears the declaration.
+- **Eldritch Strike.** From level 10, a weapon hit marks the foe's next saving throw against your spell before the end of your next turn. The mark imposes disadvantage once. Independent saves, including concentration checks, leave it available.
+- **Arcane Charge.** From level 15, use `5E KNIGHT CHARGE <ADVANCE|RETREAT> <1–6 steps>` once after activating Action Surge. In initiative, use it before or after taking the extra action. It changes same-room combat range by up to 30 feet without spending movement or provoking opportunity attacks.
+- **Mapped spells.** `5E KNIGHT SHIELD ON` readies Shield for a preventable hit or Magic Missile, and `5E KNIGHT COUNTER <caster|OFF>` controls Counterspell readiness. For Misty Step, use `5E CAST <slot> Spell_CrownfallMistyStep <ADVANCE|RETREAT> <1–6 steps>` to teleport within the same room.
+
+[2024 Eldritch Knight rules](https://roll20.net/compendium/dnd5e/Subclasses%3AEldritch%20Knight?expansion=32231)

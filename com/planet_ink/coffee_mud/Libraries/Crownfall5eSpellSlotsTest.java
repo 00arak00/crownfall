@@ -36,6 +36,7 @@ public class Crownfall5eSpellSlotsTest
   check(Crownfall5eSpellSlots.maximumSlots("PALADIN",2),new int[]{2});
   check(Crownfall5eSpellSlots.maximumSlots("RANGER",5),new int[]{4,2});
   check(Crownfall5eSpellSlots.maximumSlots("BARBARIAN",20),new int[]{});
+  verifyKnight();
   if(Crownfall5eSpellSlots.warlockPactSlotCount(1)!=1 || Crownfall5eSpellSlots.warlockPactSlotCount(2)!=2 || Crownfall5eSpellSlots.warlockPactSlotCount(11)!=3 || Crownfall5eSpellSlots.warlockPactSlotCount(17)!=4) throw new RuntimeException("Warlock pact slot count progression mismatch");
   if(Crownfall5eSpellSlots.warlockPactSlotLevel(3)!=2 || Crownfall5eSpellSlots.warlockPactSlotLevel(5)!=3 || Crownfall5eSpellSlots.warlockPactSlotLevel(7)!=4 || Crownfall5eSpellSlots.warlockPactSlotLevel(9)!=5) throw new RuntimeException("Warlock pact slot level progression mismatch");
   if(Crownfall5eSpellSlots.maximumSlots("WARLOCK",20).length!=0) throw new RuntimeException("Warlock must not receive standard spell slots");
@@ -64,6 +65,44 @@ public class Crownfall5eSpellSlotsTest
   if(failure[0]!=null) throw new AssertionError(failure[0]);
   System.out.println("PASS: 2024 spell-slot progression, casting, persistent balances and rest recovery.");
  }
+ private static void verifyKnight()
+ {
+  final String knight=Crownfall5eEldritchKnight2024.CLASS;
+  check(Crownfall5eSpellSlots.maximumSlots("FIGHTER",20),new int[]{});
+  check(Crownfall5eSpellSlots.maximumSlots(knight,3),new int[]{2});
+  check(Crownfall5eSpellSlots.maximumSlots(knight,7),new int[]{4,2});
+  check(Crownfall5eSpellSlots.maximumSlots(knight,13),new int[]{4,3,2});
+  check(Crownfall5eSpellSlots.maximumSlots(knight,19),new int[]{4,3,3,1});
+  require(Crownfall5eEldritchKnight2024.preparationLimit(3)==3 && Crownfall5eEldritchKnight2024.preparationLimit(20)==13
+      && Crownfall5eEldritchKnight2024.cantripLimit(9)==2 && Crownfall5eEldritchKnight2024.cantripLimit(10)==3,
+      "Eldritch Knight preparation progression");
+  final Crownfall5eSpellCatalog.Spell frost=Crownfall5eSpellCatalog.find("Spell_Frost");
+  final Crownfall5eSpellCatalog.Spell hands=Crownfall5eSpellCatalog.find("Spell_BurningHands");
+  require(Crownfall5eEldritchKnight2024.replacementCost(6,0,frost)==0
+      && Crownfall5eEldritchKnight2024.replacementCost(7,0,frost)==1
+      && Crownfall5eEldritchKnight2024.replacementCost(17,1,hands)==0
+      && Crownfall5eEldritchKnight2024.replacementCost(18,2,hands)==2
+      && Crownfall5eEldritchKnight2024.replacementCost(18,1,Crownfall5eSpellCatalog.find("Spell_Shield"))==0,
+      "War Magic replaces one or two attacks at the appropriate levels and excludes reaction spells");
+  final FakeMob fighter=new FakeMob();
+  Crownfall5eCharacterData.save(fighter.mob,Crownfall5eCombat.CoreClass.FIGHTER,Crownfall5eCombat.xpForLevel(3));
+  require(Crownfall5eSubclasses.choose(fighter.mob,"FIGHTER",3,"ELDRITCH_KNIGHT"),"choose Eldritch Knight");
+  require(Crownfall5eEldritchKnight2024.learn(fighter.mob,hands.id).contains("now prepared")
+      && Crownfall5eEldritchKnight2024.learn(fighter.mob,"Spell_MagicMissile").contains("now prepared")
+      && Crownfall5eEldritchKnight2024.learn(fighter.mob,"Spell_Shield").contains("now prepared")
+      && Crownfall5eEldritchKnight2024.learn(fighter.mob,"Spell_DetectMagic").contains("choices are full"),
+      "Eldritch Knight draws Wizard spells from any school and observes its preparation cap");
+  require(Crownfall5eEldritchKnight2024.replace(fighter.mob,hands.id,"Spell_DetectMagic").contains("after level 3"),
+      "Eldritch Knight cannot replace its starting selections at level 3");
+  Crownfall5eCharacterData.save(fighter.mob,Crownfall5eCombat.CoreClass.FIGHTER,Crownfall5eCombat.xpForLevel(4));
+  require(Crownfall5eEldritchKnight2024.replace(fighter.mob,hands.id,"Spell_DetectMagic").contains("replaced with")
+      && Crownfall5eEldritchKnight2024.replace(fighter.mob,"Spell_Shield",hands.id).contains("per Fighter level"),
+      "one prepared swap per Fighter level");
+  require(Crownfall5eSpellcasting.abilityStat(knight)==CharStats.STAT_INTELLIGENCE
+      && Crownfall5eSpellPreparation2024.canSelectLeveledSpell(knight,7,Crownfall5eSpellCatalog.find(Crownfall5eArchfey2024.MISTY)),
+      "Intelligence is used to cast and the Misty Step mapping is selectable");
+ }
+
  private static void verifyCastAndRecovery() throws Exception
  {
   new CMProps();

@@ -722,16 +722,18 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			final Room R=target.location();
 			if(R==null)
 				return false;
-            final boolean commanded=rootAttackAction && Crownfall5eBattleMaster.commanded(attacker,target);
-			if(!commanded && !R.okMessage(attacker,msg))
+            int replaced=rootAttackAction?Crownfall5eEldritchKnight2024.replaceAttack(attacker,target,false):0;
+            final boolean commanded=replaced==0 && rootAttackAction && Crownfall5eBattleMaster.commanded(attacker,target);
+            final boolean swing=replaced==0 && !commanded;
+			if(swing && !R.okMessage(attacker,msg))
 				return false;
-			final boolean weaponAttack=commanded || msg.targetMinor()==CMMsg.TYP_WEAPONATTACK;
+			final boolean weaponAttack=!swing || msg.targetMinor()==CMMsg.TYP_WEAPONATTACK;
 			if(weaponAttack)
 			{
 				Crownfall5eRest.combat(attacker);
 				Crownfall5eRest.combat(target);
 			}
-			if(!commanded) R.send(attacker,msg);
+			if(swing) R.send(attacker,msg);
 			if(action!=null && weaponAttack)
 				action.spend();
 
@@ -750,6 +752,9 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				Crownfall5eBardFeatures.onCombatStarted(attacker);
 				Crownfall5eBardFeatures.onCombatStarted(target);
 			}
+            if(swing && weaponAttack && rootAttackAction && !attacker.amDead() && !target.amDead()
+                && attacker.location()==R && target.location()==R)
+                replaced=Crownfall5eEldritchKnight2024.replaceAttack(attacker,target,true);
 			if(rootAttackAction && (weaponAttack || !action.managed()) && (attacker.playerStats()!=null)
 			&&(attacker.location()==R)&&(target.location()==R)
 			&&(!attacker.amDead())&&(!target.amDead()))
@@ -758,7 +763,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				if(record.characterClass!=null)
 				{
 					final int extra=Crownfall5eFighterFeatures.additionalAttacksPerAction(record.characterClass.name(),record.level)
-                        +Crownfall5ePactBlade.extraAttacks(attacker,weapon);
+                        +Crownfall5ePactBlade.extraAttacks(attacker,weapon)-(replaced==0?0:replaced-(swing?0:1));
 					for(int attack=0;attack<extra;attack++)
 					{
 						if((attacker.location()!=R)||(target.location()!=R)
@@ -769,7 +774,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 					}
 				}
 			}
-			return reportDispatch?weaponAttack:commanded || msg.value()>0;
+			return reportDispatch?weaponAttack:commanded || replaced>0 || msg.value()>0;
 		}
 		finally
 		{
@@ -1048,7 +1053,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         final int damageCode=converted?CMMsg.TYP_MIND:originalCode&CMMsg.MINOR_MASK;
         final int messageCode=originalCode;
         final boolean force=originalForce && !converted;
-        if(Crownfall5eFiend2024.banished(target) || Crownfall5eWildSurges.phased(target)
+        if(Crownfall5eEldritchKnight2024.blocksMissile(target,weapon) || Crownfall5eFiend2024.banished(target) || Crownfall5eWildSurges.phased(target)
             || (Crownfall5eWildSurges.shield(target) && weapon instanceof Ability && ((Ability)weapon).ID().equals("Spell_MagicMissile"))) return;
 		if(allDisplayMessage!=null)
 			allDisplayMessage="^F^<FIGHT^>"+allDisplayMessage+"^</FIGHT^>^?";
@@ -1678,6 +1683,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                     Crownfall5eWildShape.hit(sourceM,targetM,weapon);
                     Crownfall5eWildHeart2024.ram(sourceM,targetM,weapon);
                     Crownfall5ePactBlade.onHit(sourceM,targetM,weapon,criticalHit);
+                    Crownfall5eEldritchKnight2024.strike(sourceM,targetM,weapon);
                     Crownfall5eWarlockSpells.hexHit(sourceM,targetM,criticalHit);
                     Crownfall5eFiend2024.hit(sourceM,targetM);
                 }
@@ -2969,7 +2975,10 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				if (chanceToFail > 95)
 					chanceToFail = 95;
 
-				if (CMLib.dice().rollPercentage() < chanceToFail)
+				final boolean hindered=msg.tool() instanceof Ability && Crownfall5eSpellcasting.isSpellAbility((Ability)msg.tool())
+                    && Crownfall5eEldritchKnight2024.disadvantage(msg.source(),mob);
+                final int first=CMLib.dice().rollPercentage();
+				if ((hindered?Math.max(first,CMLib.dice().rollPercentage()):first) < chanceToFail)
 					CMLib.combat().resistanceMsgs(msg.source(), mob, msg); // also applies the +1 to msg.value()
 			}
 		}
@@ -3068,6 +3077,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		{
 			Crownfall5eFeyStep2024.damaged(target);
 			Crownfall5eRest.interrupt(target,"taking damage");
+			Crownfall5eWarBond.interrupt(target);
 			Crownfall5eWarlock2024.interrupt(target);
 			Crownfall5eWizardTranscription.interrupt(target);
 		}

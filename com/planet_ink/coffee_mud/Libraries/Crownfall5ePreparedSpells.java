@@ -15,7 +15,7 @@ public final class Crownfall5ePreparedSpells
     {
         if(className==null) return false;
         final String c=className.toUpperCase();
-        return c.equals("CLERIC")||c.equals("DRUID")||c.equals("PALADIN")||c.equals("WIZARD");
+        return c.equals("CLERIC")||c.equals("DRUID")||c.equals("PALADIN")||c.equals("WIZARD")||c.equals(Crownfall5eEldritchKnight2024.CLASS);
     }
 
     public static int capacity(final String className, final int level)
@@ -116,7 +116,9 @@ public final class Crownfall5ePreparedSpells
             if(level>=10 && Crownfall5eAbjurer2024.spellBreaker(mob)) b.append("Always prepared: Counterspell and Dispel Magic.\n");
             b.append("Only spells in your spellbook can be prepared.\n");
         }
-        b.append("Use 5E REST LONG SWAP <old ID> <new ID> to replace preparations during a long rest.");
+        if(Crownfall5eEldritchKnight2024.CLASS.equalsIgnoreCase(className))
+            b.append("Use 5E REPLACE <old ID> <new ID> when you gain a Fighter level.");
+        else b.append("Use 5E REST LONG SWAP <old ID> <new ID> to replace preparations during a long rest.");
         if(className.equalsIgnoreCase("WIZARD") && level>=5)
             b.append("\nMemorize Spell allows one replacement with 5E REST SHORT SWAP <old ID> <new ID>.");
         return b.toString();

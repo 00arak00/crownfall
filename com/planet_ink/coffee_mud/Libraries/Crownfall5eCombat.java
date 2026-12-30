@@ -463,11 +463,11 @@ public final class Crownfall5eCombat
         if(defender == null)
             return 10;
         final int aberrationArmor=Crownfall5eGreatOldOne2024.spiritArmor(defender);
-        if(aberrationArmor>=0) return aberrationArmor+Crownfall5eBattleMaster.armor(defender);
+        if(aberrationArmor>=0) return aberrationArmor+Crownfall5eBattleMaster.armor(defender)+Crownfall5eEldritchKnight2024.shieldArmor(defender);
         final int spiritArmor=Crownfall5eIllusionist2024.spiritArmor(defender);
-        if(spiritArmor>=0) return spiritArmor+Crownfall5eBattleMaster.armor(defender);
+        if(spiritArmor>=0) return spiritArmor+Crownfall5eBattleMaster.armor(defender)+Crownfall5eEldritchKnight2024.shieldArmor(defender);
         final int shapeArmor=Crownfall5eWildShape.armor(defender);
-        if(shapeArmor>=0) return shapeArmor+Crownfall5eBattleMaster.armor(defender);
+        if(shapeArmor>=0) return shapeArmor+Crownfall5eBattleMaster.armor(defender)+Crownfall5eEldritchKnight2024.shieldArmor(defender);
         final int dex = defender.charStats().getStat(CharStats.STAT_DEXTERITY);
         ArmorProfile bestProfile = null;
         boolean bodyArmor=false;
@@ -494,7 +494,8 @@ public final class Crownfall5eCombat
         final int monkDefense=bestProfile==null && shieldBonus==0 && Crownfall5eMonk2024.level(defender)>0
             && Crownfall5eMonk2024.unarmored(defender)
             ? abilityModifier(defender.charStats().getStat(CharStats.STAT_WISDOM)) : 0;
-        return baseAC+monkDefense+(Crownfall5eWildSurges.shield(defender)?2:0)+(!bodyArmor?Crownfall5eDraconic2024.armorBonus(defender):0)+Crownfall5eFightingStyles.defenseACBonus(defender)+Crownfall5eBattleMaster.armor(defender);
+        return baseAC+monkDefense+(Crownfall5eWildSurges.shield(defender)?2:0)+(!bodyArmor?Crownfall5eDraconic2024.armorBonus(defender):0)+Crownfall5eFightingStyles.defenseACBonus(defender)+Crownfall5eBattleMaster.armor(defender)
+            +Crownfall5eEldritchKnight2024.shieldArmor(defender);
     }
 
     /** Kept as a named compatibility helper for tests and callers. */
@@ -639,6 +640,7 @@ public final class Crownfall5eCombat
         // an unassisted miss returned true and incorrectly hit the defender.
         if(!Crownfall5eAttackResolution.needsMissRecovery(baseTotal,targetAC))
         {
+            if(Crownfall5eEldritchKnight2024.blocksHit(defender,baseTotal,targetAC)) return false;
             result.critical=downed && proneRange==0;
             return true;
         }
@@ -648,6 +650,7 @@ public final class Crownfall5eCombat
         result.precision=precision!=0;
         result.total=inspiredTotal+precision;
         final boolean hit=Crownfall5eAttackResolution.hitsAfterRecovery(baseTotal,inspiration,precision,targetAC);
+        if(hit && Crownfall5eEldritchKnight2024.blocksHit(defender,result.total,targetAC)) return false;
         final boolean stroked=!hit && Crownfall5eStrokeOfLuck.consumeAttackMiss(attacker);
         result.critical=stroked || (hit && downed && proneRange==0);
         return hit || stroked;
