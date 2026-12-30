@@ -20,7 +20,19 @@ public final class Crownfall5eMovement
     private static final ThreadLocal<CMMsg> OPPORTUNITY=new ThreadLocal<CMMsg>();
     private static final ThreadLocal<MOB> WITHDRAWING=new ThreadLocal<MOB>();
     private static final ThreadLocal<MOB> POUNCING=new ThreadLocal<MOB>();
-    private static final ThreadLocal<MOB> ATHLETE=new ThreadLocal<MOB>();
+    private static final ThreadLocal<ExtraMove> EXTRA=new ThreadLocal<>();
+
+    private static final class ExtraMove
+    {
+        final MOB mover, exempt;
+        final boolean safe;
+
+        ExtraMove(final MOB mover, final MOB exempt, final boolean safe)
+        { this.mover=mover; this.exempt=exempt; this.safe=safe; }
+    }
+
+    private static boolean extra(final MOB mob)
+    { return EXTRA.get()!=null && EXTRA.get().mover==mob; }
 
     private Crownfall5eMovement() {}
 
@@ -125,7 +137,7 @@ public final class Crownfall5eMovement
     {
         final MOB opponent=mob.getVictim();
         if(mob.location()==null || opponent==null || opponent.location()!=mob.location()
-        || (ATHLETE.get()!=mob && !Crownfall5eInitiative.enrolled(opponent))) return false;
+        || (!extra(mob) && !Crownfall5eInitiative.enrolled(opponent))) return false;
         if(!retreat && (Crownfall5ePaladin2024.cannotApproach(mob,opponent) || Crownfall5eBerserker2024.cannotApproach(mob,opponent)))
         {
             mob.tell("You are Frightened and cannot willingly approach that foe.");
@@ -133,10 +145,10 @@ public final class Crownfall5eMovement
         }
         final int range=mob.rangeToTarget();
         return range>=0 && (retreat ? range<mob.location().maxRange() : range>0)
-            && (ATHLETE.get()==mob?athleteCanMove(mob):canStep(mob));
+            && (extra(mob)?extraMoveAllowed(mob):canStep(mob));
     }
 
-    private static boolean athleteCanMove(final MOB mob)
+    private static boolean extraMoveAllowed(final MOB mob)
     {
         final Allowance move=Crownfall5eInitiative.movement(mob);
         return mob.riding()==null && (!(mob instanceof Rideable) || ((Rideable)mob).numRiders()==0)
@@ -148,9 +160,18 @@ public final class Crownfall5eMovement
     /** Call only after native room/exit approvals and before the actual movement. */
     public static boolean moveStep(final MOB mob, final boolean retreat, final boolean leavesRoom)
     {
-        if(!leavesRoom && ATHLETE.get()==mob)
+        if(!leavesRoom && extra(mob))
         {
             if(!canChangeRange(mob,retreat)) return false;
+            final ExtraMove extra=EXTRA.get();
+            if(retreat && !extra.safe)
+            {
+                final Room room=mob.location();
+                final MOB victim=mob.getVictim();
+                final int range=mob.rangeToTarget();
+                provoke(mob,false,extra.exempt);
+                if(mob.location()!=room || mob.getVictim()!=victim || mob.rangeToTarget()!=range || !extraMoveAllowed(mob)) return false;
+            }
             final Allowance move=Crownfall5eInitiative.movement(mob);
             if(move==null) return true;
             if(!movementAllowed(mob,true)) return false;
@@ -165,14 +186,16 @@ public final class Crownfall5eMovement
         final MOB victim=mob.getVictim();
         final int range=mob.rangeToTarget();
         if((leavesRoom || retreat) && !move.disengaged() && WITHDRAWING.get()!=mob)
-            provoke(mob,leavesRoom);
+            provoke(mob,leavesRoom,null);
         if(mob.amDead() || mob.amDestroyed() || mob.location()!=room || Crownfall5eInitiative.movement(mob)!=move
         || !CMLib.flags().isAliveAwakeMobile(mob,true)) return false;
         if(!leavesRoom && (victim!=mob.getVictim() || range!=mob.rangeToTarget())) return false;
         if(POUNCING.get()==mob || WITHDRAWING.get()==mob || move.spend(Crownfall5eSlowEffect2024.speed(mob),stepCost(mob)))
         {
             move.markMoved();
-            return movementAllowed(mob,true);
+            final boolean allowed=movementAllowed(mob,true);
+            if(allowed && !leavesRoom) Crownfall5eBattleMaster.moved(mob);
+            return allowed;
         }
         mob.tell("You have insufficient movement remaining.");
         return false;
@@ -206,8 +229,18 @@ public final class Crownfall5eMovement
 
     static int athleteShift(final MOB mob, final boolean retreat, final int steps)
     {
-        final MOB previous=ATHLETE.get();
-        ATHLETE.set(mob);
+        return extraShift(mob,retreat,steps,null,true);
+    }
+
+    static int maneuverShift(final MOB mob, final MOB exempt)
+    {
+        return extraShift(mob,true,Integer.MAX_VALUE,exempt,false);
+    }
+
+    private static int extraShift(final MOB mob, final boolean retreat, final int steps, final MOB exempt, final boolean safe)
+    {
+        final ExtraMove previous=EXTRA.get();
+        EXTRA.set(new ExtraMove(mob,exempt,safe));
         try
         {
             final int capped=Math.min(steps,Crownfall5eSlowEffect2024.speed(mob)/(2*stepCost(mob)));
@@ -215,9 +248,34 @@ public final class Crownfall5eMovement
         }
         finally
         {
-            if(previous==null) ATHLETE.remove();
-            else ATHLETE.set(previous);
+            if(previous==null) EXTRA.remove();
+            else EXTRA.set(previous);
         }
+    }
+
+    static boolean switchPlaces(final MOB mob, final MOB ally)
+    {
+        final Room room=mob.location();
+        final Allowance move=Crownfall5eInitiative.movement(mob);
+        final MOB anchor=mob.getVictim();
+        if(room==null || move==null || anchor==null || ally.getVictim()!=anchor || ally.location()!=room
+            || anchor.location()!=room || mob.riding()!=null || ally.riding()!=null || !movementAllowed(mob,false)) return false;
+        final int first=mob.rangeToTarget(), second=ally.rangeToTarget();
+        final int speed=Crownfall5eSlowEffect2024.speed(mob);
+        if(first<0 || second<0 || Math.abs(first-second)>1 || move.remaining(speed)<STEP) return false;
+        final CMMsg swap=CMClass.getMsg(mob,ally,null,CMMsg.MSG_OK_VISUAL,"<S-NAME> switch(es) positions with <T-NAMESELF>.");
+        if(!room.okMessage(mob,swap) || mob.location()!=room || ally.location()!=room || anchor.location()!=room
+            || mob.getVictim()!=anchor || ally.getVictim()!=anchor || mob.rangeToTarget()!=first || ally.rangeToTarget()!=second
+            || Crownfall5eInitiative.movement(mob)!=move || !movementAllowed(mob,false) || !move.spend(speed,STEP)) return false;
+        movementAllowed(mob,true);
+        move.markMoved();
+        mob.setRangeToTarget(second);
+        ally.setRangeToTarget(first);
+        if(anchor.getVictim()==mob) anchor.setRangeToTarget(second);
+        if(anchor.getVictim()==ally) anchor.setRangeToTarget(first);
+        mob.recoverPhyStats(); ally.recoverPhyStats(); anchor.recoverPhyStats();
+        room.send(mob,swap);
+        return true;
     }
 
     private static boolean movementAllowed(final MOB mob, final boolean record)
@@ -290,14 +348,14 @@ public final class Crownfall5eMovement
         return msg!=null && msg.source()==attacker && msg.target()==target;
     }
 
-    private static void provoke(final MOB mover, final boolean leavesRoom)
+    private static void provoke(final MOB mover, final boolean leavesRoom, final MOB exempt)
     {
         final Room room=mover.location();
         final Set<MOB> allies=mover.getGroupMembers(new HashSet<MOB>());
         for(final MOB attacker:Crownfall5eInitiative.opponentsInRoom(mover))
         {
             if(mover.amDead() || mover.location()!=room) return;
-            if(allies.contains(attacker) || attacker.location()!=room || !attacker.mayPhysicallyAttack(mover)
+            if(attacker==exempt || allies.contains(attacker) || attacker.location()!=room || !attacker.mayPhysicallyAttack(mover)
             || !CMLib.flags().canBeSeenBy(mover,attacker) || Crownfall5eInitiative.opportunitySuppressed(attacker)) continue;
             final Item wielded=attacker.fetchWieldedItem();
             final Item held=attacker.fetchHeldItem();

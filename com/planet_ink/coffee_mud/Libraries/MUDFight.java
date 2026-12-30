@@ -696,6 +696,9 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		return attack(attacker,target,weapon,true);
 	}
 
+	static boolean attackActionActive(final MOB mob)
+    { return CROWNfall5E_ATTACK_ACTIONS.get().contains(mob); }
+
 	private boolean attack(final MOB attacker, final MOB target, Item weapon, final boolean reportDispatch)
 	{
 		if((attacker==null)||(!attacker.mayPhysicallyAttack(target)))
@@ -719,15 +722,16 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			final Room R=target.location();
 			if(R==null)
 				return false;
-			if(!R.okMessage(attacker,msg))
+            final boolean commanded=rootAttackAction && Crownfall5eBattleMaster.commanded(attacker,target);
+			if(!commanded && !R.okMessage(attacker,msg))
 				return false;
-			final boolean weaponAttack=msg.targetMinor()==CMMsg.TYP_WEAPONATTACK;
+			final boolean weaponAttack=commanded || msg.targetMinor()==CMMsg.TYP_WEAPONATTACK;
 			if(weaponAttack)
 			{
 				Crownfall5eRest.combat(attacker);
 				Crownfall5eRest.combat(target);
 			}
-			R.send(attacker,msg);
+			if(!commanded) R.send(attacker,msg);
 			if(action!=null && weaponAttack)
 				action.spend();
 
@@ -765,7 +769,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 					}
 				}
 			}
-			return reportDispatch?weaponAttack:msg.value()>0;
+			return reportDispatch?weaponAttack:commanded || msg.value()>0;
 		}
 		finally
 		{
@@ -1075,8 +1079,14 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         if(damage>0 && weapon instanceof Ability && Crownfall5eSpellcasting.isSpellAbility((Ability)weapon))
             damage+=Crownfall5eCelestial2024.radiantSoul(attacker,target,damageType,damageCode);
         int markDamage=0;
+        Crownfall5eBattleMaster.Hit maneuver=null;
         if(attackRoll)
         {
+            final Crownfall5eBattleMaster.SpellAttack attack=Crownfall5eBattleMaster.takeSpellAttack(attacker,target);
+            if(attack==null || !attack.precision)
+                maneuver=attack!=null && attack.paid!=null?attack.paid:Crownfall5eBattleMaster.onHit(attacker,target,null,false,0,0);
+            if(maneuver!=null) damage+=maneuver.damage(critical);
+            if(attack!=null && attack.melee) damage=Crownfall5eBattleMaster.parry(target,damage);
             markDamage=Crownfall5eRanger2024.extraDamage(attacker,target,critical);
             final int total=damage+markDamage;
             final int remaining=reduceAttackDamage(attacker,target,damageType,force,false,total);
@@ -1109,6 +1119,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 							   replaceDamageTag(msg.othersMessage(),msg.value(),damageType,CMMsg.View.OTHERS));
 				}
 				sendDamage(R,target,msg,critical,attackRoll,Crownfall5eGreatOldOne2024.psychicDamage(damageType,messageCode));
+                if(msg.targetMinor()==CMMsg.TYP_DAMAGE) Crownfall5eBattleMaster.delivered(attacker,target,null,maneuver);
 			}
 		}
 	}
@@ -1420,7 +1431,9 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             if(!graze && source!=null)
             {
                 final int total=damageInt+radiant+extraForce+divine;
-                final int remaining=reduceAttackDamage(source,target,damageType,force,Crownfall5eMonkDefense.isRangedWeaponAttack(weapon),total);
+                final boolean ranged=Crownfall5eMonkDefense.isRangedWeaponAttack(weapon);
+                final int parried=attackHit && !ranged && Crownfall5eMovement.melee(weapon)?Crownfall5eBattleMaster.parry(target,total):total;
+                final int remaining=reduceAttackDamage(source,target,damageType,force,ranged,parried);
                 int reduction=Math.max(0,total-remaining);
                 final int weaponReduction=Math.min(damageInt,reduction);
                 damageInt-=weaponReduction;
@@ -1519,6 +1532,34 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         return elemental<0?Weapon.TYPE_LASERING:elemental;
     }
 
+    static String crownfallDefenses(final MOB target)
+    {
+        final int[] types={Weapon.TYPE_MELTING,Weapon.TYPE_BASHING,Weapon.TYPE_FROSTING,Weapon.TYPE_BURNING,
+            Weapon.TYPE_BURSTING,Weapon.TYPE_STRIKING,Weapon.TYPE_CORRUPTING,Weapon.TYPE_PIERCING,Weapon.TYPE_GASSING,
+            Weapon.TYPE_STULTIFYING,Weapon.TYPE_LASERING,Weapon.TYPE_SLASHING,Weapon.TYPE_SONICING};
+        final String[] names={"Acid","Bludgeoning","Cold","Fire","Force","Lightning","Necrotic","Piercing","Poison",
+            "Psychic","Radiant","Slashing","Thunder"};
+        final Set<String> immunities=new LinkedHashSet<>(), resistances=new LinkedHashSet<>(), vulnerabilities=new LinkedHashSet<>();
+        for(int i=0;i<types.length;i++)
+        {
+            final int type=types[i];
+            final int multiplier=Crownfall5eWildSurges.received(target,type,100);
+            if(multiplier==0) immunities.add(names[i]);
+            else
+            {
+                if(resistDamage(target,type,type==Weapon.TYPE_BURSTING,100)<multiplier) resistances.add(names[i]);
+                if(multiplier>100) vulnerabilities.add(names[i]);
+            }
+        }
+        for(final Enumeration<Tattoo> tags=target.tattoos();tags.hasMoreElements();)
+        {
+            final String tag=tags.nextElement().getTattooName().toUpperCase(java.util.Locale.ROOT);
+            if(tag.startsWith("CROWNFALL5E_IMMUNE:")) immunities.add(tag.substring("CROWNFALL5E_IMMUNE:".length()));
+        }
+        if(Crownfall5eBerserker2024.immuneToFear(target)) immunities.add("Frightened");
+        return "Immunities "+immunities+", resistances "+resistances+", vulnerabilities "+vulnerabilities+".";
+    }
+
     private static int resistDamage(final MOB target, final int type, final boolean force, final int damage)
     {
         return resistDamage(target,type,-1,force,damage);
@@ -1547,6 +1588,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			return null;
         final Weapon weapon=item instanceof Weapon ? (Weapon)item : null;
         final boolean unarmed=monkStrike || (weapon!=null && weapon.weaponClassification()==Weapon.CLASS_NATURAL);
+        final boolean meleeAttack=weapon!=null && Crownfall5eMovement.melee(weapon)
+            && Crownfall5eMobTopple2024.range(sourceM,targetM)<=Crownfall5eMovement.reach(sourceM,weapon);
         final boolean force=success && Crownfall5eMonk2024.forceStrike(sourceM,unarmed);
         try(final Crownfall5eRogue2024.Hit sneak=success && !monkStrike
             ? Crownfall5eRogue2024.sneakAttack(sourceM,targetM,weapon,
@@ -1604,6 +1647,9 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                 ?Crownfall5eBerserker2024.claimFrenzy(sourceM,attack.window):0;
             final int rageDice=frenzy==0?0:Crownfall5eBerserker2024.frenzyDice(Crownfall5eBerserker2024.level(sourceM),criticalHit);
             final int frenzyDamage=rageDice==0?0:CMLib.dice().roll(rageDice,6,0);
+            final Crownfall5eBattleMaster.Hit maneuver=!rolledAttack || attack.precision?null:attack.maneuver!=null?attack.maneuver
+                :Crownfall5eBattleMaster.onHit(sourceM,targetM,weapon,meleeAttack,attack.natural,attack.total);
+            if(maneuver!=null) damageInt+=maneuver.damage(criticalHit);
             final Crownfall5eZealot2024.Fury fury=weapon==null?null:Crownfall5eZealot2024.divineFury(sourceM,targetM,criticalHit);
             CMMsg delivered=null;
             try
@@ -1622,6 +1668,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                 sourceM.tell("Frenzy adds "+frenzyDamage+" damage.");
             if(landed)
             {
+                Crownfall5eBattleMaster.delivered(sourceM,targetM,weapon,maneuver);
                 if(fury!=null) sourceM.tell("Divine Fury channels "+Crownfall5eZealot2024.damageName(fury.type)+" damage.");
                 if(retaliation>0) Crownfall5eWarlockSpells.retaliate(targetM,sourceM,retaliation);
                 if(sneak!=null && delivered.value()>0) sneak.delivered(sourceM,targetM,weapon);
@@ -3447,7 +3494,10 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                         !monkStrike && !isNickAttack(attacker,target) && !isCleaveAttack(attacker,target),monkStrike);
                     final boolean isHit=attack.hit;
 					postWeaponAttackResult(attacker,target,weapon,0,isHit,attack,attackModifier);
-                    if(!monkStrike) tryNick(attacker,target,weapon);
+                    if(!isHit && weapon instanceof Weapon && Crownfall5eMovement.melee(weapon)
+                        && Crownfall5eMobTopple2024.range(attacker,target)<=Crownfall5eMovement.reach(attacker,(Weapon)weapon))
+                        Crownfall5eBattleMaster.riposte(target,attacker);
+                    if(!monkStrike && !Crownfall5eBattleMaster.reactionStrike(attacker,target)) tryNick(attacker,target,weapon);
 					if(isHit)
 						msg.setValue(1);
 				}

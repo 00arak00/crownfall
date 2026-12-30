@@ -115,6 +115,17 @@ public final class Crownfall5eMobMovementMastery2024 {
     target.tell(hamstringWindow>=0?"Hamstring Blow reduces your speed by 15 feet.":"Weapon mastery Slow limits your movement.");
   }
  }
+ static void battleMasterPush(MOB source,MOB target){
+  Room room=source.location();
+  if(!isolatedPair(source,target,room)||!sizeEligible(target))return;
+  int old=source.rangeToTarget();
+  int pushed=Math.min(old+3,room.maxRange());
+  if(pushed<=old)return;
+  CMMsg msg=CMClass.getMsg(source,target,null,CMMsg.MSG_OK_VISUAL,"<S-NAME> drive(s) <T-NAMESELF> back with Pushing Attack.");
+  if(!room.okMessage(source,msg)||!isolatedPair(source,target,room)||!sizeEligible(target)||source.rangeToTarget()!=old||room.maxRange()<pushed)return;
+  reposition(source,target,pushed);
+  room.send(source,msg);
+ }
  /** Forced displacement and optional pursuit are separate, vetoable room events. */
  static void forceful(MOB source,MOB target,int steps){
   Room room=source.location();

@@ -183,6 +183,8 @@ public final class Crownfall5eSubclasses
         if(c.equals("WIZARD") && chosen.equals("EVOCATION"))
             return "Wizard / Evoker (level "+level+"). Level 3: Evocation Savant and Potent Cantrip. Level 6: Sculpt Spells. "
                 +"Level 10: Empowered Evocation. Level 14: Overchannel. Use 5E EVOKER for current feature status.";
+        if(c.equals("FIGHTER") && chosen.equals("BATTLE_MASTER"))
+            return "Fighter / Battle Master (level "+level+"). Combat Superiority, Student of War, Know Your Enemy and Relentless. Use 5E MANEUVER.";
         if(c.equals("FIGHTER") && chosen.equals("CHAMPION"))
             return "Fighter / Champion (level "+level+"). Level 3: Improved Critical and Remarkable Athlete. "
                 +"Level 7: Additional Fighting Style. Level 10: Heroic Warrior. Level 15: Superior Critical. Level 18: Survivor. Use 5E CHAMPION.";

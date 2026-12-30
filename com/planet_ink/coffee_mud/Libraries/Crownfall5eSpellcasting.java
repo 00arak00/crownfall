@@ -77,7 +77,15 @@ public final class Crownfall5eSpellcasting
     public static boolean attackLands(final MOB caster, final MOB target, final int natural,
                                       final int attackBonus, final int armorClass)
     {
-        return spellAttackHits(natural,attackBonus,armorClass) && !Crownfall5eIllusionist2024.deflect(caster,target);
+        final int precision=Crownfall5eBattleMaster.spellPrecision(caster,target,natural,natural+attackBonus,armorClass);
+        if(!spellAttackHits(natural,attackBonus+precision,armorClass))
+        {
+            Crownfall5eBattleMaster.missedSpellAttack(caster,target);
+            return false;
+        }
+        if(!Crownfall5eIllusionist2024.deflect(caster,target)) return true;
+        Crownfall5eBattleMaster.takeSpellAttack(caster,target);
+        return false;
     }
 
     public static int rollMeleeSpellAttack(final MOB caster, final MOB target)
@@ -118,9 +126,11 @@ public final class Crownfall5eSpellcasting
         final boolean conditionAdvantage=Crownfall5eMartialConditions.grantsAttackAdvantage(target);
         final boolean guiding=Crownfall5eCelestial2024.takeGuidance(target);
         final boolean innate=Crownfall5eSorcerer2024.active(caster);
+        final boolean feint=Crownfall5eBattleMaster.startSpellAttack(caster,target,!ranged);
+        final boolean distracted=Crownfall5eBattleMaster.attackAdvantage(caster,target);
         final boolean advantage=!Crownfall5eClockwork2024.inTrance(target) && !Crownfall5eRogueFeatures.suppressesAttackAdvantage(target)
-            && (aim || conditionAdvantage || guiding || innate || Crownfall5eZealot2024.inspired(caster) || Crownfall5eWildHeart2024.wolf(caster,target) || Crownfall5eGreatOldOne2024.readsAttacks(caster,target) || Crownfall5eArchfey2024.unseen(caster,target) || Crownfall5eRanger2024.precise(caster,target) || Crownfall5eWildSurges.unseen(caster,target) || Crownfall5eRanger2024.unseenInCombat(caster,target) || Crownfall5eFeyStep2024.obscures(target,caster) || (prone && (nearby || (!ranged && Crownfall5eMobTopple2024.range(caster,target)<0))) || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
-        final boolean disadvantage=Crownfall5eWildHeart2024.lion(caster,target) || Crownfall5eGreatOldOne2024.readsAttacks(target,caster) || Crownfall5eArchfey2024.taunted(caster,target) || Crownfall5eArchfey2024.unseen(target,caster) || Crownfall5eFeyStep2024.obscures(caster,target) || (ranged && ((prone && !nearby) || threatened(caster))) || Crownfall5eWildSurges.unseen(target,caster) || Crownfall5eRanger2024.unseenInCombat(target,caster) || Crownfall5eBerserker2024.seesFearSource(caster) || Crownfall5ePaladin2024.seesFearSource(caster) || Crownfall5eWildSurges.afraid(caster) || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
+            && (feint || distracted || aim || conditionAdvantage || guiding || innate || Crownfall5eZealot2024.inspired(caster) || Crownfall5eWildHeart2024.wolf(caster,target) || Crownfall5eGreatOldOne2024.readsAttacks(caster,target) || Crownfall5eArchfey2024.unseen(caster,target) || Crownfall5eRanger2024.precise(caster,target) || Crownfall5eWildSurges.unseen(caster,target) || Crownfall5eRanger2024.unseenInCombat(caster,target) || Crownfall5eFeyStep2024.obscures(target,caster) || (prone && (nearby || (!ranged && Crownfall5eMobTopple2024.range(caster,target)<0))) || Crownfall5eConditions.downed(target) || Crownfall5eRecklessAttack.exposed(target,Crownfall5eActiveFeatures.round()));
+        final boolean disadvantage=Crownfall5eBattleMaster.goaded(caster,target) || Crownfall5eWildHeart2024.lion(caster,target) || Crownfall5eGreatOldOne2024.readsAttacks(target,caster) || Crownfall5eArchfey2024.taunted(caster,target) || Crownfall5eArchfey2024.unseen(target,caster) || Crownfall5eFeyStep2024.obscures(caster,target) || (ranged && ((prone && !nearby) || threatened(caster))) || Crownfall5eWildSurges.unseen(target,caster) || Crownfall5eRanger2024.unseenInCombat(target,caster) || Crownfall5eBerserker2024.seesFearSource(caster) || Crownfall5ePaladin2024.seesFearSource(caster) || Crownfall5eWildSurges.afraid(caster) || Crownfall5eMartialConditions.attacksHaveDisadvantage(caster) || Crownfall5eMobTopple2024.prone(caster)
             || (Crownfall5eMonkFocus2024.dodgeActive(target) && CMLib.flags().canBeSeenBy(caster,target));
         if(innate && advantage && !disadvantage) caster.tell("Innate Sorcery grants advantage on the spell attack.");
         final Crownfall5eWildMagic2024.Roll roll=Crownfall5eWildMagic2024.roll(caster,Crownfall5eDiviner2024.Test.ATTACK,advantage,disadvantage,reroll);

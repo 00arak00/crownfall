@@ -3,6 +3,7 @@ package com.planet_ink.coffee_mud.Libraries;
 import java.lang.ref.WeakReference;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import com.planet_ink.coffee_mud.Abilities.interfaces.Ability;
 import com.planet_ink.coffee_mud.Common.interfaces.*;
 import com.planet_ink.coffee_mud.Items.interfaces.*;
@@ -25,16 +26,19 @@ public final class Crownfall5eBerserker2024
     {
         final WeakReference<MOB> source;
         final int dc;
+        final BooleanSupplier boundary;
         final long expires=System.nanoTime()+TimeUnit.MINUTES.toNanos(1);
         long nextSave=System.nanoTime()+Crownfall5eActionTiming2024.ROUND_NANOS;
 
-        Fear(final MOB source, final int dc)
+        Fear(final MOB source, final int dc, final BooleanSupplier boundary)
         {
             this.source=new WeakReference<>(source);
             this.dc=dc;
+            this.boundary=boundary;
         }
 
-        boolean expired() { return source.get()==null || System.nanoTime()-expires>=0; }
+        boolean expired()
+        { return source.get()==null || (boundary==null?System.nanoTime()-expires>=0:!boundary.getAsBoolean()); }
 
         synchronized boolean repeat(final boolean nativeTurn)
         {
@@ -205,8 +209,8 @@ public final class Crownfall5eBerserker2024
                 synchronized(FEAR)
                 {
                     final List<Fear> marks=FEAR.computeIfAbsent(target,key->new ArrayList<>());
-                    marks.removeIf(mark->mark.expired() || mark.source.get()==mob);
-                    marks.add(new Fear(mob,dc));
+                    marks.removeIf(mark->mark.expired() || (mark.source.get()==mob && mark.boundary==null));
+                    marks.add(new Fear(mob,dc,null));
                 }
                 target.tell("You are Frightened by "+mob.name(target)+"'s Intimidating Presence.");
                 affected++;
@@ -219,6 +223,17 @@ public final class Crownfall5eBerserker2024
     {
         return mindless(target) || Crownfall5eAuraOfProtection.fearImmunity(target)
             || Crownfall5eCharacterData.findByName(target,"CROWNFALL5E_IMMUNE:FRIGHTENED")!=null;
+    }
+
+    static void maneuverFear(final MOB source, final MOB target, final BooleanSupplier boundary)
+    {
+        synchronized(FEAR)
+        {
+            final List<Fear> marks=FEAR.computeIfAbsent(target,key->new ArrayList<>());
+            marks.removeIf(mark->mark.expired() || (mark.source.get()==source && mark.boundary!=null));
+            marks.add(new Fear(source,0,boundary));
+        }
+        target.tell("Menacing Attack leaves you Frightened.");
     }
 
     static boolean frightened(final MOB mob) { return !fears(mob).isEmpty(); }
@@ -259,7 +274,7 @@ public final class Crownfall5eBerserker2024
     {
         for(final Fear fear:fears(target))
         {
-            if(!fear.repeat(nativeTurn) || target.amDead()) continue;
+            if(fear.boundary!=null || !fear.repeat(nativeTurn) || target.amDead()) continue;
             if(Crownfall5eSpellcasting.rollSpellSave(target,Crownfall5eCombat.SavingThrow.WISDOM,fear.dc,true)<fear.dc) continue;
             synchronized(FEAR)
             {

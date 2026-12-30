@@ -245,7 +245,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E ACTIONSURGE       Fighter level 2+: gain an extra non-Magic action in initiative\n"
                 + "  5E INDOMITABLE [ON|OFF]  Choose automatic rerolls for failed live saves\n"
                 + "  5E PRIMALSKILL <skill>   Choose your Barbarian Primal Knowledge proficiency\n"
-                + "  5E MANEUVER PRECISION|OFF  Battle Master: ready/cancel Precision Attack\n"
+                + "  5E MANEUVER [LIST|LEARN|SWAP|STUDENT|KNOW|maneuver]  Battle Master features\n"
                 + "  5E BRUTAL <blow> [second]  Barbarian 9+: FORCEFUL[:0-3], HAMSTRING; 13+: STAGGERING, SUNDERING; 17+: two blows, or OFF\n"
                 + "  5E RECKLESS [OFF]       Barbarian level 2+: Reckless Attack\n"
                 + "  5E SMITE <FREE|slot level|OFF> Paladin level 2+: ready Divine Smite for next melee hit\n"
@@ -830,16 +830,7 @@ public class Crownfall5e extends StdCommand
         }
         if(sub.equals("MANEUVER"))
         {
-            if(commands.size()<3)
-            {
-                mob.tell("Usage: 5E MANEUVER PRECISION or 5E MANEUVER OFF");
-                mob.tell(Crownfall5eBattleMaster.status(mob));
-                return false;
-            }
-            final String maneuver=commands.get(2).toUpperCase();
-            if(maneuver.equals("OFF")) mob.tell(Crownfall5eBattleMaster.cancelPrecision(mob));
-            else if(maneuver.equals("PRECISION")) mob.tell(Crownfall5eBattleMaster.readyPrecision(mob));
-            else mob.tell("Stage 36 currently implements Precision Attack. Use 5E MANEUVER PRECISION.");
+            useManeuver(mob,commands);
             return false;
         }
         if(sub.equals("SECONDWIND"))
@@ -1571,6 +1562,46 @@ public class Crownfall5e extends StdCommand
                 choices.getOrDefault("CANTRIP",empty),choices.getOrDefault("MASTERY",empty)));
         }
         catch(final IllegalArgumentException | IllegalStateException invalid) { mob.tell(invalid.getMessage()); }
+    }
+
+    private void useManeuver(final MOB mob, final List<String> args)
+    {
+        if(args.size()==2) { mob.tell(Crownfall5eBattleMaster.status(mob)); return; }
+        final String option=args.get(2).toUpperCase(java.util.Locale.ROOT);
+        final String text=String.join(" ",args.subList(3,args.size()));
+        final String result;
+        switch(option)
+        {
+        case "LIST":
+            result="Maneuvers: "+java.util.Arrays.toString(Crownfall5eBattleMaster.Maneuver.values())+". Use 5E MANEUVER LEARN <maneuver>."; break;
+        case "LEARN":
+            result=Crownfall5eBattleMaster.learn(mob,text); break;
+        case "SWAP":
+            final String[] pair=text.split("(?i) +FOR +",2);
+            result=pair.length==2?Crownfall5eBattleMaster.swap(mob,pair[0],pair[1]):"Use 5E MANEUVER SWAP <old> FOR <new>."; break;
+        case "OFF":
+            result=Crownfall5eBattleMaster.cancelPrecision(mob); break;
+        case "KNOW":
+            result=Crownfall5eBattleMaster.knowEnemy(mob,classTarget(mob,text),text.equalsIgnoreCase("RESTORE")); break;
+        case "STUDENT":
+            result=args.size()==3?Crownfall5eBattleMaster.student(mob,"","")
+                :args.size()==5?Crownfall5eBattleMaster.student(mob,args.get(3),args.get(4)):"Use 5E MANEUVER STUDENT <skill> <tool>."; break;
+        case "DC":
+            result=text.equalsIgnoreCase("STR") || text.equalsIgnoreCase("DEX")
+                ?Crownfall5eBattleMaster.mode(mob,option,text.toUpperCase(java.util.Locale.ROOT)):"Use 5E MANEUVER DC <STR|DEX>."; break;
+        case "RELENTLESS": case "WILLING":
+            result=text.equalsIgnoreCase("ON") || text.equalsIgnoreCase("OFF")
+                ?Crownfall5eBattleMaster.mode(mob,option,text.toUpperCase(java.util.Locale.ROOT)):"Choose ON or OFF."; break;
+        case "DISARMING_ATTACK":
+            result=Crownfall5eBattleMaster.prepare(mob,option,null,text); break;
+        case "BAIT_AND_SWITCH":
+            final boolean protectAlly=text.toUpperCase(java.util.Locale.ROOT).endsWith(" ALLY");
+            final String name=protectAlly?text.substring(0,text.length()-5):text;
+            result=Crownfall5eBattleMaster.prepare(mob,option,classTarget(mob,name),protectAlly?"ALLY":"SELF"); break;
+        default:
+            result=Crownfall5eBattleMaster.prepare(mob,option,text.isEmpty()?null:classTarget(mob,text),""); break;
+        }
+        if(result!=null) mob.tell(result);
     }
 
     private void useChampion(final MOB mob, final List<String> args)
@@ -2733,6 +2764,12 @@ public class Crownfall5e extends StdCommand
                 if(socialTarget==null || socialTarget==mob)
                 { mob.tell("Choose another creature in this room for the social check."); return; }
             }
+            else if(option.equals("TOOL"))
+            {
+                if(!Crownfall5eBattleMaster.toolProficient(mob))
+                { mob.tell("Choose a Student of War tool proficiency first."); return; }
+                proficient=true;
+            }
             else if(option.equals("TACTICAL"))
             { if(useTactical||useStroke) { mob.tell("Choose one check recovery option."); return; } useTactical=true; }
             else if(option.equals("STROKE"))
@@ -2751,7 +2788,7 @@ public class Crownfall5e extends StdCommand
         advantage|=skill==Crownfall5eCombat.Skill.ATHLETICS && Crownfall5eChampion2024.athlete(mob);
         expertise|=Crownfall5eRanger2024.expertise(mob,skill) || Crownfall5eWizard2024.expertise(mob,skill);
         proficient|=expertise || Crownfall5eRanger2024.proficient(mob,skill) || Crownfall5eWizard2024.proficient(mob,skill);
-        proficient|=Crownfall5eBarbarian2024.knowsSkill(mob,skill);
+        proficient|=Crownfall5eBarbarian2024.knowsSkill(mob,skill) || Crownfall5eBattleMaster.proficient(mob,skill);
         disadvantage|=Crownfall5eBerserker2024.seesFearSource(mob) || Crownfall5ePaladin2024.seesFearSource(mob) || Crownfall5eWildSurges.afraid(mob) || Crownfall5eWarlockSpells.hexDisadvantage(mob,stat);
         advantage|=skill==Crownfall5eCombat.Skill.PERCEPTION && Crownfall5eWildSurges.perception(mob);
         advantage|=stat==CharStats.STAT_STRENGTH && Crownfall5eActiveFeatures.isRaging(mob);
@@ -2776,6 +2813,7 @@ public class Crownfall5e extends StdCommand
         final int bonus=Crownfall5eCombat.skillCheckBonus(score,record.level,proficient,expertise)
             +(portent==0?Crownfall5eWildMagic2024.bendBonus(mob,Crownfall5eDiviner2024.Test.CHECK):0)
             +Crownfall5eCleric2024.thaumaturgeBonus(mob,skill)+Crownfall5eDruid2024.magicianBonus(mob,skill)
+            +Crownfall5eBattleMaster.checkBonus(mob,skill,false)
             +(!proficient && skill!=null && record.characterClass==Crownfall5eCombat.CoreClass.BARD && record.level>=2
                 ?Crownfall5eCombat.proficiencyBonus(record.level)/2:0);
         int finalDie=die;

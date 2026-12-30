@@ -196,7 +196,8 @@ public final class Crownfall5eInitiative
 
     private static int initiativeRoll(final MOB actor)
     {
-        return Crownfall5eDiviner2024.roll(actor,Crownfall5eDiviner2024.Test.CHECK,Crownfall5eBarbarian2024.initiativeAdvantage(actor) || Crownfall5eChampion2024.athlete(actor),Crownfall5eConditions.incapacitated(actor));
+        return Crownfall5eDiviner2024.roll(actor,Crownfall5eDiviner2024.Test.CHECK,Crownfall5eBarbarian2024.initiativeAdvantage(actor) || Crownfall5eChampion2024.athlete(actor),Crownfall5eConditions.incapacitated(actor))
+            +Crownfall5eBattleMaster.checkBonus(actor,null,true);
     }
 
     static synchronized String enter(final MOB actor, final MOB opponent, final int actorRoll, final int opponentRoll)
@@ -596,9 +597,10 @@ public final class Crownfall5eInitiative
         {
             final Encounter source=MEMBERS.get(actor);
             final Encounter destination=MEMBERS.get(target);
-            if(source==null && destination==null) return true;
+            if(source==null && (destination==null || Crownfall5eBattleMaster.reactionStrike(actor,target))) return true;
             if(source==null) error="Join initiative before attacking that participant.";
-            else if(source.owner.mob!=actor && !Crownfall5eMovement.isOpportunity(actor,target) && !Crownfall5eBerserker2024.isRetaliation(actor,target)) error="Wait for your Crownfall turn.";
+            else if(source.owner.mob!=actor && !Crownfall5eMovement.isOpportunity(actor,target) && !Crownfall5eBerserker2024.isRetaliation(actor,target)
+                && !Crownfall5eBattleMaster.reactionStrike(actor,target)) error="Wait for your Crownfall turn.";
             else if(source!=destination) error="Choose a target in your initiative encounter.";
             else return true;
         }
