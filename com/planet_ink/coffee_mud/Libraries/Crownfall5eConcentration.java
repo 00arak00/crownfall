@@ -341,6 +341,7 @@ public final class Crownfall5eConcentration
     {
         Crownfall5ePsiWarrior2024.endBulwark(caster);
         Crownfall5eShadowMonk2024.incapacitated(caster);
+        Crownfall5eElements2024.incapacitated(caster);
         Crownfall5ePsiWarrior2024.endFlight(caster);
         Crownfall5eWarlock2024.interrupt(caster);
         if(isCastingRitual(caster))

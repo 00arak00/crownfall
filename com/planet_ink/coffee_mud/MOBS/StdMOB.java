@@ -35,6 +35,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eConditions;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eRest;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eElements2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eAbjurer2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWizardTranscription;
@@ -812,6 +813,7 @@ public class StdMOB implements MOB
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eArchfey2024.invisible(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_INVISIBLE);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.aquatic(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_SWIMMING);
+		if(Crownfall5eElements2024.locomotion(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING|PhyStats.IS_SWIMMING);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eZealot2024.flying(this) || com.planet_ink.coffee_mud.Libraries.Crownfall5ePsiWarrior2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
 		com.planet_ink.coffee_mud.Libraries.Crownfall5eWildHeart2024.locomotion(this,phyStats);
@@ -3145,10 +3147,12 @@ public class StdMOB implements MOB
 					// and now, the consequences of range
 					final boolean opportunity=Crownfall5eMovement.isOpportunity(this,(MOB)msg.target())
                         || com.planet_ink.coffee_mud.Libraries.Crownfall5eBerserker2024.isRetaliation(this,(MOB)msg.target());
-					final int maxRange=msg.tool() instanceof Weapon && Crownfall5eMovement.melee((Weapon)msg.tool())
-						&& (Crownfall5eInitiative.enrolled(this) || com.planet_ink.coffee_mud.Libraries.Crownfall5eWorldTree2024.reachBonus(this,(Weapon)msg.tool())>0)
-						? Math.max(maxRangeWith(msg.tool()),Crownfall5eMovement.reach(this,(Weapon)msg.tool()))
-						: maxRangeWith(msg.tool());
+					final Item strikeWeapon=msg.tool() instanceof Weapon?(Weapon)msg.tool():null;
+					final boolean extended=(strikeWeapon!=null && Crownfall5eMovement.melee(strikeWeapon)
+						&& (Crownfall5eInitiative.enrolled(this) || com.planet_ink.coffee_mud.Libraries.Crownfall5eWorldTree2024.reachBonus(this,strikeWeapon)>0))
+						|| ((strikeWeapon!=null || msg.tool()==null) && Crownfall5eElements2024.reachBonus(this,strikeWeapon)>0);
+					final int maxRange=extended?Math.max(maxRangeWith(msg.tool()),Crownfall5eMovement.reach(this,strikeWeapon))
+						:maxRangeWith(msg.tool());
 					if(((msg.targetMinor() == CMMsg.TYP_WEAPONATTACK)
 						&& !opportunity && (rangeToTarget() > maxRange))
 					|| ((msg.sourceMinor() == CMMsg.TYP_THROW)
@@ -3699,6 +3703,7 @@ public class StdMOB implements MOB
 						else
 							setRangeToTarget(-1);
 						recoverPhyStats();
+						if(!msg.sourceMajor(CMMsg.MASK_ALWAYS)) Crownfall5eElements2024.advance(this,victim);
 						if(msg.sourceMessage() != null)
 							tell(this, msg.target(), msg.tool(), msg.sourceMessage());
 					}

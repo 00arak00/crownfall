@@ -1454,13 +1454,14 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	@Override
 	public CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, final int damageInt)
 	{
-		return postWeaponDamage(source,target,item,damageInt,false,false,false,0,0,false,null);
+		return postWeaponDamage(source,target,item,damageInt,false,false,false,0,0,false,null,null);
 	}
 
 	/** Graze delivers weapon-type damage without counting as a hit. */
 	private CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, int damageInt,
 								   final boolean graze, final boolean critical, final boolean force, int radiant, int extraForce,
-                                   final boolean attackHit, final Crownfall5eZealot2024.Fury fury)
+                                   final boolean attackHit, final Crownfall5eZealot2024.Fury fury,
+                                   final Crownfall5eDraconic2024.Element element)
 	{
 		if(graze && (source==null || target==null || source==target || source.amDead() || target.amDead()
 		|| source.amDestroyed() || target.amDestroyed() || source.location()==null
@@ -1473,7 +1474,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			weapon=(Weapon)item;
 			damageType=source==null?weapon.weaponDamageType():Crownfall5ePactBlade.damageType(source,weapon,Crownfall5eWildShape.damageType(source,weapon.weaponDamageType()));
 		}
-        if(force) damageType=Weapon.TYPE_BURSTING;
+        if(element!=null) damageType=element.weapon;
+        else if(force) damageType=Weapon.TYPE_BURSTING;
         int divine=fury==null?0:fury.damage;
         if(weapon!=null && target!=null)
         {
@@ -1500,7 +1502,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         }
 		final int grazeLimit=damageInt; // Preserve any resistance reduction before room processing.
 		if(graze && damageInt<=0) return null;
-		final String oldHitString="^F^<FIGHT^>"+(force?
+		final String oldHitString="^F^<FIGHT^>"+(element!=null?
+                            "<S-NAME> <DAMAGE> <T-NAMESELF> with an elemental strike of "+element.name().toLowerCase(Locale.ROOT)+".":force?
                             "<S-NAME> <DAMAGE> <T-NAMESELF> with an empowered strike of Force.":graze?
 							"<S-NAME> <DAMAGE> <T-NAMESELF> with a grazing attack.":((weapon!=null)?
 							weapon.hitString(damageInt):
@@ -1623,7 +1626,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             && (Crownfall5eAberrant2024.psychicDefense(target) || Crownfall5eGreatOldOne2024.thoughtShield(target) || Crownfall5ePsiWarrior2024.psychicResistance(target));
         final boolean resist=psychic || Crownfall5eWildHeart2024.bearResistance(target,type,code,force) || Crownfall5eCelestial2024.resistsRadiant(target,type,code)
             || Crownfall5eZealot2024.resists(target,type,code,force) || Crownfall5eFiend2024.resists(target,type,code,force)
-            || Crownfall5eWildSurges.resists(target);
+            || Crownfall5eElements2024.resists(target,type,code,force) || Crownfall5eWildSurges.resists(target);
         return Crownfall5eWildSurges.received(target,type,resist?Math.min(draconic,damage/2):draconic);
     }
 
@@ -1639,7 +1642,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         final boolean unarmed=monkStrike || (weapon!=null && weapon.weaponClassification()==Weapon.CLASS_NATURAL);
         final boolean meleeAttack=weapon!=null && Crownfall5eMovement.melee(weapon)
             && Crownfall5eMobTopple2024.range(sourceM,targetM)<=Crownfall5eMovement.reach(sourceM,weapon);
-        final boolean force=success && Crownfall5eMonk2024.forceStrike(sourceM,unarmed);
+        final boolean forceStrike=success && Crownfall5eMonk2024.forceStrike(sourceM,unarmed);
         try(final Crownfall5eRogue2024.Hit sneak=success && !monkStrike
             ? Crownfall5eRogue2024.sneakAttack(sourceM,targetM,weapon,
                 rolledAttack && attack.advantage,rolledAttack && attack.disadvantage)
@@ -1700,10 +1703,14 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                 :Crownfall5eBattleMaster.onHit(sourceM,targetM,weapon,meleeAttack,attack.natural,attack.total);
             if(maneuver!=null) damageInt+=maneuver.damage(criticalHit);
             final Crownfall5eZealot2024.Fury fury=weapon==null?null:Crownfall5eZealot2024.divineFury(sourceM,targetM,criticalHit);
+            final Crownfall5eElements2024.Strike elemental=rolledAttack && unarmed?Crownfall5eElements2024.hit(sourceM,criticalHit):null;
+            final Crownfall5eDraconic2024.Element element=elemental==null?null:elemental.element;
+            final int elementalBonus=elemental==null?0:elemental.empoweredDamage;
             CMMsg delivered=null;
             try
             {
-                delivered=postWeaponDamage(sourceM,targetM,item,damageInt+frenzyDamage,false,criticalHit,force,radiant,marked,true,fury);
+                delivered=postWeaponDamage(sourceM,targetM,item,damageInt+frenzyDamage+elementalBonus,false,criticalHit,
+                    forceStrike && element==null,radiant,marked,true,fury,element);
             }
             finally
             {
@@ -1711,6 +1718,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                     Crownfall5eBerserker2024.releaseFrenzy(sourceM,frenzy);
                 if(fury!=null && (delivered==null || delivered.targetMinor()!=CMMsg.TYP_DAMAGE))
                     Crownfall5eZealot2024.releaseFury(sourceM,fury);
+                Crownfall5eElements2024.completeStrike(sourceM,targetM,elemental,
+                    delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE,delivered==null?0:delivered.value());
             }
             final boolean landed=delivered!=null && delivered.targetMinor()==CMMsg.TYP_DAMAGE;
             if(frenzyDamage>0 && landed)
@@ -1767,7 +1776,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				R.send(sourceM,msg);
 				// Only real, delivered misses can Graze. No hit-only riders, bonus damage or hit counters.
 				if(grazeDamage>0 && sourceM.location()==R && targetM.location()==R)
-					postWeaponDamage(sourceM,targetM,item,grazeDamage,true,false,false,0,0,false,null);
+					postWeaponDamage(sourceM,targetM,item,grazeDamage,true,false,false,0,0,false,null,null);
 				return msg;
 			}
 		}
@@ -3641,9 +3650,11 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		int max = 0;
 		if (tool != null)
 			max = tool.maxRange();
-		if(tool instanceof Weapon && Crownfall5eMovement.melee((Weapon)tool)
-		&& (Crownfall5eInitiative.enrolled(mob) || Crownfall5eWorldTree2024.reachBonus(mob,(Weapon)tool)>0))
-			max=Math.max(max,Crownfall5eMovement.reach(mob,(Weapon)tool));
+		final Item weapon=tool instanceof Weapon?(Weapon)tool:null;
+		if((weapon!=null && Crownfall5eMovement.melee(weapon)
+			&& (Crownfall5eInitiative.enrolled(mob) || Crownfall5eWorldTree2024.reachBonus(mob,weapon)>0))
+			|| ((weapon!=null || tool==null) && Crownfall5eElements2024.reachBonus(mob,weapon)>0))
+			max=Math.max(max,Crownfall5eMovement.reach(mob,weapon));
 		if (mob.maxRange() < max)
 			max = mob.maxRange();
 		return max;

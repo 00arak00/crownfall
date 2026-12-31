@@ -336,7 +336,7 @@ public final class Crownfall5eMovement
 
     public static int reach(final MOB mob, final Item weapon)
     {
-        return reach(weapon)+Crownfall5eWorldTree2024.reachBonus(mob,weapon);
+        return reach(weapon)+Crownfall5eWorldTree2024.reachBonus(mob,weapon)+Crownfall5eElements2024.reachBonus(mob,weapon);
     }
 
     static boolean crossesReach(final int current, final int reach, final boolean leavesRoom)
@@ -363,7 +363,7 @@ public final class Crownfall5eMovement
             final Item held=attacker.fetchHeldItem();
             final Item weapon=wielded!=null && melee(wielded) ? wielded
                 : held instanceof Weapon && melee(held) ? held : null;
-            if(!crossesReach(Crownfall5eMobTopple2024.range(attacker,mover),reach(weapon),leavesRoom)) continue;
+            if(!crossesReach(Crownfall5eMobTopple2024.range(attacker,mover),reach(attacker,weapon),leavesRoom)) continue;
             try(final Crownfall5eInitiative.Use reaction=Crownfall5eInitiative.reserve(attacker,Crownfall5eInitiative.Cost.REACTION,false))
             {
                 if(reaction==null || !reaction.managed()) continue;

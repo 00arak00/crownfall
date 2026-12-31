@@ -83,7 +83,8 @@ public final class Crownfall5eMonkFocus2024 {
     static boolean canStrike(MOB source,MOB target) {
         return source!=null && target!=null && target!=source && source.isInCombat() && source.getVictim()==target
             && source.location()!=null && source.location()==target.location()
-            && source.rangeToTarget()==0 && !source.amDead() && !source.amDestroyed() && !target.amDead()
+            && source.rangeToTarget()>=0 && source.rangeToTarget()<=Crownfall5eElements2024.reachBonus(source,null)
+            && !source.amDead() && !source.amDestroyed() && !target.amDead()
             && !target.amDestroyed() && source.riding()==null && source.mayPhysicallyAttack(target)
             && CMLib.flags().isAliveAwakeMobile(source,true) && martialArts(source);
     }
@@ -195,7 +196,7 @@ public final class Crownfall5eMonkFocus2024 {
             if(args.size()!=1) return "Use 5E FOCUS "+action+" against your current opponent.";
             if(flurry && lv<2) return "Flurry requires Monk level 2.";
             MOB target=mob.getVictim();
-            if(!canStrike(mob,target)) return "You need an adjacent opponent, freedom to act, and Martial Arts equipment.";
+            if(!canStrike(mob,target)) return "You need an opponent within unarmed reach, freedom to act, and Martial Arts equipment.";
             if(!(CMLib.combat() instanceof MUDFight)) return "The active combat library does not support Monk strikes.";
             return ((MUDFight)CMLib.combat()).monkStrikes(mob,target,lv,flurry);
         }
@@ -219,6 +220,7 @@ public final class Crownfall5eMonkFocus2024 {
             final String error=pay(mob,lv,paid,false);
             if(error!=null) return error;
             Crownfall5eInitiative.usedStepOfTheWind(mob);
+            Crownfall5eElements2024.stepOfTheWind(mob);
             Crownfall5eMovement.addAction(mob,true);
             if(paid) Crownfall5eMovement.addAction(mob,false);
             return (paid?"Step of the Wind: you Dash and Disengage. ":"Step of the Wind: you Dash. ")
@@ -253,6 +255,7 @@ public final class Crownfall5eMonkFocus2024 {
             return "The native movement command is unavailable.";
         String error=pay(mob,lv,paid,!dash&&paid);
         if(error!=null) return error;
+        if(dash) Crownfall5eElements2024.stepOfTheWind(mob);
         if(Crownfall5eInitiative.enrolled(mob)) {
             if(dash)
             {

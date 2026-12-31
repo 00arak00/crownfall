@@ -67,6 +67,8 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
+        if("MONK".equals(normalize(className)) && ("WARRIOROFTHEELEMENTS".equals(normalize(subclass))
+            || "ELEMENTS".equals(normalize(subclass)))) return "FOUR_ELEMENTS";
         if("MONK".equals(normalize(className)) && "WARRIOROFSHADOW".equals(normalize(subclass))) return "SHADOW";
         if("MONK".equals(normalize(className)) && "WARRIOROFTHEOPENHAND".equals(normalize(subclass))) return "OPEN_HAND";
         if("BARBARIAN".equals(normalize(className)) && "PATHOFTHEZEALOT".equals(normalize(subclass))) return "ZEALOT";
@@ -185,6 +187,8 @@ public final class Crownfall5eSubclasses
         if(c.equals("WIZARD") && chosen.equals("EVOCATION"))
             return "Wizard / Evoker (level "+level+"). Level 3: Evocation Savant and Potent Cantrip. Level 6: Sculpt Spells. "
                 +"Level 10: Empowered Evocation. Level 14: Overchannel. Use 5E EVOKER for current feature status.";
+        if(c.equals("MONK") && chosen.equals("FOUR_ELEMENTS"))
+            return "Monk / Warrior of the Elements (level "+level+"). Elemental Attunement, Elementalism, Elemental Burst, Stride of the Elements and Elemental Epitome. Use 5E ELEMENTS.";
         if(c.equals("MONK") && chosen.equals("SHADOW"))
             return "Monk / Warrior of Shadow (level "+level+"). Shadow Arts, Shadow Step, Improved Shadow Step and Cloak of Shadows. Use 5E SHADOW.";
         if(c.equals("MONK") && chosen.equals("OPEN_HAND"))

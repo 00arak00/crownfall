@@ -28,6 +28,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5ePsiWarrior2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5ePsiMotion;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eOpenHand2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eShadowMonk2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eElements2024;
 import com.planet_ink.coffee_mud.Items.interfaces.Item;
 import com.planet_ink.coffee_mud.Items.interfaces.Weapon;
 import com.planet_ink.coffee_mud.Items.interfaces.Wearable;
@@ -242,6 +243,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E UNPREPARE <ability ID> Remove a preparation when above your class limit\n"
                 + "  5E PREPARED           Show your prepared spells\n"
                 + "  5E SPEND <resource> [amount]  Spend a class resource\n"
+                + "  5E ELEMENTS [ATTUNE|STRIKE|BURST|RESIST|STRIDE|EMPOWER|ELEMENTALISM]  Warrior of the Elements features\n"
                 + "  5E SHADOW [DARKNESS|MOVE|ILLUSION|STEP|CLOAK|PHASE]  Warrior of Shadow features\n"
                 + "  5E OPENHAND [TECHNIQUE|HEAL|FLEET|PALM|RELEASE]  Warrior of the Open Hand features\n"
                 + "  5E PSI [FIELD|STRIKE|MOVE|LEAP|GUARD|BULWARK|TELEKINESIS|ATTACK|RECHARGE]  Psi Warrior features\n"
@@ -662,6 +664,12 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("SPEND"))
         {
             spendResource(mob,commands);
+            return false;
+        }
+        if(sub.equals("ELEMENTS"))
+        {
+            final String result=Crownfall5eElements2024.command(mob,commands.subList(2,commands.size()));
+            if(result!=null) mob.tell(result);
             return false;
         }
         if(sub.equals("SHADOW"))

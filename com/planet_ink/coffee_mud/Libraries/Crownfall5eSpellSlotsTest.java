@@ -86,6 +86,10 @@ public class Crownfall5eSpellSlotsTest
       "Shadow Arts Darkness lasts up to ten minutes and uses its subclass entry point");
   require(Crownfall5eShadowMonk2024.darkvisionRange(false)==12 && Crownfall5eShadowMonk2024.darkvisionRange(true)==24,
       "Shadow Arts grants or extends sixty feet of Darkvision");
+  require(Crownfall5eSubclasses.supports("MONK","Warrior of the Elements"),"2024 Elements subclass alias");
+  require(Crownfall5eElements2024.element("THUNDER")==Crownfall5eDraconic2024.Element.THUNDER
+       && Crownfall5eElements2024.element("poison")==null,"Elemental damage includes Thunder and excludes Poison");
+  require(Crownfall5eSpellCatalog.find(Crownfall5eElementalism.SPELL).level==0,"Elementalism is a cantrip");
   final String energy=Crownfall5ePsiWarrior2024.ENERGY;
   require(Crownfall5eResourceLedger2024.spend(fighter.mob,"FIGHTER",energy,18,3),"spend three Psionic Energy Dice");
   Crownfall5ePsiWarrior2024.use(fighter.mob,Crownfall5ePsiWarrior2024.Power.LEAP);

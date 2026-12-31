@@ -1826,6 +1826,7 @@ public class MUDTracker extends StdLibrary implements TrackingLibrary
 		}
 		else
 			enterTrailersSoFar=null;
+		final long strideTurn=always || CMLib.flags().isFalling(mob)?0:Crownfall5eElements2024.roomStride(mob);
 		if(exit!=null)
 			exit.executeMsg(mob,enterMsg);
 		if(mob.location()!=null)
@@ -1839,9 +1840,11 @@ public class MUDTracker extends StdLibrary implements TrackingLibrary
 			mob.tell(L("You can't go that way."));
 			return false;
 		}
-		mob.setLocation((Room)enterMsg.target());
-		((Room)enterMsg.target()).addInhabitant(mob);
-		((Room)enterMsg.target()).send(mob,enterMsg);
+		final Room entered=(Room)enterMsg.target();
+		mob.setLocation(entered);
+		entered.addInhabitant(mob);
+		entered.send(mob,enterMsg);
+		Crownfall5eElements2024.entered(mob,entered,strideTurn);
 
 		if(opExit!=null)
 			opExit.executeMsg(mob,leaveMsg);

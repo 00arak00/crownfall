@@ -72,6 +72,8 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5ePsiWarrior2024.java
 com/planet_ink/coffee_mud/core/CMClass.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eOpenHand2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eShadowMonk2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eElements2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eElementalism.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5ePsiMotion.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eWarBond.java
 com/planet_ink/coffee_mud/Abilities/Properties/Prop_CrownfallWarBond.java
