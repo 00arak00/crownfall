@@ -120,6 +120,7 @@ public class Thief_Hide extends ThiefSkill
 
 		final MOB mob=(MOB)affected;
 
+		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eThief2024.holdHideForWeapon(mob,msg)) return;
 		if(msg.amISource(mob))
 		{
 			if(((msg.sourceMinor()==CMMsg.TYP_ENTER)
@@ -200,9 +201,23 @@ public class Thief_Hide extends ThiefSkill
         return hide(mob,commands,givenTarget,auto,asLevel,false);
     }
 
+    private static final ThreadLocal<MOB> CUNNING_HIDE=new ThreadLocal<>();
+
+    public static boolean isCunningMessage(final MOB mob, final CMMsg msg)
+    {
+        return CUNNING_HIDE.get()==mob && msg.source()==mob && msg.tool() instanceof Thief_Hide;
+    }
+
     public boolean invokeCunning(final MOB mob)
     {
-        return hide(mob,java.util.Collections.emptyList(),null,false,0,true);
+        final MOB previous=CUNNING_HIDE.get();
+        CUNNING_HIDE.set(mob);
+        try { return hide(mob,java.util.Collections.emptyList(),null,false,0,true); }
+        finally
+        {
+            if(previous==null) CUNNING_HIDE.remove();
+            else CUNNING_HIDE.set(previous);
+        }
     }
 
     private boolean hide(final MOB mob, final List<String> commands, final Physical givenTarget,
@@ -250,6 +265,7 @@ public class Thief_Hide extends ThiefSkill
 				if(mob.fetchEffect(newOne.ID())==null)
 					mob.addEffect(newOne);
 				mob.recoverPhyStats();
+				mob.recoverCharStats();
 			}
 			else
 				success=false;

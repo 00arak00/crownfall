@@ -128,6 +128,9 @@ public final class Crownfall5eInitiative
         final MOB mob;
         final int initiative;
         final int joinsRound;
+        final boolean reflexes;
+        int normalRound;
+        boolean reflexUsed;
         Budget budget=new Budget();
         long started, ended;
         long lastTurn;
@@ -140,6 +143,7 @@ public final class Crownfall5eInitiative
             this.mob=mob;
             initiative=roll+Crownfall5eCombat.abilityModifier(mob.charStats().getStat(CharStats.STAT_DEXTERITY));
             this.joinsRound=joinsRound;
+            reflexes=joinsRound==1 && Crownfall5eThief2024.level(mob)>=17;
         }
     }
 
@@ -150,7 +154,7 @@ public final class Crownfall5eInitiative
         Entry owner;
         int round=1;
         long turn;
-        boolean npcActing;
+        boolean npcActing, reflexTurn;
 
         Encounter(final Room room) { this.room=room; }
     }
@@ -222,7 +226,7 @@ public final class Crownfall5eInitiative
         ENCOUNTERS.put(room,encounter);
         add(encounter,actor,actorRoll,1);
         add(encounter,opponent,opponentRoll,1);
-        openTurn(encounter,encounter.order.get(0));
+        openTurn(encounter,encounter.order.get(0),false);
         return describe(encounter);
     }
 
@@ -238,9 +242,12 @@ public final class Crownfall5eInitiative
         return mob!=null && mob.location()==room && !mob.amDead() && !mob.amDestroyed();
     }
 
-    private static void openTurn(final Encounter encounter, final Entry owner)
+    private static void openTurn(final Encounter encounter, final Entry owner, final boolean reflex)
     {
         encounter.owner=owner;
+        encounter.reflexTurn=reflex;
+        if(reflex) owner.reflexUsed=true;
+        else owner.normalRound=encounter.round;
         owner.budget=new Budget();
         owner.started++;
         encounter.turn=++nextTurn;
@@ -248,23 +255,35 @@ public final class Crownfall5eInitiative
         encounter.npcActing=false;
     }
 
-    private static void advance(final Encounter encounter, final int start)
+    private static void advance(final Encounter encounter)
     {
         encounter.owner.ended++;
-        for(int i=start;i<encounter.order.size();i++)
+        Entry next=null;
+        int best=Integer.MIN_VALUE;
+        boolean reflex=false;
+        for(final Entry candidate:encounter.order)
         {
-            final Entry candidate=encounter.order.get(i);
-            if(candidate.joinsRound<=encounter.round && available(candidate.mob,encounter.room))
+            if(candidate.joinsRound>encounter.round || !available(candidate.mob,encounter.room)) continue;
+            final boolean bonusTurn=candidate.normalRound==encounter.round;
+            if(bonusTurn && (encounter.round!=1 || !candidate.reflexes || candidate.reflexUsed)) continue;
+            final int initiative=candidate.initiative-(bonusTurn?10:0);
+            if(next==null || initiative>best)
             {
-                openTurn(encounter,candidate);
-                return;
+                next=candidate;
+                best=initiative;
+                reflex=bonusTurn;
             }
+        }
+        if(next!=null)
+        {
+            openTurn(encounter,next,reflex);
+            return;
         }
         encounter.round++;
         for(final Entry candidate:encounter.order)
             if(available(candidate.mob,encounter.room))
             {
-                openTurn(encounter,candidate);
+                openTurn(encounter,candidate,false);
                 return;
             }
         close(encounter);
@@ -647,13 +666,14 @@ public final class Crownfall5eInitiative
     private static String describe(final Encounter encounter)
     {
         final StringBuilder text=new StringBuilder("Round ").append(encounter.round).append(". Turn: ")
-            .append(encounter.owner.mob.Name()).append(". Initiative order: ");
+            .append(encounter.owner.mob.Name()).append(encounter.reflexTurn?" (Thief's Reflexes). Initiative order: ":". Initiative order: ");
         for(int i=0;i<encounter.order.size();i++)
         {
             final Entry entry=encounter.order.get(i);
             if(i>0) text.append(", ");
             text.append(entry.mob.Name()).append(" (").append(entry.initiative);
-            if(entry.joinsRound>encounter.round) text.append(", joins round ").append(entry.joinsRound);
+            if(encounter.round==1 && entry.reflexes && !entry.reflexUsed) text.append(", reflexes ").append(entry.initiative-10);
+            text.append(entry.joinsRound>encounter.round?", joins round "+entry.joinsRound:"");
             text.append(')');
         }
         return text.append('.').toString();
@@ -689,7 +709,7 @@ public final class Crownfall5eInitiative
             if(encounter.owner.mob!=mob || encounter.npcActing) return "Only the current combatant can end their turn.";
             if(!encounter.owner.budget.pending.isEmpty()) return "Wait for your current action to resolve.";
             ended=encounter.turn;
-            advance(encounter,encounter.order.indexOf(encounter.owner)+1);
+            advance(encounter);
             if(!MEMBERS.containsKey(mob)) return "The initiative encounter ended.";
             next=encounter.owner.mob;
             result=describe(encounter);
@@ -699,6 +719,7 @@ public final class Crownfall5eInitiative
         Crownfall5eWildSurges.endTurn(mob);
         Crownfall5eIllusionist2024.endTurn(mob,ended);
         Crownfall5eShadowMonk2024.endTurn(mob);
+        Crownfall5eThief2024.endTurn(mob,ended);
         Crownfall5eBerserker2024.repeatSave(mob,false);
         startTurnFeatures(next);
         if(next!=mob && !next.isMonster()) next.tell("It is your Crownfall turn.");
@@ -717,7 +738,7 @@ public final class Crownfall5eInitiative
             entry.active=false;
             encounter.order.remove(i);
             if(encounter.order.size()<2) close(encounter);
-            else if(entry==encounter.owner) advance(encounter,i);
+            else if(entry==encounter.owner) advance(encounter);
             break;
         }
         return true;
@@ -789,7 +810,7 @@ public final class Crownfall5eInitiative
             {
                 if(MEMBERS.get(mob)==encounter && encounter.turn==turn)
                 {
-                    advance(encounter,encounter.order.indexOf(encounter.owner)+1);
+                    advance(encounter);
                     next=MEMBERS.get(mob)==encounter ? encounter.owner.mob : null;
                 }
                 else next=null;
@@ -799,6 +820,7 @@ public final class Crownfall5eInitiative
                 Crownfall5eMartialConditions.endTurn(mob);
                 Crownfall5eWildSurges.endTurn(mob);
                 Crownfall5eShadowMonk2024.endTurn(mob);
+                Crownfall5eThief2024.endTurn(mob,turn);
                 Crownfall5eBerserker2024.repeatSave(mob,false);
                 startTurnFeatures(next);
             }

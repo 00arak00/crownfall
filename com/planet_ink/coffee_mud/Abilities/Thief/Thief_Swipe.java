@@ -200,7 +200,8 @@ public class Thief_Swipe extends ThiefSkill
 		if(target==null)
 			return false;
 
-		if((mob.isInCombat())&&(CMLib.flags().isAliveAwakeMobile(target,true)||(mob.getVictim()!=target)))
+		if((mob.isInCombat())&&(CMLib.flags().isAliveAwakeMobile(target,true)||(mob.getVictim()!=target))
+		&& !com.planet_ink.coffee_mud.Libraries.Crownfall5eThief2024.fastHandsActive(mob,ID()))
 		{
 			mob.tell(mob,mob.getVictim(),null,L("Not while you are fighting <T-NAME>!"));
 			return false;

@@ -3593,7 +3593,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                         !monkStrike && !isNickAttack(attacker,target) && !isCleaveAttack(attacker,target),monkStrike);
                     attack.flurry=FLURRY_STRIKE.get()==msg;
                     final boolean isHit=attack.hit;
-					postWeaponAttackResult(attacker,target,weapon,0,isHit,attack,attackModifier);
+					try { postWeaponAttackResult(attacker,target,weapon,0,isHit,attack,attackModifier); }
+					finally { Crownfall5eThief2024.finishWeapon(attacker,msg); }
                     if(!isHit && weapon instanceof Weapon && Crownfall5eMovement.melee(weapon)
                         && Crownfall5eMobTopple2024.range(attacker,target)<=Crownfall5eMovement.reach(attacker,(Weapon)weapon))
                         Crownfall5eBattleMaster.riposte(target,attacker);

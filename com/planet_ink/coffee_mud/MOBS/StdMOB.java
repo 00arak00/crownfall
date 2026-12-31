@@ -37,6 +37,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eElements2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMercy2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eThief2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eAbjurer2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWizardTranscription;
@@ -814,6 +815,7 @@ public class StdMOB implements MOB
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eArchfey2024.invisible(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_INVISIBLE);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.aquatic(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_SWIMMING);
+		if(Crownfall5eThief2024.climbing(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_CLIMBING);
 		if(Crownfall5eElements2024.locomotion(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING|PhyStats.IS_SWIMMING);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
 		if(com.planet_ink.coffee_mud.Libraries.Crownfall5eZealot2024.flying(this) || com.planet_ink.coffee_mud.Libraries.Crownfall5ePsiWarrior2024.flying(this)) phyStats.setDisposition(phyStats.disposition()|PhyStats.IS_FLYING);
@@ -2943,7 +2945,7 @@ public class StdMOB implements MOB
 					}
 					break;
 				case CMMsg.TYP_JUSTICE:
-					if((isInCombat()) && (msg.target() instanceof Item))
+					if(isInCombat() && msg.target() instanceof Item && !Crownfall5eThief2024.allowsFastHandsMessage(this,msg))
 					{
 						tell(L("Not while you are fighting!"));
 						return false;
@@ -2984,14 +2986,14 @@ public class StdMOB implements MOB
 				case CMMsg.TYP_CLOSE:
 					if(isInCombat())
 					{
-						if(((msg.target() instanceof Exit) || (srcM.isMine(msg.target()))))
+						if(msg.target() instanceof Exit || srcM.isMine(msg.target()) || Crownfall5eThief2024.allowsFastHandsMessage(this,msg))
 							break;
 						tell(L("Not while you are fighting!"));
 						return false;
 					}
 					break;
 				case CMMsg.TYP_LEAVE:
-					if((isInCombat())
+					if((isInCombat()) && !Crownfall5eThief2024.climbing(this)
 					&& (location() != null)
 					&& (!msg.sourceMajor(CMMsg.MASK_MAGIC))
 					&& (!flags.isFalling(this)))
@@ -3044,7 +3046,8 @@ public class StdMOB implements MOB
 				case CMMsg.TYP_SELL:
 				case CMMsg.TYP_VIEW:
 					if(isInCombat()
-					&& (!msg.sourceMajor(CMMsg.MASK_MAGIC)))
+					&& !msg.sourceMajor(CMMsg.MASK_MAGIC) && !Crownfall5eThief2024.allowsFastHandsMessage(this,msg)
+					&& !com.planet_ink.coffee_mud.Abilities.Thief.Thief_Hide.isCunningMessage(this,msg))
 					{
 						tell(L("Not while you are fighting!"));
 						return false;

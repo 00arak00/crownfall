@@ -26,6 +26,7 @@ public final class Crownfall5eRogue2024
         POISON(1,5,CONSTITUTION,Crownfall5eMartialConditions.Kind.POISONED),
         TRIP(1,5,DEXTERITY,null),
         WITHDRAW(1,5,null,null),
+        STEALTH_ATTACK(1,9,null,null),
         DAZE(2,14,CONSTITUTION,Crownfall5eMartialConditions.Kind.DAZED),
         KNOCKOUT(6,14,CONSTITUTION,Crownfall5eMartialConditions.Kind.UNCONSCIOUS),
         OBSCURE(3,14,DEXTERITY,Crownfall5eMartialConditions.Kind.BLINDED);
@@ -96,6 +97,12 @@ public final class Crownfall5eRogue2024
         return false;
     }
 
+    static boolean stealthReadied(final MOB mob)
+    {
+        final State state=state(mob);
+        synchronized(state) { return state.ready.contains(Rider.STEALTH_ATTACK); }
+    }
+
     public static String ready(final MOB mob, final List<String> args)
     {
         final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(mob);
@@ -104,7 +111,7 @@ public final class Crownfall5eRogue2024
         final State state=state(mob);
         synchronized(state)
         {
-            if(args.isEmpty()) return "Cunning Strike readied: "+state.ready+". Options: TRIP, POISON, WITHDRAW [steps], DAZE, KNOCKOUT, OBSCURE, OFF.";
+            if(args.isEmpty()) return "Cunning Strike readied: "+state.ready+". Options: TRIP, POISON, WITHDRAW [steps], STEALTH, DAZE, KNOCKOUT, OBSCURE, OFF.";
             if(args.size()==1 && args.get(0).equalsIgnoreCase("OFF"))
             {
                 state.ready=Collections.emptyList();
@@ -116,9 +123,10 @@ public final class Crownfall5eRogue2024
             for(int i=0;i<args.size();i++)
             {
                 final Rider rider;
-                try { rider=Rider.valueOf(args.get(i).toUpperCase(Locale.ROOT)); }
+                try { rider=args.get(i).equalsIgnoreCase("STEALTH")?Rider.STEALTH_ATTACK:Rider.valueOf(args.get(i).toUpperCase(Locale.ROOT)); }
                 catch(final IllegalArgumentException e) { return "Unknown Cunning Strike option. Use 5E CUNNING STRIKE."; }
                 if(record.level<rider.level) return rider+" requires Rogue level "+rider.level+".";
+                if(rider==Rider.STEALTH_ATTACK && Crownfall5eThief2024.level(mob)<9) return "Stealth Attack requires a Thief of level 9.";
                 if(choices.contains(rider)) return "Choose different Cunning Strike effects.";
                 if(rider==Rider.POISON && !hasPoisonersKit(mob)) return "Poison requires a poisoner's kit.";
                 if(rider==Rider.WITHDRAW && i+1<args.size() && args.get(i+1).matches("[0-9]+"))
@@ -179,6 +187,7 @@ public final class Crownfall5eRogue2024
             if(level<rider.level || cost+rider.cost>Crownfall5eActiveFeatures.sneakAttackDice(level)
             || (rider==Rider.TRIP && !Crownfall5eMobMovementMastery2024.sizeEligible(target))
             || (rider==Rider.POISON && !hasPoisonersKit(source))
+            || (rider==Rider.STEALTH_ATTACK && !Crownfall5eThief2024.stealthEligible(source))
             || (rider==Rider.WITHDRAW && (!managed || source.rangeToTarget()<0 || source.rangeToTarget()>=room.maxRange()
                                         || Crownfall5eMovement.withdrawSteps(source,steps)==0))
             || ((rider==Rider.DAZE || rider==Rider.OBSCURE) && !Crownfall5eInitiative.enrolled(target)))
@@ -220,6 +229,11 @@ public final class Crownfall5eRogue2024
                 +Crownfall5eCombat.proficiencyBonus(Crownfall5eCharacterData.load(source).level);
             for(final Rider rider:riders)
             {
+                if(rider==Rider.STEALTH_ATTACK)
+                {
+                    Crownfall5eThief2024.stealthHit(source);
+                    continue;
+                }
                 if(rider==Rider.WITHDRAW)
                 {
                     Crownfall5eMovement.withdraw(source,steps);

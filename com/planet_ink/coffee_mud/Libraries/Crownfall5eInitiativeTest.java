@@ -132,6 +132,10 @@ public final class Crownfall5eInitiativeTest
         check(!untilEnd.getAsBoolean(),"Vex expires at the end of the source's next turn");
         Crownfall5eInitiative.leave(second);
         check(Crownfall5eInitiative.ownedTurn(first)==0,"initiative closes when fewer than two combatants remain");
+        check(Crownfall5eThief2024.jumpDistance(8,18,false)==9 && Crownfall5eThief2024.jumpDistance(18,10,true)==18,
+            "Second-Story Work can use Dexterity and halves standing jump distance");
+        check(Crownfall5eThiefItems.scrollDC(0)==0 && Crownfall5eThiefItems.scrollDC(1)==0
+            && Crownfall5eThiefItems.scrollDC(6)==16,"Use Magic Device scroll thresholds");
         System.out.println("Crownfall5eInitiativeTest passed");
     }
 }

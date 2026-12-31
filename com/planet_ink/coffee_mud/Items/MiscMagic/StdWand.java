@@ -223,6 +223,11 @@ public class StdWand extends StdItem implements Wand
 
 	public static void waveIfAble(final MOB mob, final Physical afftarget, String message, final Wand me)
 	{
+		if(!com.planet_ink.coffee_mud.Libraries.Crownfall5eThiefItems.usable(mob,me))
+		{
+			mob.tell("You must attune to that wand.");
+			return;
+		}
 		if((mob.isMine(me)) &&(message!=null) &&(!me.amWearingAt(Wearable.IN_INVENTORY)))
 		{
 			Physical target=null;
@@ -278,7 +283,8 @@ public class StdWand extends StdItem implements Wand
 								V.addElement(target.name());
 							V.addAll(CMParms.parse(message));
 							mob.location().show(mob,null,CMMsg.MSG_OK_VISUAL,CMLib.lang().L("@x1 glows brightly.",me.name()));
-							me.setUsesRemaining(me.usesRemaining()-1);
+							if(!com.planet_ink.coffee_mud.Libraries.Crownfall5eThiefItems.keepsCharge(mob))
+								me.setUsesRemaining(me.usesRemaining()-1);
 							int level=me.phyStats().level()
 									+ Math.min(me.phyStats().ability(),10)
 									+ CMLib.expertises().getExpertiseLevelCached(mob, wandUse.ID(), ExpertiseLibrary.XType.LEVEL);

@@ -1441,7 +1441,9 @@ public class StdAbility implements Ability
 	@Override
 	public boolean proficiencyCheck(final MOB mob, final int adjustment, final boolean auto)
 	{
-		if(auto)
+		final Boolean fastHands=com.planet_ink.coffee_mud.Libraries.Crownfall5eThief2024.fastHandsResult(mob,ID());
+		if(fastHands!=null) return fastHands.booleanValue();
+		if(auto || com.planet_ink.coffee_mud.Libraries.Crownfall5eThiefItems.itemCasting(this))
 		{
 			isAnAutoEffect=true;
 			if((mob!=null)&&(!mob.isMine(this)))
@@ -1967,7 +1969,7 @@ public class StdAbility implements Ability
 		//expertiseCache=null; // this was insane!
 		if((mob!=null)&&(getXMAXRANGELevel(mob)>0)) // wut? this must be preventing an npe in some edge case...
 			setInvoker(mob);
-		if((!auto)&&(mob!=null))
+		if(!auto && mob!=null && !com.planet_ink.coffee_mud.Libraries.Crownfall5eThiefItems.itemCasting(this))
 		{
 			isAnAutoEffect=false;
 

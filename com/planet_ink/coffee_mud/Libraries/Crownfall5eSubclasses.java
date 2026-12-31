@@ -67,6 +67,7 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
+        if("ROGUE".equals(normalize(className)) && "THIEFARCHETYPE".equals(normalize(subclass))) return "THIEF";
         if("MONK".equals(normalize(className)) && ("WARRIOROFMERCY".equals(normalize(subclass))
             || "WAYOFMERCY".equals(normalize(subclass)))) return "MERCY";
         if("MONK".equals(normalize(className)) && ("WARRIOROFTHEELEMENTS".equals(normalize(subclass))
@@ -189,6 +190,8 @@ public final class Crownfall5eSubclasses
         if(c.equals("WIZARD") && chosen.equals("EVOCATION"))
             return "Wizard / Evoker (level "+level+"). Level 3: Evocation Savant and Potent Cantrip. Level 6: Sculpt Spells. "
                 +"Level 10: Empowered Evocation. Level 14: Overchannel. Use 5E EVOKER for current feature status.";
+        if(c.equals("ROGUE") && chosen.equals("THIEF"))
+            return "Rogue / Thief (level "+level+"). Fast Hands, Second-Story Work, Supreme Sneak, Use Magic Device and Thief's Reflexes. Use 5E THIEF.";
         if(c.equals("MONK") && chosen.equals("MERCY"))
             return "Monk / Warrior of Mercy (level "+level+"). Hand of Healing, Hand of Harm, Implements of Mercy, Physician's Touch, Flurry of Healing and Harm and Hand of Ultimate Mercy. Use 5E MERCY.";
         if(c.equals("MONK") && chosen.equals("FOUR_ELEMENTS"))

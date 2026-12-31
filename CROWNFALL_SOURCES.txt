@@ -74,6 +74,11 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eOpenHand2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eShadowMonk2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eElements2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eMercy2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eThief2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eThiefItems.java
+com/planet_ink/coffee_mud/Abilities/Properties/Prop_CrownfallAttunement.java
+com/planet_ink/coffee_mud/Abilities/Thief/Thief_Swipe.java
+com/planet_ink/coffee_mud/Items/MiscMagic/StdWand.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eElementalism.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5ePsiMotion.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eWarBond.java

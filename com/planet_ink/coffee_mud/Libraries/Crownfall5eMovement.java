@@ -44,6 +44,7 @@ public final class Crownfall5eMovement
         private long sequence;
         synchronized long sequence() { return sequence; }
         synchronized boolean moved() { return moved; }
+        synchronized int feetSpent() { return spent; }
         synchronized boolean speedLocked() { return speedLocked; }
         synchronized void markMoved() { moved=true; sequence++; }
         synchronized boolean lockSpeed()
