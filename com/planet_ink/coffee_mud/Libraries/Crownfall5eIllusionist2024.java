@@ -258,6 +258,8 @@ public final class Crownfall5eIllusionist2024
             else { prop=null; sound=""; form=""; }
         }
 
+        private int investigationDC;
+
         public boolean bonus() { return bonus; }
         public boolean bonusAvailable(final Use use) { return !bonus || Crownfall5eClassSpell.bonusAvailable(caster,use); }
         public void spendBonus(final Use use) { Crownfall5eClassSpell.spendBonus(caster,use); }
@@ -316,6 +318,7 @@ public final class Crownfall5eIllusionist2024
             {
                 final Item item=object(room,prop,false);
                 image=new Manifestation(spell.id,spell.name,spell.level==0?60:600,false,prop,0,0,"");
+                image.investigationDC=investigationDC;
                 image.attach(caster,item);
                 if(spell.level>0)
                 {
@@ -405,6 +408,13 @@ public final class Crownfall5eIllusionist2024
     public static Cast cast(final MOB mob, final Spell spell, final int slot, final boolean free, final boolean brief, final List<String> args)
     {
         return new Cast(mob,spell,slot,free,brief,args);
+    }
+
+    static Cast shadowMinor(final MOB monk, final List<String> args, final int dc)
+    {
+        final Cast cast=cast(monk,Crownfall5eSpellCatalog.find(MINOR),0,false,args);
+        cast.investigationDC=dc;
+        return cast;
     }
 
     static int dragonHP(final int slot) { return 50+10*(slot-5); }
@@ -628,7 +638,7 @@ public final class Crownfall5eIllusionist2024
         private Step pendingStep;
         private WeakReference<MOB> touchTarget;
         private boolean touchSpent;
-        private int saveDC;
+        private int saveDC, investigationDC;
         private Element dragonElement, dragonBreath;
         private long lastTurn=Long.MIN_VALUE;
 
@@ -660,6 +670,21 @@ public final class Crownfall5eIllusionist2024
         {
             return affecting()!=null && !affecting().amDestroyed() && affecting().fetchEffect(id)==this
                 && System.nanoTime()-expires<0;
+        }
+
+        @Override public void executeMsg(final Environmental host, final CMMsg msg)
+        {
+            super.executeMsg(host,msg);
+            if(investigationDC<=0 || msg.target()!=affecting() || msg.targetMinor()!=CMMsg.TYP_EXAMINE) return;
+            final MOB examiner=msg.source();
+            try(final Use action=Crownfall5eInitiative.reserve(examiner,Crownfall5eInitiative.Cost.ACTION,false))
+            {
+                if(action==null) return;
+                final int intelligence=examiner.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_INTELLIGENCE);
+                final int result=CMLib.dice().roll(1,20,0)+Crownfall5eCombat.abilityModifier(intelligence);
+                if(result>=investigationDC) examiner.tell("You discern that the object is a Minor Illusion.");
+                action.spend();
+            }
         }
 
         @Override public boolean okMessage(final Environmental host, final CMMsg msg)

@@ -698,6 +698,7 @@ public final class Crownfall5eInitiative
         Crownfall5ePsiWarrior2024.endFlight(mob);
         Crownfall5eWildSurges.endTurn(mob);
         Crownfall5eIllusionist2024.endTurn(mob,ended);
+        Crownfall5eShadowMonk2024.endTurn(mob);
         Crownfall5eBerserker2024.repeatSave(mob,false);
         startTurnFeatures(next);
         if(next!=mob && !next.isMonster()) next.tell("It is your Crownfall turn.");
@@ -797,6 +798,7 @@ public final class Crownfall5eInitiative
             {
                 Crownfall5eMartialConditions.endTurn(mob);
                 Crownfall5eWildSurges.endTurn(mob);
+                Crownfall5eShadowMonk2024.endTurn(mob);
                 Crownfall5eBerserker2024.repeatSave(mob,false);
                 startTurnFeatures(next);
             }

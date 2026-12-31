@@ -658,6 +658,35 @@ public class MUDFight extends StdLibrary implements CombatLibrary
     private static final ThreadLocal<CMMsg> MONK_STRIKE=new ThreadLocal<>();
     private static final ThreadLocal<CMMsg> FLURRY_STRIKE=new ThreadLocal<>();
 
+    private CMMsg approvedMonkStrike(final MOB source, final MOB target, final Room room)
+    {
+        if(room==null || source.location()!=room || !Crownfall5eMonkFocus2024.canStrike(source,target)) return null;
+        final Weapon fist=CMClass.getWeapon("Natural");
+        if(fist==null) return null;
+        fist.setName("an unarmed strike");
+        fist.setWeaponDamageType(Weapon.TYPE_BASHING);
+        final CMMsg swing=CMClass.getMsg(source,target,fist,CMMsg.MSG_WEAPONATTACK,null);
+        return room.okMessage(source,swing) && swing.source()==source && swing.target()==target
+            && swing.tool()==fist && swing.targetMinor()==CMMsg.TYP_WEAPONATTACK
+            && source.location()==room && Crownfall5eMonkFocus2024.canStrike(source,target)?swing:null;
+    }
+
+    private void sendMonkStrike(final MOB source, final Room room, final CMMsg swing, final boolean flurry)
+    {
+        MONK_STRIKE.set(swing);
+        if(flurry) FLURRY_STRIKE.set(swing);
+        try { room.send(source,swing); }
+        finally { MONK_STRIKE.remove(); FLURRY_STRIKE.remove(); }
+    }
+
+    void shadowStrike(final MOB source, final MOB target)
+    {
+        if(MONK_STRIKE.get()!=null) return;
+        final Room room=source.location();
+        final CMMsg swing=approvedMonkStrike(source,target,room);
+        if(swing!=null) sendMonkStrike(source,room,swing,false);
+    }
+
     String monkStrikes(MOB source,MOB target,int level,boolean flurry) {
         if(MONK_STRIKE.get()!=null) return "A Monk strike is already resolving.";
         int count=Crownfall5eMonkRules2024.strikes(level,flurry);
@@ -665,23 +694,14 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         Room room=source.location();
         int sent=0;
         for(int n=0;n<count;n++) {
-            if(source.location()!=room || !Crownfall5eMonkFocus2024.canStrike(source,target)) break;
-            Weapon fist=CMClass.getWeapon("Natural");
-            if(fist==null) break;
-            fist.setName("an unarmed strike");
-            fist.setWeaponDamageType(Weapon.TYPE_BASHING);
-            CMMsg swing=CMClass.getMsg(source,target,fist,CMMsg.MSG_WEAPONATTACK,null);
-            if(!room.okMessage(source,swing) || swing.source()!=source || swing.target()!=target
-                || swing.tool()!=fist || swing.targetMinor()!=CMMsg.TYP_WEAPONATTACK
-                || source.location()!=room || !Crownfall5eMonkFocus2024.canStrike(source,target)) break;
+            final CMMsg swing=approvedMonkStrike(source,target,room);
+            if(swing==null) break;
             if(n==0) {
-                String error=Crownfall5eMonkFocus2024.pay(source,level,flurry,false);
+                String error=Crownfall5eMonkFocus2024.pay(source,level,flurry && !Crownfall5eShadowMonk2024.cloaked(source),false);
                 if(error!=null) return error;
             }
-            MONK_STRIKE.set(swing);
-            if(flurry) FLURRY_STRIKE.set(swing);
-            try {room.send(source,swing);sent++;}
-            finally {MONK_STRIKE.remove();FLURRY_STRIKE.remove();}
+            sendMonkStrike(source,room,swing,flurry);
+            sent++;
         }
         if(sent==0) return "The unarmed strike was blocked. No Focus or bonus action spent.";
         return (flurry?"Flurry of Blows":"Unarmed Strike")+": "+sent+" of "+count+" attacks attempted. "

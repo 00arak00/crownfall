@@ -111,7 +111,7 @@ public final class Crownfall5eMovement
 
     private static int stepCost(final MOB mob)
     {
-        return Crownfall5eMobTopple2024.prone(mob) ? 2*STEP : STEP;
+        return (Crownfall5eMobTopple2024.prone(mob)?2*STEP:STEP)+(Crownfall5eShadowMonk2024.phasedStep(mob)?STEP:0);
     }
 
     public static boolean canStep(final MOB mob)

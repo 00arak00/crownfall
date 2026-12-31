@@ -593,7 +593,7 @@ public final class Crownfall5eCombat
         final boolean proneTarget=Crownfall5eMobTopple2024.prone(defender);
         final boolean downed=Crownfall5eConditions.downed(defender) || Crownfall5eMartialConditions.unconscious(defender);
         final boolean studied=Crownfall5eFighterFeatures.studied(attacker,defender);
-        final boolean disadvantage=patientDefense||mastery.disadvantage||Crownfall5eBattleMaster.goaded(attacker,defender)||Crownfall5eWildHeart2024.lion(attacker,defender)||Crownfall5eGreatOldOne2024.readsAttacks(defender,attacker)||Crownfall5eArchfey2024.taunted(attacker,defender)||Crownfall5eArchfey2024.unseen(defender,attacker)||Crownfall5eFeyStep2024.obscures(attacker,defender)||Crownfall5eMartialConditions.attacksHaveDisadvantage(attacker)
+        final boolean disadvantage=Crownfall5eShadowMonk2024.obscured(attacker,defender)||Crownfall5eShadowMonk2024.unseen(defender,attacker)||patientDefense||mastery.disadvantage||Crownfall5eBattleMaster.goaded(attacker,defender)||Crownfall5eWildHeart2024.lion(attacker,defender)||Crownfall5eGreatOldOne2024.readsAttacks(defender,attacker)||Crownfall5eArchfey2024.taunted(attacker,defender)||Crownfall5eArchfey2024.unseen(defender,attacker)||Crownfall5eFeyStep2024.obscures(attacker,defender)||Crownfall5eMartialConditions.attacksHaveDisadvantage(attacker)
             || Crownfall5ePaladin2024.seesFearSource(attacker) || Crownfall5eWildSurges.afraid(attacker) || Crownfall5eBerserker2024.seesFearSource(attacker)
             || Crownfall5eWildSurges.unseen(defender,attacker) || Crownfall5eRanger2024.unseenInCombat(defender,attacker)
             ||Crownfall5eTopple2024.attackDisadvantage(
@@ -609,7 +609,8 @@ public final class Crownfall5eCombat
         final boolean guiding=Crownfall5eCelestial2024.takeGuidance(defender);
         final boolean distracted=Crownfall5eBattleMaster.attackAdvantage(attacker,defender);
         final boolean feint=result.maneuver!=null && result.maneuver.type==Crownfall5eBattleMaster.Maneuver.FEINTING_ATTACK;
-        final boolean advantage=result.strike==null && !elusive && (distracted || feint || aim || conditionAdvantage || guiding || Crownfall5eZealot2024.inspired(attacker) || Crownfall5eWildHeart2024.wolf(attacker,defender) || Crownfall5eGreatOldOne2024.readsAttacks(attacker,defender) || Crownfall5eArchfey2024.unseen(attacker,defender) || Crownfall5eMartialConditions.unseen(attacker,defender) || recklessExposure || (reckless!=null && reckless.advantage)
+        final boolean shadowStep=Crownfall5eShadowMonk2024.takeAdvantage(attacker,melee);
+        final boolean advantage=result.strike==null && !elusive && (shadowStep || Crownfall5eShadowMonk2024.unseen(attacker,defender) || distracted || feint || aim || conditionAdvantage || guiding || Crownfall5eZealot2024.inspired(attacker) || Crownfall5eWildHeart2024.wolf(attacker,defender) || Crownfall5eGreatOldOne2024.readsAttacks(attacker,defender) || Crownfall5eArchfey2024.unseen(attacker,defender) || Crownfall5eMartialConditions.unseen(attacker,defender) || recklessExposure || (reckless!=null && reckless.advantage)
             || (character.characterClass==CoreClass.RANGER && Crownfall5eRanger2024.precise(attacker,defender))
             || Crownfall5eWildSurges.unseen(attacker,defender) || Crownfall5eRanger2024.unseenInCombat(attacker,defender)
             || Crownfall5eWildShape.packTactics(attacker,defender) || mastery.advantage || studied || downed || Crownfall5eTopple2024.attackAdvantage(proneTarget,proneRange));

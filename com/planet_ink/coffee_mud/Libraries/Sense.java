@@ -1029,7 +1029,8 @@ public class Sense extends StdLibrary implements CMFlagLibrary
 	@Override
 	public boolean isInDark(final Physical P)
 	{
-		return (P != null) && ((P.phyStats().disposition() & PhyStats.IS_DARK) == PhyStats.IS_DARK);
+		return (P != null) && (((P.phyStats().disposition() & PhyStats.IS_DARK) == PhyStats.IS_DARK)
+            || (P instanceof Room && Crownfall5eShadowMonk2024.magicalDark((Room)P)));
 	}
 
 	@Override
@@ -1482,7 +1483,7 @@ public class Sense extends StdLibrary implements CMFlagLibrary
 
 		final Physical seenP=(Physical)seen;
 
-		if(Crownfall5eFeyStep2024.obscures(seer,seen))
+		if(Crownfall5eFeyStep2024.obscures(seer,seen) || Crownfall5eShadowMonk2024.obscured(seer,seen))
 			return false;
 
 		if((!isSeeable(seenP))&&(seer!=null))
@@ -1517,7 +1518,7 @@ public class Sense extends StdLibrary implements CMFlagLibrary
 			{
 				if((isGlowing(seenP))||(isLightSource(seer)))
 					return true;
-				if(canSeeInDark(seer)||Crownfall5eDiviner2024.darkvision(seer,seenP)||Crownfall5eWildHeart2024.darkvision(seer,seenP))
+				if(canSeeInDark(seer)||Crownfall5eShadowMonk2024.darkvision(seer,seenP)||Crownfall5eDiviner2024.darkvision(seer,seenP)||Crownfall5eWildHeart2024.darkvision(seer,seenP))
 					return true;
 				if((!isGolem(seenP))&&(canSeeInfrared(seer))&&(seenP instanceof MOB))
 					return true;
@@ -1553,7 +1554,7 @@ public class Sense extends StdLibrary implements CMFlagLibrary
 
 			if(isLightSource(seer))
 				return true;
-			if(canSeeInDark(seer)||Crownfall5eDiviner2024.darkvision(seer,seenP)||Crownfall5eWildHeart2024.darkvision(seer,seenP))
+			if(canSeeInDark(seer)||Crownfall5eShadowMonk2024.darkvision(seer,seenP)||Crownfall5eDiviner2024.darkvision(seer,seenP)||Crownfall5eWildHeart2024.darkvision(seer,seenP))
 				return true;
 			return false;
 		}

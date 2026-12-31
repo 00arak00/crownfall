@@ -146,6 +146,8 @@ public final class Crownfall5eSpellCatalog
             "Action","90 feet","Up to 1 hour","An Illusionist can summon a spectral spirit. Use FUMING, MIRTHFUL, or TRICKSY.",3600,false),
         new Spell("Spell_Blur","Blur",2,"SORCERER|WIZARD",
             "Action","Self","Up to 1 minute","Uses native blur with a Crownfall concentration cap.",60,false),
+        new Spell(Crownfall5eShadowMonk2024.DARKNESS,"Darkness",2,"",
+            "Action","60 feet","Up to 10 minutes","Shadow Arts casts and moves a field of magical darkness.",600,false),
         new Spell("Spell_MinorImage","Minor Illusion",0,"BARD|SORCERER|WARLOCK|WIZARD",
             "Action","30 feet","1 minute","Uses the native illusion effect and targeting."),
         new Spell("Spell_Levitate","Levitate",2,"SORCERER|WIZARD",

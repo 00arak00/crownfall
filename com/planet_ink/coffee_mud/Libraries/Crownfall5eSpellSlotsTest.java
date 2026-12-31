@@ -81,6 +81,11 @@ public class Crownfall5eSpellSlotsTest
   final FakeMob fighter=new FakeMob();
   Crownfall5eCharacterData.save(fighter.mob,Crownfall5eCombat.CoreClass.FIGHTER,Crownfall5eCombat.xpForLevel(18));
   require(Crownfall5eSubclasses.choose(fighter.mob,"FIGHTER",18,"Psi Warrior"),"choose Psi Warrior");
+  final Crownfall5eSpellCatalog.Spell shadowDarkness=Crownfall5eSpellCatalog.find(Crownfall5eShadowMonk2024.DARKNESS);
+  require(shadowDarkness.concentrationSeconds==600 && !shadowDarkness.availableTo("WIZARD"),
+      "Shadow Arts Darkness lasts up to ten minutes and uses its subclass entry point");
+  require(Crownfall5eShadowMonk2024.darkvisionRange(false)==12 && Crownfall5eShadowMonk2024.darkvisionRange(true)==24,
+      "Shadow Arts grants or extends sixty feet of Darkvision");
   final String energy=Crownfall5ePsiWarrior2024.ENERGY;
   require(Crownfall5eResourceLedger2024.spend(fighter.mob,"FIGHTER",energy,18,3),"spend three Psionic Energy Dice");
   Crownfall5ePsiWarrior2024.use(fighter.mob,Crownfall5ePsiWarrior2024.Power.LEAP);
