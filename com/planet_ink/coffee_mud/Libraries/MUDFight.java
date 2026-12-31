@@ -1042,6 +1042,15 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             "<S-NAME> redirect(s) the attack and <DAMAGE> <T-NAMESELF>!",false,false,force);
     }
 
+    boolean psiStrike(final MOB source, final MOB target, final int amount)
+    {
+        if(amount<=0) return false;
+        final long before=(long)target.curState().getHitPoints()+Crownfall5eConditions.temporary(target);
+        postDamage(source,target,null,amount,CMMsg.MASK_MALICIOUS|CMMsg.TYP_JUSTICE,Weapon.TYPE_BURSTING,
+            "<S-NAME> <DAMAGE> <T-NAMESELF> with psionic force.",false,false,true);
+        return !target.amDead() && (long)target.curState().getHitPoints()+Crownfall5eConditions.temporary(target)<before;
+    }
+
     private void postDamage(final MOB attacker, final MOB target, final Environmental weapon,
                             int damage, final int originalCode, final int originalType, String allDisplayMessage,
                             final boolean critical, final boolean attackRoll, final boolean originalForce)
@@ -1576,7 +1585,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         final int other=Math.min(rage,Crownfall5eMonk2024.resist(target,force,damage));
         final int draconic=Math.min(other,Crownfall5eDraconic2024.resist(target,type,code,damage));
         final boolean psychic=Crownfall5eGreatOldOne2024.psychicDamage(type,code)
-            && (Crownfall5eAberrant2024.psychicDefense(target) || Crownfall5eGreatOldOne2024.thoughtShield(target));
+            && (Crownfall5eAberrant2024.psychicDefense(target) || Crownfall5eGreatOldOne2024.thoughtShield(target) || Crownfall5ePsiWarrior2024.psychicResistance(target));
         final boolean resist=psychic || Crownfall5eWildHeart2024.bearResistance(target,type,code,force) || Crownfall5eCelestial2024.resistsRadiant(target,type,code)
             || Crownfall5eZealot2024.resists(target,type,code,force) || Crownfall5eFiend2024.resists(target,type,code,force)
             || Crownfall5eWildSurges.resists(target);
@@ -1684,6 +1693,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                     Crownfall5eWildHeart2024.ram(sourceM,targetM,weapon);
                     Crownfall5ePactBlade.onHit(sourceM,targetM,weapon,criticalHit);
                     Crownfall5eEldritchKnight2024.strike(sourceM,targetM,weapon);
+                    if(weapon!=null) Crownfall5ePsiWarrior2024.strike(sourceM,targetM,weapon,delivered.value());
                     Crownfall5eWarlockSpells.hexHit(sourceM,targetM,criticalHit);
                     Crownfall5eFiend2024.hit(sourceM,targetM);
                 }
@@ -3073,6 +3083,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		if(msg.value()>0)
 			msg.setValue(Crownfall5eAbjurer2024.wardDamage(target,msg.value(),
 				msg.tool() instanceof Ability && Crownfall5eSpellcasting.isSpellAbility((Ability)msg.tool())));
+        if(msg.value()>0) msg.setValue(Crownfall5ePsiWarrior2024.protect(target,msg.value()));
 		if(msg.value()>0)
 		{
 			Crownfall5eFeyStep2024.damaged(target);

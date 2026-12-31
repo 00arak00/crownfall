@@ -37,6 +37,7 @@ public class Crownfall5eSpellSlotsTest
   check(Crownfall5eSpellSlots.maximumSlots("RANGER",5),new int[]{4,2});
   check(Crownfall5eSpellSlots.maximumSlots("BARBARIAN",20),new int[]{});
   verifyKnight();
+  verifyPsiWarrior();
   if(Crownfall5eSpellSlots.warlockPactSlotCount(1)!=1 || Crownfall5eSpellSlots.warlockPactSlotCount(2)!=2 || Crownfall5eSpellSlots.warlockPactSlotCount(11)!=3 || Crownfall5eSpellSlots.warlockPactSlotCount(17)!=4) throw new RuntimeException("Warlock pact slot count progression mismatch");
   if(Crownfall5eSpellSlots.warlockPactSlotLevel(3)!=2 || Crownfall5eSpellSlots.warlockPactSlotLevel(5)!=3 || Crownfall5eSpellSlots.warlockPactSlotLevel(7)!=4 || Crownfall5eSpellSlots.warlockPactSlotLevel(9)!=5) throw new RuntimeException("Warlock pact slot level progression mismatch");
   if(Crownfall5eSpellSlots.maximumSlots("WARLOCK",20).length!=0) throw new RuntimeException("Warlock must not receive standard spell slots");
@@ -65,6 +66,36 @@ public class Crownfall5eSpellSlotsTest
   if(failure[0]!=null) throw new AssertionError(failure[0]);
   System.out.println("PASS: 2024 spell-slot progression, casting, persistent balances and rest recovery.");
  }
+ private static void verifyPsiWarrior()
+ {
+  final int[] levels={3,5,9,11,13,17};
+  final int[] dice={4,6,8,8,10,12};
+  final int[] size={6,8,8,10,10,12};
+  require(Crownfall5ePsiWarrior2024.maxDice(2)==0,"Psionic Energy unlocks at level 3");
+  for(int i=0;i<levels.length;i++)
+   require(Crownfall5ePsiWarrior2024.maxDice(levels[i])==dice[i]
+       && Crownfall5ePsiWarrior2024.sides(levels[i])==size[i],"Psi Warrior dice progression at "+levels[i]);
+  require(Crownfall5ePsiWarrior2024.dc(7,3)==14,"Telekinetic save DC uses Intelligence");
+  require(Crownfall5ePsiMotion.shiftedRange(1,-2,8)==0 && Crownfall5ePsiMotion.shiftedRange(7,6,8)==8,
+      "forced movement respects encounter bounds");
+  final FakeMob fighter=new FakeMob();
+  Crownfall5eCharacterData.save(fighter.mob,Crownfall5eCombat.CoreClass.FIGHTER,Crownfall5eCombat.xpForLevel(18));
+  require(Crownfall5eSubclasses.choose(fighter.mob,"FIGHTER",18,"Psi Warrior"),"choose Psi Warrior");
+  final String energy=Crownfall5ePsiWarrior2024.ENERGY;
+  require(Crownfall5eResourceLedger2024.spend(fighter.mob,"FIGHTER",energy,18,3),"spend three Psionic Energy Dice");
+  Crownfall5ePsiWarrior2024.use(fighter.mob,Crownfall5ePsiWarrior2024.Power.LEAP);
+  Crownfall5ePsiWarrior2024.use(fighter.mob,Crownfall5ePsiWarrior2024.Power.BULWARK);
+  Crownfall5ePsiWarrior2024.rest(fighter.mob,false);
+  require(Crownfall5ePsiWarrior2024.dice(fighter.mob,18)==10
+      && Crownfall5ePsiWarrior2024.available(fighter.mob,Crownfall5ePsiWarrior2024.Power.LEAP)
+      && !Crownfall5ePsiWarrior2024.available(fighter.mob,Crownfall5ePsiWarrior2024.Power.BULWARK),
+      "short rest restores one die and Leap, preserving a spent Bulwark");
+  require(Crownfall5ePsiWarrior2024.recharge(fighter.mob,"BULWARK").contains("restores")
+      && Crownfall5ePsiWarrior2024.dice(fighter.mob,18)==9,"a die restores a spent free power");
+  Crownfall5ePsiWarrior2024.rest(fighter.mob,true);
+  require(Crownfall5ePsiWarrior2024.dice(fighter.mob,18)==12,"long rest refills Psionic Energy Dice");
+ }
+
  private static void verifyKnight()
  {
   final String knight=Crownfall5eEldritchKnight2024.CLASS;

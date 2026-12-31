@@ -192,6 +192,7 @@ public final class Crownfall5eInitiative
         }
         Crownfall5eWorldTree2024.startTurn(owner,turn);
         Crownfall5eChampion2024.startTurn(owner,turn);
+        Crownfall5ePsiWarrior2024.startTurn(owner,turn);
     }
 
     private static int initiativeRoll(final MOB actor)
@@ -665,6 +666,7 @@ public final class Crownfall5eInitiative
             result=describe(encounter);
         }
         Crownfall5eMartialConditions.endTurn(mob);
+        Crownfall5ePsiWarrior2024.endFlight(mob);
         Crownfall5eWildSurges.endTurn(mob);
         Crownfall5eIllusionist2024.endTurn(mob,ended);
         Crownfall5eBerserker2024.repeatSave(mob,false);
@@ -702,6 +704,8 @@ public final class Crownfall5eInitiative
         final long owned=ownedTurn(mob);
         Crownfall5eWorldTree2024.tick(mob,owned);
         Crownfall5eChampion2024.startTurn(mob,owned);
+        Crownfall5ePsiWarrior2024.startTurn(mob,owned);
+        Crownfall5ePsiWarrior2024.tickFlight(mob);
         Crownfall5eWildSurges.turn(mob,owned);
         if(owned==0) Crownfall5eBerserker2024.repeatSave(mob,true);
         Crownfall5eMartialConditions.tick(mob,owned);

@@ -27,7 +27,7 @@ public final class Crownfall5eSubclasses
         o.put("BARD",list("LORE","VALOR"));
         o.put("CLERIC",list("KNOWLEDGE","LIFE","LIGHT","NATURE","TEMPEST","TRICKERY","WAR"));
         o.put("DRUID",list("LAND","MOON"));
-        o.put("FIGHTER",list("CHAMPION","BATTLE_MASTER","ELDRITCH_KNIGHT"));
+        o.put("FIGHTER",list("CHAMPION","BATTLE_MASTER","ELDRITCH_KNIGHT","PSI_WARRIOR"));
         o.put("MONK",list("OPEN_HAND","SHADOW","FOUR_ELEMENTS"));
         o.put("PALADIN",list("DEVOTION","ANCIENTS","VENGEANCE"));
         o.put("RANGER",list("HUNTER","BEAST_MASTER"));
@@ -183,6 +183,8 @@ public final class Crownfall5eSubclasses
         if(c.equals("WIZARD") && chosen.equals("EVOCATION"))
             return "Wizard / Evoker (level "+level+"). Level 3: Evocation Savant and Potent Cantrip. Level 6: Sculpt Spells. "
                 +"Level 10: Empowered Evocation. Level 14: Overchannel. Use 5E EVOKER for current feature status.";
+        if(c.equals("FIGHTER") && chosen.equals("PSI_WARRIOR"))
+            return "Fighter / Psi Warrior (level "+level+"). Psionic Power, Telekinetic Adept, Guarded Mind, Bulwark of Force and Telekinetic Master. Use 5E PSI.";
         if(c.equals("FIGHTER") && chosen.equals("ELDRITCH_KNIGHT"))
             return "Fighter / Eldritch Knight (level "+level+"). Spellcasting, War Bond, War Magic, Eldritch Strike and Arcane Charge. Use 5E KNIGHT.";
         if(c.equals("FIGHTER") && chosen.equals("BATTLE_MASTER"))

@@ -248,6 +248,8 @@ public final class Crownfall5eSpellCatalog
             "Action","90 feet","Up to 1 hour","Uses the native temporary summon.",3600,false),
         new Spell("Spell_Telepathy","Telepathic Bond",5,"WIZARD",
             "Action","30 feet","1 hour","Uses CoffeeMud's native telepathic effect."),
+        new Spell(Crownfall5ePsiMotion.SPELL,"Telekinesis",5,"","Action","60 feet","Up to 10 minutes",
+            "Telekinetic Master uses the Psi Warrior action and concentration rules.",600,false),
         new Spell("Spell_ForcefulHand","Telekinesis",5,"SORCERER|WIZARD",
             "Action","60 feet","Up to 10 minutes","Uses the native forceful hand effect.",600,false),
         new Spell(Crownfall5eDraconic2024.ORB,"Chromatic Orb",1,"SORCERER|WIZARD",

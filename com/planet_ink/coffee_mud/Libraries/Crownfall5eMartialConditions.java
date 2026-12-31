@@ -10,7 +10,7 @@ import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 /** Temporary Monk and Rogue combat conditions. Each boundary belongs to the creature named by the rule. */
 public final class Crownfall5eMartialConditions
 {
-    enum Kind { STUNNED, STAGGERED, POISONED, DAZED, UNCONSCIOUS, BLINDED }
+    enum Kind { STUNNED, STAGGERED, POISONED, DAZED, UNCONSCIOUS, BLINDED, RESTRAINED }
     private static final long MINUTE=60_000L;
     private static final Map<MOB,EnumMap<Kind,Effect>> EFFECTS=new WeakHashMap<>();
 
@@ -83,13 +83,16 @@ public final class Crownfall5eMartialConditions
 
     static boolean attacksHaveDisadvantage(final MOB mob)
     {
-        return active(mob,Kind.BLINDED) || active(mob,Kind.POISONED);
+        return active(mob,Kind.BLINDED) || active(mob,Kind.POISONED) || restrained(mob);
     }
+
+    public static boolean restrained(final MOB mob) { return active(mob,Kind.RESTRAINED); }
 
     public static int speed(final MOB mob, final int feet)
     {
-        if(incapacitated(mob)) return 0;
-        return active(mob,Kind.STAGGERED) ? feet/2 : feet;
+        if(incapacitated(mob) || restrained(mob)) return 0;
+        final int walking=active(mob,Kind.STAGGERED) ? feet/2 : feet;
+        return Crownfall5ePsiWarrior2024.flying(mob)?walking*2:walking;
     }
 
     static boolean grantsAttackAdvantage(final MOB mob)
@@ -106,7 +109,7 @@ public final class Crownfall5eMartialConditions
                 }
             }
         }
-        return incapacitated(mob) || active(mob,Kind.BLINDED);
+        return incapacitated(mob) || active(mob,Kind.BLINDED) || restrained(mob);
     }
 
     static void apply(final MOB target, final Kind kind, final BooleanSupplier boundary, final int repeatDC)

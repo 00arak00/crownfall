@@ -20,7 +20,8 @@ public final class Crownfall5eResourceLedger2024 {
         return mob;
     }
     private static boolean tracksSpent(final String className, final String resource) {
-        return "BARBARIAN".equalsIgnoreCase(className.trim()) && "WARRIOR OF THE GODS".equalsIgnoreCase(resource.trim());
+        return ("BARBARIAN".equalsIgnoreCase(className.trim()) && "WARRIOR OF THE GODS".equalsIgnoreCase(resource.trim()))
+            || ("FIGHTER".equalsIgnoreCase(className.trim()) && "PSIONIC ENERGY".equalsIgnoreCase(resource.trim()));
     }
 
     public static int clamp(int saved, int maximum) {

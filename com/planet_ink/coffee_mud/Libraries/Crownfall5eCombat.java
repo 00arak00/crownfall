@@ -462,12 +462,14 @@ public final class Crownfall5eCombat
     {
         if(defender == null)
             return 10;
+        final int extraArmor=Crownfall5eBattleMaster.armor(defender)+Crownfall5eEldritchKnight2024.shieldArmor(defender)
+            +Crownfall5ePsiWarrior2024.cover(defender);
         final int aberrationArmor=Crownfall5eGreatOldOne2024.spiritArmor(defender);
-        if(aberrationArmor>=0) return aberrationArmor+Crownfall5eBattleMaster.armor(defender)+Crownfall5eEldritchKnight2024.shieldArmor(defender);
+        if(aberrationArmor>=0) return aberrationArmor+extraArmor;
         final int spiritArmor=Crownfall5eIllusionist2024.spiritArmor(defender);
-        if(spiritArmor>=0) return spiritArmor+Crownfall5eBattleMaster.armor(defender)+Crownfall5eEldritchKnight2024.shieldArmor(defender);
+        if(spiritArmor>=0) return spiritArmor+extraArmor;
         final int shapeArmor=Crownfall5eWildShape.armor(defender);
-        if(shapeArmor>=0) return shapeArmor+Crownfall5eBattleMaster.armor(defender)+Crownfall5eEldritchKnight2024.shieldArmor(defender);
+        if(shapeArmor>=0) return shapeArmor+extraArmor;
         final int dex = defender.charStats().getStat(CharStats.STAT_DEXTERITY);
         ArmorProfile bestProfile = null;
         boolean bodyArmor=false;
@@ -494,8 +496,7 @@ public final class Crownfall5eCombat
         final int monkDefense=bestProfile==null && shieldBonus==0 && Crownfall5eMonk2024.level(defender)>0
             && Crownfall5eMonk2024.unarmored(defender)
             ? abilityModifier(defender.charStats().getStat(CharStats.STAT_WISDOM)) : 0;
-        return baseAC+monkDefense+(Crownfall5eWildSurges.shield(defender)?2:0)+(!bodyArmor?Crownfall5eDraconic2024.armorBonus(defender):0)+Crownfall5eFightingStyles.defenseACBonus(defender)+Crownfall5eBattleMaster.armor(defender)
-            +Crownfall5eEldritchKnight2024.shieldArmor(defender);
+        return baseAC+monkDefense+(Crownfall5eWildSurges.shield(defender)?2:0)+(!bodyArmor?Crownfall5eDraconic2024.armorBonus(defender):0)+Crownfall5eFightingStyles.defenseACBonus(defender)+extraArmor;
     }
 
     /** Kept as a named compatibility helper for tests and callers. */

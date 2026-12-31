@@ -24,6 +24,8 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eActiveFeatures;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eChampion2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eEldritchKnight2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWarBond;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5ePsiWarrior2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5ePsiMotion;
 import com.planet_ink.coffee_mud.Items.interfaces.Item;
 import com.planet_ink.coffee_mud.Items.interfaces.Weapon;
 import com.planet_ink.coffee_mud.Items.interfaces.Wearable;
@@ -238,6 +240,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E UNPREPARE <ability ID> Remove a preparation when above your class limit\n"
                 + "  5E PREPARED           Show your prepared spells\n"
                 + "  5E SPEND <resource> [amount]  Spend a class resource\n"
+                + "  5E PSI [FIELD|STRIKE|MOVE|LEAP|GUARD|BULWARK|TELEKINESIS|ATTACK|RECHARGE]  Psi Warrior features\n"
                 + "  5E KNIGHT [BOND|SUMMON|RELEASE|WARMAGIC|CHARGE|SHIELD]  Eldritch Knight features\n"
                 + "  5E CHAMPION [SHIFT|INSPIRATION]  Champion Fighter features\n"
                 + "  5E ZEALOT [FURY|HEAL|FOCUS|PRESENCE|RAGE|RESCUE]  Path of the Zealot features\n"
@@ -655,6 +658,11 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("SPEND"))
         {
             spendResource(mob,commands);
+            return false;
+        }
+        if(sub.equals("PSI"))
+        {
+            usePsi(mob,commands);
             return false;
         }
         if(sub.equals("KNIGHT"))
@@ -1618,6 +1626,53 @@ public class Crownfall5e extends StdCommand
         if(result!=null) mob.tell(result);
     }
 
+    private void usePsi(final MOB mob, final List<String> args)
+    {
+        if(args.size()==2) { mob.tell(Crownfall5ePsiWarrior2024.status(mob)); return; }
+        final String option=args.get(2).toUpperCase(java.util.Locale.ROOT);
+        final String text=String.join(" ",args.subList(3,args.size()));
+        final String setting=text.toUpperCase(java.util.Locale.ROOT);
+        final String result;
+        switch(option)
+        {
+        case "FIELD":
+            result=Crownfall5ePsiWarrior2024.field(mob,classTarget(mob,text),setting.equals("OFF")); break;
+        case "STRIKE":
+            result=java.util.Arrays.asList("OFF","ON","PRONE","PUSH","PULL").contains(setting)
+                ?Crownfall5ePsiWarrior2024.strikeMode(mob,setting):"Choose STRIKE <OFF|ON|PRONE|PUSH|PULL>."; break;
+        case "LEAP":
+            result=Crownfall5ePsiWarrior2024.leap(mob); break;
+        case "BULWARK":
+            result=Crownfall5ePsiWarrior2024.bulwark(mob,text); break;
+        case "GUARD": case "WILLING":
+            if(!setting.equals("ON") && !setting.equals("OFF")) result="Choose ON or OFF.";
+            else result=option.equals("GUARD")?Crownfall5ePsiWarrior2024.guard(mob,setting.equals("ON"))
+                :Crownfall5ePsiMotion.willing(mob,setting.equals("ON"));
+            break;
+        case "RECHARGE":
+            result=Crownfall5ePsiWarrior2024.recharge(mob,setting); break;
+        case "MOVE": case "TELEKINESIS":
+            result=psiMotion(mob,args.subList(3,args.size()),option.equals("TELEKINESIS")); break;
+        case "ATTACK":
+            result=Crownfall5ePsiMotion.strike(mob,text.isEmpty()?mob.getVictim():classTarget(mob,text)); break;
+        default:
+            result="Use 5E PSI [FIELD|STRIKE|MOVE|WILLING|LEAP|GUARD|BULWARK|TELEKINESIS|ATTACK|RECHARGE].";
+            break;
+        }
+        if(result!=null) mob.tell(result);
+    }
+
+    private String psiMotion(final MOB mob, final List<String> args, final boolean spell)
+    {
+        if(args.size()<2) return "Use "+(spell?"TELEKINESIS":"MOVE")+" <destination> [ITEM] <target>.";
+        final boolean object=args.get(1).equalsIgnoreCase("ITEM");
+        final String name=String.join(" ",args.subList(object?2:1,args.size()));
+        final MOB target=object?null:classTarget(mob,name);
+        final Item item=target==null?Crownfall5ePsiMotion.findItem(mob,name):null;
+        final String where=args.get(0);
+        return spell?Crownfall5ePsiMotion.telekinesis(mob,target,item,where):Crownfall5ePsiMotion.move(mob,target,item,where);
+    }
+
     private void useKnight(final MOB mob, final List<String> args)
     {
         if(args.size()==2) { mob.tell(Crownfall5eEldritchKnight2024.status(mob)); return; }
@@ -2081,6 +2136,7 @@ public class Crownfall5e extends StdCommand
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
         if(Crownfall5eEldritchKnight2024.level(mob)>0) { mob.tell(Crownfall5eEldritchKnight2024.status(mob)); return; }
+        if(Crownfall5ePsiWarrior2024.level(mob)>=18) { mob.tell("Always prepared: Telekinesis. Use 5E PSI TELEKINESIS."); return; }
         if(!Crownfall5eSpellcasting.isSpellcastingClass(r.characterClass.name()))
         { mob.tell("Your 5e class does not use spell selection."); return; }
         mob.tell(Crownfall5ePreparedSpells.summary(mob,r.characterClass.name(),r.level));
@@ -2249,6 +2305,14 @@ public class Crownfall5e extends StdCommand
         { mob.tell("Finish or cancel your ritual before casting another spell."); return false; }
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return false;
+        if(Crownfall5ePsiWarrior2024.level(mob)>=18 && commands.size()>=4
+            && (commands.get(3).equalsIgnoreCase(Crownfall5ePsiMotion.SPELL) || commands.get(3).equalsIgnoreCase("Spell_ForcefulHand")))
+        {
+            final String result=commands.get(2).equalsIgnoreCase("FREE") || commands.get(2).equals("0")
+                ?psiMotion(mob,commands.subList(4,commands.size()),true):"Use 5E PSI TELEKINESIS or 5E CAST FREE for Telekinetic Master.";
+            if(result!=null) mob.tell(result);
+            return false;
+        }
         final boolean knight=Crownfall5eEldritchKnight2024.level(mob)>0;
         final String spellClass=Crownfall5eEldritchKnight2024.spellClass(mob,r);
         if(!Crownfall5eSpellcasting.isSpellcastingClass(spellClass))
@@ -2998,7 +3062,8 @@ public class Crownfall5e extends StdCommand
         final boolean disciplined=Crownfall5eMonkFeatures.hasDiamondSoul(record.characterClass.name(),record.level);
         final boolean proficient=Crownfall5eCombat.classSavingThrowProficient(record.characterClass.name(),save)||slipperyMind||disciplined;
         final int bonus=Crownfall5eCombat.savingThrowBonus(score,record.level,proficient);
-        final int aura=Crownfall5eAuraOfProtection.bonusFor(mob);
+        final int aura=Crownfall5eAuraOfProtection.bonusFor(mob)
+            +(save==Crownfall5eCombat.SavingThrow.DEXTERITY?Crownfall5ePsiWarrior2024.cover(mob):0);
         if(Crownfall5eRecklessAttack.staggeredSave(mob))
         {
             dis=true;
@@ -3009,6 +3074,8 @@ public class Crownfall5e extends StdCommand
             dis=true;
             mob.tell("Eldritch Hex applies disadvantage to this save.");
         }
+        if(save==Crownfall5eCombat.SavingThrow.DEXTERITY
+            && com.planet_ink.coffee_mud.Libraries.Crownfall5eMartialConditions.restrained(mob)) dis=true;
         if(Crownfall5eBarbarian2024.advantageOnSave(mob,save)
         || (save==Crownfall5eCombat.SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(mob)))
             adv=true;

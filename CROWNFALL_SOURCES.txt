@@ -68,6 +68,9 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eFeralSensesTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eFighterFeatures.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eChampion2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eEldritchKnight2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5ePsiWarrior2024.java
+com/planet_ink/coffee_mud/core/CMClass.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5ePsiMotion.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eWarBond.java
 com/planet_ink/coffee_mud/Abilities/Properties/Prop_CrownfallWarBond.java
 com/planet_ink/coffee_mud/Abilities/Skills/Skill_Disarm.java

@@ -420,6 +420,7 @@ public final class Crownfall5eRest
             Crownfall5eRanger2024.rest(mob,r.level,ledgerRest);
         Crownfall5eActiveFeatures.clearRage(mob);
         Crownfall5eBattleMaster.restoreOnRest(mob,type==RestType.LONG);
+        Crownfall5ePsiWarrior2024.rest(mob,type==RestType.LONG);
         Crownfall5eStrokeOfLuck.restoreOnRest(mob);
         Crownfall5eWizardCapstones.restoreOnRest(mob);
         Crownfall5eDiviner2024.rest(mob,type==RestType.LONG);

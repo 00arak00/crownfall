@@ -2953,6 +2953,11 @@ public class CMClass extends ClassLoader
 		return result;
 	}
 
+	private static final class LibraryLoader
+	{
+		private static final CMClass INSTANCE = new CMClass();
+	}
+
 	/**
 	 * Attempts to load the given class, by fully qualified name. This is fun
 	 * because it will also load javascript classes, if the className ends with
@@ -2966,7 +2971,19 @@ public class CMClass extends ClassLoader
 	 * @throws ClassNotFoundException something went wrong
 	 */
 	@Override
-	public synchronized final Class<?> loadClass(String className, final boolean resolveIt)
+	public final Class<?> loadClass(final String className, final boolean resolveIt)
+		throws ClassNotFoundException
+	{
+		// Package-private combat APIs require one defining loader even when first used by a MOB or command.
+		final String libraryPackage = "com.planet_ink.coffee_mud.Libraries.";
+		final int nameEnd = className.endsWith(".class") ? className.length()-6 : className.length();
+		if(className.startsWith(libraryPackage)
+		&& className.lastIndexOf('.', nameEnd-1) == libraryPackage.length()-1)
+			return LibraryLoader.INSTANCE.loadLocalClass(className, resolveIt);
+		return loadLocalClass(className, resolveIt);
+	}
+
+	private synchronized Class<?> loadLocalClass(String className, final boolean resolveIt)
 		throws ClassNotFoundException
 	{
 		String pathName=null;

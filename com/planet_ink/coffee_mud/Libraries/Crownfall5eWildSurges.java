@@ -360,6 +360,12 @@ public final class Crownfall5eWildSurges
         if(effect!=null) effect.take(Mark.FEAR);
     }
 
+    static boolean hasFear(final MOB mob)
+    {
+        final Surge effect=effect(mob);
+        return effect!=null && effect.active(Mark.FEAR);
+    }
+
     public static boolean afraid(final MOB mob)
     {
         final Surge effect=effect(mob);

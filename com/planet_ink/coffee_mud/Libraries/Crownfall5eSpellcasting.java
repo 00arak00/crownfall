@@ -178,10 +178,11 @@ public final class Crownfall5eSpellcasting
             || (className!=null && Crownfall5eMonkFeatures.hasDiamondSoul(className,record.level));
         final boolean advantage=grantedAdvantage || Crownfall5eZealot2024.inspired(target) || (fearOrCharm && Crownfall5eAberrant2024.psychicDefense(target)) || (save==SavingThrow.DEXTERITY && Crownfall5eMonkFocus2024.dodgeActive(target))
             || Crownfall5eBarbarian2024.advantageOnSave(target,save);
-        final boolean disadvantage=imposedDisadvantage || Crownfall5eRecklessAttack.staggeredSave(target)
+        final boolean disadvantage=imposedDisadvantage || (save==SavingThrow.DEXTERITY && Crownfall5eMartialConditions.restrained(target))
+            || Crownfall5eRecklessAttack.staggeredSave(target)
             || Crownfall5eWarlockSpells.eldritchHexDisadvantage(target,save.abilityCode);
         final int modifier=Crownfall5eCombat.savingThrowBonus(target.charStats().getStat(save.abilityCode),record.level,proficient)
-            +Crownfall5eAuraOfProtection.bonusFor(target);
+            +Crownfall5eAuraOfProtection.bonusFor(target)+(save==SavingThrow.DEXTERITY?Crownfall5ePsiWarrior2024.cover(target):0);
         final int penalty=Crownfall5eAberrant2024.savePenalty(target);
         final int rolled=Crownfall5eDiviner2024.roll(target,Crownfall5eDiviner2024.Test.SAVE,advantage,disadvantage)+modifier-penalty;
         final int result=save==SavingThrow.STRENGTH?Crownfall5eBarbarian2024.strengthTotal(target,rolled):rolled;
