@@ -521,7 +521,7 @@ public final class Crownfall5eCombat
 
     /** No thread-local strike state: nested combat messages get independent results. */
     static final class AttackResult {
-        boolean hit, critical, monkStrike, advantage, disadvantage, frenzy, precision;
+        boolean hit, critical, monkStrike, flurry, advantage, disadvantage, frenzy, precision;
         int natural, total;
         Crownfall5eBattleMaster.Hit maneuver;
         Crownfall5eBrutalStrike2024.Choice strike;

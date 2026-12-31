@@ -136,6 +136,8 @@ public final class Crownfall5eMonkFocus2024 {
             State s=state(mob,false);
             if(s!=null) {s.defense.clear(longRest);s.uncanny=false;if(!mob.isInCombat())s.inCombat=false;}
             if(longRest && mob.findTattoo(USED)!=null) mob.delTattoo(USED);
+            if(longRest && lv>=6 && Crownfall5eOpenHand2024.level(mob)>=6)
+                Crownfall5eResourceLedger2024.rest(mob,"Monk",Crownfall5eOpenHand2024.HEALING,lv,Crownfall5eResources2024.Rest.LONG);
         }
     }
     static void death(MOB mob) {
@@ -216,6 +218,7 @@ public final class Crownfall5eMonkFocus2024 {
             final boolean paid=args.size()==2;
             final String error=pay(mob,lv,paid,false);
             if(error!=null) return error;
+            Crownfall5eInitiative.usedStepOfTheWind(mob);
             Crownfall5eMovement.addAction(mob,true);
             if(paid) Crownfall5eMovement.addAction(mob,false);
             return (paid?"Step of the Wind: you Dash and Disengage. ":"Step of the Wind: you Dash. ")
@@ -251,7 +254,11 @@ public final class Crownfall5eMonkFocus2024 {
         String error=pay(mob,lv,paid,!dash&&paid);
         if(error!=null) return error;
         if(Crownfall5eInitiative.enrolled(mob)) {
-            if(dash) Crownfall5eMovement.addAction(mob,true);
+            if(dash)
+            {
+                Crownfall5eInitiative.usedStepOfTheWind(mob);
+                Crownfall5eMovement.addAction(mob,true);
+            }
             if(!dash || paid) Crownfall5eMovement.addAction(mob,false);
         }
         int moved=0;

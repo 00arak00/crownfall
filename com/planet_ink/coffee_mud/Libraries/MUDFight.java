@@ -656,6 +656,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 
     // Identify each specific bonus strike, not all attacks on the sending thread.
     private static final ThreadLocal<CMMsg> MONK_STRIKE=new ThreadLocal<>();
+    private static final ThreadLocal<CMMsg> FLURRY_STRIKE=new ThreadLocal<>();
 
     String monkStrikes(MOB source,MOB target,int level,boolean flurry) {
         if(MONK_STRIKE.get()!=null) return "A Monk strike is already resolving.";
@@ -678,7 +679,9 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                 if(error!=null) return error;
             }
             MONK_STRIKE.set(swing);
-            try {room.send(source,swing);sent++;} finally {MONK_STRIKE.remove();}
+            if(flurry) FLURRY_STRIKE.set(swing);
+            try {room.send(source,swing);sent++;}
+            finally {MONK_STRIKE.remove();FLURRY_STRIKE.remove();}
         }
         if(sent==0) return "The unarmed strike was blocked. No Focus or bonus action spent.";
         return (flurry?"Flurry of Blows":"Unarmed Strike")+": "+sent+" of "+count+" attacks attempted. "
@@ -688,18 +691,23 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	@Override
 	public boolean postAttack(final MOB attacker, final MOB target, Item weapon)
 	{
-		return attack(attacker,target,weapon,false);
+		return attack(attacker,target,weapon,false,false);
 	}
 
 	public boolean attemptAttackAction(final MOB attacker, final MOB target, final Item weapon)
 	{
-		return attack(attacker,target,weapon,true);
+		return attack(attacker,target,weapon,true,false);
 	}
 
 	static boolean attackActionActive(final MOB mob)
     { return CROWNfall5E_ATTACK_ACTIONS.get().contains(mob); }
 
-	private boolean attack(final MOB attacker, final MOB target, Item weapon, final boolean reportDispatch)
+    void attackWithQuiveringPalm(final MOB attacker, final MOB target)
+    {
+        attack(attacker,target,attacker.fetchWieldedItem(),true,true);
+    }
+
+	private boolean attack(final MOB attacker, final MOB target, Item weapon, final boolean reportDispatch, final boolean releasePalm)
 	{
 		if((attacker==null)||(!attacker.mayPhysicallyAttack(target)))
 			return false;
@@ -722,7 +730,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 			final Room R=target.location();
 			if(R==null)
 				return false;
-            int replaced=rootAttackAction?Crownfall5eEldritchKnight2024.replaceAttack(attacker,target,false):0;
+            if(releasePalm && (!rootAttackAction || !Crownfall5eOpenHand2024.replaceAttack(attacker,this))) return false;
+            int replaced=releasePalm?1:rootAttackAction?Crownfall5eEldritchKnight2024.replaceAttack(attacker,target,false):0;
             final boolean commanded=replaced==0 && rootAttackAction && Crownfall5eBattleMaster.commanded(attacker,target);
             final boolean swing=replaced==0 && !commanded;
 			if(swing && !R.okMessage(attacker,msg))
@@ -1049,6 +1058,12 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         postDamage(source,target,null,amount,CMMsg.MASK_MALICIOUS|CMMsg.TYP_JUSTICE,Weapon.TYPE_BURSTING,
             "<S-NAME> <DAMAGE> <T-NAMESELF> with psionic force.",false,false,true);
         return !target.amDead() && (long)target.curState().getHitPoints()+Crownfall5eConditions.temporary(target)<before;
+    }
+
+    void quiveringPalmDamage(final MOB source, final MOB target, final int amount)
+    {
+        postDamage(source,target,null,amount,CMMsg.MASK_MALICIOUS|CMMsg.TYP_JUSTICE,Weapon.TYPE_BURSTING,
+            "Quivering Palm <DAMAGE> <T-NAMESELF>.",false,false,true);
     }
 
     private void postDamage(final MOB attacker, final MOB target, final Environmental weapon,
@@ -1688,6 +1703,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                 if(sneak!=null && delivered.value()>0) sneak.delivered(sourceM,targetM,weapon);
                 if(rolledAttack)
                 {
+                    if(unarmed) Crownfall5eOpenHand2024.hit(sourceM,targetM,attack.flurry);
                     Crownfall5eMonk2024.stunningStrike(sourceM,targetM,weapon,unarmed);
                     Crownfall5eWildShape.hit(sourceM,targetM,weapon);
                     Crownfall5eWildHeart2024.ram(sourceM,targetM,weapon);
@@ -3513,6 +3529,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                     if(monkStrike && (attacker!=msg.source() || !Crownfall5eMonkFocus2024.canStrike(attacker,target))) return;
                     final Crownfall5eCombat.AttackResult attack=Crownfall5eCombat.resolveAttack(attacker,target,weapon,
                         !monkStrike && !isNickAttack(attacker,target) && !isCleaveAttack(attacker,target),monkStrike);
+                    attack.flurry=FLURRY_STRIKE.get()==msg;
                     final boolean isHit=attack.hit;
 					postWeaponAttackResult(attacker,target,weapon,0,isHit,attack,attackModifier);
                     if(!isHit && weapon instanceof Weapon && Crownfall5eMovement.melee(weapon)

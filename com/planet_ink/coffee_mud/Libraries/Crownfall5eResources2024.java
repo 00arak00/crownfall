@@ -21,6 +21,7 @@ public final class Crownfall5eResources2024 {
   if(c.equals("FIGHTER")&&r.equals("PSIONIC ENERGY")) return Crownfall5ePsiWarrior2024.maxDice(level);
   if(c.equals("FIGHTER")&&r.equals("SECOND WIND")) return level>=10?4:level>=4?3:2;
   if(c.equals("MONK")&&r.equals("FOCUS POINTS")) return level>=2?level:0;
+  if(c.equals("MONK")&&r.equals("WHOLENESS OF BODY")) return level>=6?Math.max(1,Crownfall5eCombat.abilityModifier(wisdom)):0;
   if(c.equals("SORCERER")&&r.equals("INNATE SORCERY")) return 2;
   if(c.equals("SORCERER")&&r.equals("SORCERY POINTS")) return level>=2?level:0;
   if(c.equals("WIZARD") && r.equals("ARCANE RECOVERY")) return 1;
@@ -60,7 +61,7 @@ public final class Crownfall5eResources2024 {
   if(c.equals("BARBARIAN")&&r.equals("RAGE")) return Math.min(1,max-current);
   if(c.equals("BARBARIAN")) return 0;
   if(c.equals("FIGHTER")&&(r.equals("SECOND WIND")||r.equals("PSIONIC ENERGY"))) return Math.min(1,max-current);
-  if(c.equals("MONK")&&r.equals("FOCUS POINTS")) return max-current;
+  if(c.equals("MONK")) return r.equals("FOCUS POINTS")?max-current:0;
   if(c.equals("CLERIC") && r.equals("CHANNEL DIVINITY")) return Math.min(1,max-current);
   if(c.equals("PALADIN")) return r.equals("CHANNEL DIVINITY")?Math.min(1,max-current):0;
   if(c.equals("RANGER") || c.equals("WARLOCK") || c.equals("WIZARD")) return 0;

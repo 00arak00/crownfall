@@ -29,7 +29,8 @@ public final class Crownfall5eInitiative
     {
         private final EnumSet<Cost> used=EnumSet.noneOf(Cost.class);
         private final EnumSet<Cost> pending=EnumSet.noneOf(Cost.class);
-        private boolean dodging, steadyAim, wildAction;
+        private boolean dodging, steadyAim, wildAction, stepOfTheWind;
+        private long bonusMovementSequence=-1;
         private Cost dazedCost;
         private boolean dazedMovement;
 
@@ -81,6 +82,8 @@ public final class Crownfall5eInitiative
             if(pending.remove(payment) && spent)
             {
                 used.add(payment);
+                if(payment==Cost.BONUS) bonusMovementSequence=movement.sequence();
+                else if(payment!=Cost.REACTION) bonusMovementSequence=-1;
                 if(payment!=Cost.REACTION && dazedCost==null) dazedCost=activity(payment);
             }
         }
@@ -357,6 +360,32 @@ public final class Crownfall5eInitiative
     {
         final Encounter encounter=MEMBERS.get(mob);
         return encounter!=null && encounter.owner.mob==mob ? encounter.owner.budget.movement : null;
+    }
+
+    static synchronized void usedStepOfTheWind(final MOB mob)
+    {
+        final Encounter encounter=MEMBERS.get(mob);
+        if(encounter!=null && encounter.owner.mob==mob) encounter.owner.budget.stepOfTheWind=true;
+    }
+
+    static String fleetStep(final MOB mob, final int level, final boolean disengage)
+    {
+        synchronized(mob)
+        {
+            synchronized(Crownfall5eInitiative.class)
+            {
+                final Encounter encounter=MEMBERS.get(mob);
+                if(encounter==null || encounter.owner.mob!=mob) return "Use Fleet Step on your initiative turn.";
+                final Budget budget=encounter.owner.budget;
+                if(budget.stepOfTheWind || budget.bonusMovementSequence!=budget.movement.sequence())
+                    return "Fleet Step follows a bonus action other than Step of the Wind, once per turn.";
+                if(disengage && !Crownfall5eMonk2024.spend(mob,level,1)) return "No Focus Points remaining.";
+                budget.stepOfTheWind=true;
+                budget.movement.dash();
+                if(disengage) budget.movement.disengage();
+            }
+        }
+        return "Fleet Step: you "+(disengage?"Dash and Disengage. ":"Dash. ")+Crownfall5eMovement.status(mob);
     }
 
     static synchronized List<MOB> opponentsInRoom(final MOB mob)

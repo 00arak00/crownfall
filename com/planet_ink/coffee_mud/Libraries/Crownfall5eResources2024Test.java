@@ -14,6 +14,11 @@ public final class Crownfall5eResources2024Test {
   eq(4,Crownfall5eResources2024.maximum("Fighter","Second Wind",10));
   eq(0,Crownfall5eResources2024.maximum("Monk","Focus Points",1));
   eq(12,Crownfall5eResources2024.maximum("Monk","Focus Points",12));
+  eq(0,Crownfall5eResources2024.maximum("Monk","Wholeness of Body",5,16));
+  eq(1,Crownfall5eResources2024.maximum("Monk","Wholeness of Body",6,8));
+  eq(3,Crownfall5eResources2024.maximum("Monk","Wholeness of Body",6,16));
+  eq(0,Crownfall5eResources2024.recovered("Monk","Wholeness of Body",6,1,Crownfall5eResources2024.Rest.SHORT,16));
+  eq(2,Crownfall5eResources2024.recovered("Monk","Wholeness of Body",6,1,Crownfall5eResources2024.Rest.LONG,16));
   eq(0,Crownfall5eResources2024.maximum("Sorcerer","Sorcery Points",1));
   eq(20,Crownfall5eResources2024.maximum("Sorcerer","Sorcery Points",20));
   eq(0,Crownfall5eResources2024.maximum("Cleric","Channel Divinity",1));

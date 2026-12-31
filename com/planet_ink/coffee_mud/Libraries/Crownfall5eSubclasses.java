@@ -67,6 +67,7 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
+        if("MONK".equals(normalize(className)) && "WARRIOROFTHEOPENHAND".equals(normalize(subclass))) return "OPEN_HAND";
         if("BARBARIAN".equals(normalize(className)) && "PATHOFTHEZEALOT".equals(normalize(subclass))) return "ZEALOT";
         if("BARBARIAN".equals(normalize(className)) && "PATHOFTHEWORLDTREE".equals(normalize(subclass))) return "WORLD_TREE";
         if("BARBARIAN".equals(normalize(className)) && ("PATHOFTHEWILDHEART".equals(normalize(subclass))
@@ -183,6 +184,8 @@ public final class Crownfall5eSubclasses
         if(c.equals("WIZARD") && chosen.equals("EVOCATION"))
             return "Wizard / Evoker (level "+level+"). Level 3: Evocation Savant and Potent Cantrip. Level 6: Sculpt Spells. "
                 +"Level 10: Empowered Evocation. Level 14: Overchannel. Use 5E EVOKER for current feature status.";
+        if(c.equals("MONK") && chosen.equals("OPEN_HAND"))
+            return "Monk / Warrior of the Open Hand (level "+level+"). Open Hand Technique, Wholeness of Body, Fleet Step and Quivering Palm. Use 5E OPENHAND.";
         if(c.equals("FIGHTER") && chosen.equals("PSI_WARRIOR"))
             return "Fighter / Psi Warrior (level "+level+"). Psionic Power, Telekinetic Adept, Guarded Mind, Bulwark of Force and Telekinetic Master. Use 5E PSI.";
         if(c.equals("FIGHTER") && chosen.equals("ELDRITCH_KNIGHT"))
