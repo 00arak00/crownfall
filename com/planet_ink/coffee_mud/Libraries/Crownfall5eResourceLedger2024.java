@@ -22,7 +22,7 @@ public final class Crownfall5eResourceLedger2024 {
     private static boolean tracksSpent(final String className, final String resource) {
         return ("BARBARIAN".equalsIgnoreCase(className.trim()) && "WARRIOR OF THE GODS".equalsIgnoreCase(resource.trim()))
             || ("FIGHTER".equalsIgnoreCase(className.trim()) && "PSIONIC ENERGY".equalsIgnoreCase(resource.trim()))
-            || ("MONK".equalsIgnoreCase(className.trim()) && Crownfall5eOpenHand2024.HEALING.equalsIgnoreCase(resource.trim()));
+            || ("MONK".equalsIgnoreCase(className.trim()) && wisdomBasedMonk(resource.trim()));
     }
 
     public static int clamp(int saved, int maximum) {
@@ -39,9 +39,13 @@ public final class Crownfall5eResourceLedger2024 {
         return PREFIX+className.trim().toUpperCase(java.util.Locale.ROOT).replace(' ','_')+":"+
             resource.trim().toUpperCase(java.util.Locale.ROOT).replace(' ','_')+":";
     }
+    private static boolean wisdomBasedMonk(final String resource) {
+        return Crownfall5eOpenHand2024.HEALING.equalsIgnoreCase(resource)
+            || Crownfall5eMercy2024.FLURRY.equalsIgnoreCase(resource);
+    }
     private static int wisdom(MOB mob,String className,String resource) {
         return ("RANGER".equalsIgnoreCase(className) && !"Favored Enemy".equalsIgnoreCase(resource))
-            || ("MONK".equalsIgnoreCase(className) && Crownfall5eOpenHand2024.HEALING.equalsIgnoreCase(resource))
+            || ("MONK".equalsIgnoreCase(className) && wisdomBasedMonk(resource))
             ? mob.charStats().getStat(com.planet_ink.coffee_mud.Common.interfaces.CharStats.STAT_WISDOM) : 10;
     }
     static int maximum(MOB mob,String className,String resource,int level) {

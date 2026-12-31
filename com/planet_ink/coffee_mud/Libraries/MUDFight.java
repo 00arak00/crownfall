@@ -687,13 +687,40 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         if(swing!=null) sendMonkStrike(source,room,swing,false);
     }
 
-    String monkStrikes(MOB source,MOB target,int level,boolean flurry) {
+    String monkStrikes(final MOB source, final MOB target, final int level, final boolean flurry)
+    {
+        return monkStrikes(source,target,level,flurry,Collections.emptyList());
+    }
+
+    String monkStrikes(final MOB source, final MOB target, final int level, final boolean flurry,
+                       final List<Crownfall5eMercy2024.Healing> healing)
+    {
         if(MONK_STRIKE.get()!=null) return "A Monk strike is already resolving.";
         int count=Crownfall5eMonkRules2024.strikes(level,flurry);
         if(count==0) return "That strike is not available at this level.";
         Room room=source.location();
+        int restored=0;
+        if(!healing.isEmpty())
+        {
+            final List<CMMsg> messages=new ArrayList<>();
+            for(final Crownfall5eMercy2024.Healing replacement:healing)
+            {
+                final CMMsg message=replacement.approve(source,room);
+                if(message==null) return "Something blocks the Hand of Healing replacement.";
+                messages.add(message);
+            }
+            final String error=Crownfall5eMercy2024.payHealingFlurry(source,level,healing.size());
+            if(error!=null) return error;
+            for(int i=0;i<healing.size();i++)
+            {
+                final Crownfall5eMercy2024.Healing replacement=healing.get(i);
+                if(source.location()!=room || Crownfall5eConditions.incapacitated(source) || !replacement.valid(source)) break;
+                replacement.apply(source,room,messages.get(i),level);
+                restored++;
+            }
+        }
         int sent=0;
-        for(int n=0;n<count;n++) {
+        for(int n=healing.size();n<count;n++) {
             final CMMsg swing=approvedMonkStrike(source,target,room);
             if(swing==null) break;
             if(n==0) {
@@ -703,6 +730,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             sendMonkStrike(source,room,swing,flurry);
             sent++;
         }
+        if(!healing.isEmpty()) return "Flurry of Blows: "+restored+" Healing replacement(s) and "+sent+" attack(s). "
+            +Crownfall5eMonkFocus2024.status(source,level);
         if(sent==0) return "The unarmed strike was blocked. No Focus or bonus action spent.";
         return (flurry?"Flurry of Blows":"Unarmed Strike")+": "+sent+" of "+count+" attacks attempted. "
             +Crownfall5eMonkFocus2024.status(source,level);
@@ -1732,7 +1761,11 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                 if(sneak!=null && delivered.value()>0) sneak.delivered(sourceM,targetM,weapon);
                 if(rolledAttack)
                 {
-                    if(unarmed) Crownfall5eOpenHand2024.hit(sourceM,targetM,attack.flurry);
+                    if(unarmed)
+                    {
+                        Crownfall5eOpenHand2024.hit(sourceM,targetM,attack.flurry);
+                        Crownfall5eMercy2024.harm(sourceM,targetM,attack.flurry,criticalHit,delivered.value());
+                    }
                     Crownfall5eMonk2024.stunningStrike(sourceM,targetM,weapon,unarmed);
                     Crownfall5eWildShape.hit(sourceM,targetM,weapon);
                     Crownfall5eWildHeart2024.ram(sourceM,targetM,weapon);

@@ -19,6 +19,15 @@ public final class Crownfall5eResources2024Test {
   eq(3,Crownfall5eResources2024.maximum("Monk","Wholeness of Body",6,16));
   eq(0,Crownfall5eResources2024.recovered("Monk","Wholeness of Body",6,1,Crownfall5eResources2024.Rest.SHORT,16));
   eq(2,Crownfall5eResources2024.recovered("Monk","Wholeness of Body",6,1,Crownfall5eResources2024.Rest.LONG,16));
+  eq(0,Crownfall5eResources2024.maximum("Monk","Flurry of Healing and Harm",10,16));
+  eq(1,Crownfall5eResources2024.maximum("Monk","Flurry of Healing and Harm",11,8));
+  eq(3,Crownfall5eResources2024.maximum("Monk","Flurry of Healing and Harm",11,16));
+  eq(0,Crownfall5eResources2024.recovered("Monk","Flurry of Healing and Harm",11,1,Crownfall5eResources2024.Rest.SHORT,16));
+  eq(2,Crownfall5eResources2024.recovered("Monk","Flurry of Healing and Harm",11,1,Crownfall5eResources2024.Rest.LONG,16));
+  eq(0,Crownfall5eResources2024.maximum("Monk","Hand of Ultimate Mercy",16,16));
+  eq(1,Crownfall5eResources2024.recovered("Monk","Hand of Ultimate Mercy",17,0,Crownfall5eResources2024.Rest.LONG,16));
+  if(Crownfall5eMercy2024.recentDeath(-1) || !Crownfall5eMercy2024.recentDeath(86_400_000L)
+   || Crownfall5eMercy2024.recentDeath(86_400_001L)) throw new AssertionError("Ultimate Mercy has a 24-hour corpse window.");
   eq(0,Crownfall5eResources2024.maximum("Sorcerer","Sorcery Points",1));
   eq(20,Crownfall5eResources2024.maximum("Sorcerer","Sorcery Points",20));
   eq(0,Crownfall5eResources2024.maximum("Cleric","Channel Divinity",1));

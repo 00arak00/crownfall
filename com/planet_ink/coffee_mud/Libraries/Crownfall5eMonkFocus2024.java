@@ -137,6 +137,7 @@ public final class Crownfall5eMonkFocus2024 {
             State s=state(mob,false);
             if(s!=null) {s.defense.clear(longRest);s.uncanny=false;if(!mob.isInCombat())s.inCombat=false;}
             if(longRest && mob.findTattoo(USED)!=null) mob.delTattoo(USED);
+            if(longRest && Crownfall5eMercy2024.level(mob)>=11) Crownfall5eMercy2024.rest(mob,lv);
             if(longRest && lv>=6 && Crownfall5eOpenHand2024.level(mob)>=6)
                 Crownfall5eResourceLedger2024.rest(mob,"Monk",Crownfall5eOpenHand2024.HEALING,lv,Crownfall5eResources2024.Rest.LONG);
         }

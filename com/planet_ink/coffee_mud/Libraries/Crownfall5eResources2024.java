@@ -21,6 +21,8 @@ public final class Crownfall5eResources2024 {
   if(c.equals("FIGHTER")&&r.equals("PSIONIC ENERGY")) return Crownfall5ePsiWarrior2024.maxDice(level);
   if(c.equals("FIGHTER")&&r.equals("SECOND WIND")) return level>=10?4:level>=4?3:2;
   if(c.equals("MONK")&&r.equals("FOCUS POINTS")) return level>=2?level:0;
+  if(c.equals("MONK")&&r.equals("FLURRY OF HEALING AND HARM")) return level>=11?Math.max(1,Crownfall5eCombat.abilityModifier(wisdom)):0;
+  if(c.equals("MONK")&&r.equals("HAND OF ULTIMATE MERCY")) return level>=17?1:0;
   if(c.equals("MONK")&&r.equals("WHOLENESS OF BODY")) return level>=6?Math.max(1,Crownfall5eCombat.abilityModifier(wisdom)):0;
   if(c.equals("SORCERER")&&r.equals("INNATE SORCERY")) return 2;
   if(c.equals("SORCERER")&&r.equals("SORCERY POINTS")) return level>=2?level:0;

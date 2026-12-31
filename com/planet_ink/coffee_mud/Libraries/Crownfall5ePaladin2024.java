@@ -266,7 +266,7 @@ public final class Crownfall5ePaladin2024
         }
     }
 
-    private static Crownfall5eMartialConditions.Kind martial(final Condition condition)
+    static Crownfall5eMartialConditions.Kind martial(final Condition condition)
     {
         switch(condition)
         {
@@ -277,7 +277,7 @@ public final class Crownfall5ePaladin2024
         }
     }
 
-    private static boolean matches(final Ability effect, final Condition condition)
+    static boolean matches(final Ability effect, final Condition condition)
     {
         final String id=effect.ID().toUpperCase(Locale.ROOT);
         switch(condition)

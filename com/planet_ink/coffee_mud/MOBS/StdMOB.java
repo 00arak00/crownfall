@@ -36,6 +36,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eRest;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eInitiative;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMovement;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eElements2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMercy2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eAbjurer2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWizardTranscription;
@@ -1731,6 +1732,7 @@ public class StdMOB implements MOB
 		if(createBody)
 		{
 			bodyI = charStats().getMyRace().getCorpseContainer(this, corpseRoom);
+			Crownfall5eMercy2024.preserveCorpse(this,bodyI);
 			if((bodyI != null)
 			&& (playerStats() != null))
 			{

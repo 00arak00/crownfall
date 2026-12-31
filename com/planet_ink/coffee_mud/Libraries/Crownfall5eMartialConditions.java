@@ -83,7 +83,12 @@ public final class Crownfall5eMartialConditions
 
     static boolean attacksHaveDisadvantage(final MOB mob)
     {
-        return active(mob,Kind.BLINDED) || active(mob,Kind.POISONED) || restrained(mob);
+        return active(mob,Kind.BLINDED) || poisoned(mob) || restrained(mob);
+    }
+
+    public static boolean poisoned(final MOB mob)
+    {
+        return active(mob,Kind.POISONED) || Crownfall5eMercy2024.poisoned(mob);
     }
 
     public static boolean restrained(final MOB mob) { return active(mob,Kind.RESTRAINED); }
@@ -140,10 +145,10 @@ public final class Crownfall5eMartialConditions
 
     static boolean endPoison(final MOB target)
     {
+        final boolean mercy=Crownfall5eMercy2024.endPoison(target);
         final Effect effect=current(target,Kind.POISONED);
-        if(effect==null) return false;
-        remove(target,Kind.POISONED,effect);
-        return true;
+        if(effect!=null) remove(target,Kind.POISONED,effect);
+        return mercy || effect!=null;
     }
 
     static void endTurn(final MOB mob)

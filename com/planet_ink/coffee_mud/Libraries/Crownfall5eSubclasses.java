@@ -28,7 +28,7 @@ public final class Crownfall5eSubclasses
         o.put("CLERIC",list("KNOWLEDGE","LIFE","LIGHT","NATURE","TEMPEST","TRICKERY","WAR"));
         o.put("DRUID",list("LAND","MOON"));
         o.put("FIGHTER",list("CHAMPION","BATTLE_MASTER","ELDRITCH_KNIGHT","PSI_WARRIOR"));
-        o.put("MONK",list("OPEN_HAND","SHADOW","FOUR_ELEMENTS"));
+        o.put("MONK",list("OPEN_HAND","SHADOW","FOUR_ELEMENTS","MERCY"));
         o.put("PALADIN",list("DEVOTION","ANCIENTS","VENGEANCE"));
         o.put("RANGER",list("HUNTER","BEAST_MASTER"));
         o.put("ROGUE",list("THIEF","ASSASSIN","ARCANE_TRICKSTER"));
@@ -67,6 +67,8 @@ public final class Crownfall5eSubclasses
     { final List<String> v=OPTIONS.get(normalize(className)); return v==null?Collections.<String>emptyList():v; }
     private static String canonicalChoice(final String className, final String subclass)
     {
+        if("MONK".equals(normalize(className)) && ("WARRIOROFMERCY".equals(normalize(subclass))
+            || "WAYOFMERCY".equals(normalize(subclass)))) return "MERCY";
         if("MONK".equals(normalize(className)) && ("WARRIOROFTHEELEMENTS".equals(normalize(subclass))
             || "ELEMENTS".equals(normalize(subclass)))) return "FOUR_ELEMENTS";
         if("MONK".equals(normalize(className)) && "WARRIOROFSHADOW".equals(normalize(subclass))) return "SHADOW";
@@ -187,6 +189,8 @@ public final class Crownfall5eSubclasses
         if(c.equals("WIZARD") && chosen.equals("EVOCATION"))
             return "Wizard / Evoker (level "+level+"). Level 3: Evocation Savant and Potent Cantrip. Level 6: Sculpt Spells. "
                 +"Level 10: Empowered Evocation. Level 14: Overchannel. Use 5E EVOKER for current feature status.";
+        if(c.equals("MONK") && chosen.equals("MERCY"))
+            return "Monk / Warrior of Mercy (level "+level+"). Hand of Healing, Hand of Harm, Implements of Mercy, Physician's Touch, Flurry of Healing and Harm and Hand of Ultimate Mercy. Use 5E MERCY.";
         if(c.equals("MONK") && chosen.equals("FOUR_ELEMENTS"))
             return "Monk / Warrior of the Elements (level "+level+"). Elemental Attunement, Elementalism, Elemental Burst, Stride of the Elements and Elemental Epitome. Use 5E ELEMENTS.";
         if(c.equals("MONK") && chosen.equals("SHADOW"))

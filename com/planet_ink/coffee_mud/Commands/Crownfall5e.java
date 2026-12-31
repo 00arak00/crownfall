@@ -29,6 +29,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5ePsiMotion;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eOpenHand2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eShadowMonk2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eElements2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eMercy2024;
 import com.planet_ink.coffee_mud.Items.interfaces.Item;
 import com.planet_ink.coffee_mud.Items.interfaces.Weapon;
 import com.planet_ink.coffee_mud.Items.interfaces.Wearable;
@@ -243,6 +244,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E UNPREPARE <ability ID> Remove a preparation when above your class limit\n"
                 + "  5E PREPARED           Show your prepared spells\n"
                 + "  5E SPEND <resource> [amount]  Spend a class resource\n"
+                + "  5E MERCY [HEAL|HARM|FLURRY|ULTIMATE|HERBALISM]  Warrior of Mercy features\n"
                 + "  5E ELEMENTS [ATTUNE|STRIKE|BURST|RESIST|STRIDE|EMPOWER|ELEMENTALISM]  Warrior of the Elements features\n"
                 + "  5E SHADOW [DARKNESS|MOVE|ILLUSION|STEP|CLOAK|PHASE]  Warrior of Shadow features\n"
                 + "  5E OPENHAND [TECHNIQUE|HEAL|FLEET|PALM|RELEASE]  Warrior of the Open Hand features\n"
@@ -664,6 +666,12 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("SPEND"))
         {
             spendResource(mob,commands);
+            return false;
+        }
+        if(sub.equals("MERCY"))
+        {
+            final String result=Crownfall5eMercy2024.command(mob,commands.subList(2,commands.size()));
+            if(result!=null) mob.tell(result);
             return false;
         }
         if(sub.equals("ELEMENTS"))
@@ -2955,8 +2963,11 @@ public class Crownfall5e extends StdCommand
         advantage|=skill==Crownfall5eCombat.Skill.ATHLETICS && Crownfall5eChampion2024.athlete(mob);
         expertise|=Crownfall5eRanger2024.expertise(mob,skill) || Crownfall5eWizard2024.expertise(mob,skill);
         proficient|=expertise || Crownfall5eRanger2024.proficient(mob,skill) || Crownfall5eWizard2024.proficient(mob,skill);
-        proficient|=Crownfall5eBarbarian2024.knowsSkill(mob,skill) || Crownfall5eBattleMaster.proficient(mob,skill);
-        disadvantage|=Crownfall5eBerserker2024.seesFearSource(mob) || Crownfall5ePaladin2024.seesFearSource(mob) || Crownfall5eWildSurges.afraid(mob) || Crownfall5eWarlockSpells.hexDisadvantage(mob,stat);
+        proficient|=Crownfall5eBarbarian2024.knowsSkill(mob,skill) || Crownfall5eBattleMaster.proficient(mob,skill)
+            || Crownfall5eMercy2024.proficient(mob,skill);
+        disadvantage|=com.planet_ink.coffee_mud.Libraries.Crownfall5eMartialConditions.poisoned(mob)
+            || Crownfall5eBerserker2024.seesFearSource(mob) || Crownfall5ePaladin2024.seesFearSource(mob)
+            || Crownfall5eWildSurges.afraid(mob) || Crownfall5eWarlockSpells.hexDisadvantage(mob,stat);
         advantage|=skill==Crownfall5eCombat.Skill.PERCEPTION && Crownfall5eWildSurges.perception(mob);
         advantage|=stat==CharStats.STAT_STRENGTH && Crownfall5eActiveFeatures.isRaging(mob);
         if(Crownfall5eFeyStep2024.charmedBy(socialTarget,mob))
