@@ -81,7 +81,8 @@ public final class Crownfall5eRogue2024
             if(use==null) return null;
             if(!Crownfall5eInitiative.aim(mob)) return "Steady Aim requires that you have not moved this turn.";
             use.spend();
-            return "Steady Aim gives your next attack advantage. Your Speed is 0 until your turn ends.";
+            return Crownfall5eAssassin2024.level(mob)>=9?"Roving Aim gives your next attack advantage and leaves you free to move."
+            :"Steady Aim gives your next attack advantage. Your Speed is 0 until your turn ends.";
         }
     }
 
@@ -108,6 +109,7 @@ public final class Crownfall5eRogue2024
         final Crownfall5eCharacterData.Record record=Crownfall5eCharacterData.load(mob);
         if(record.characterClass!=Crownfall5eCombat.CoreClass.ROGUE || record.level<5)
             return "Cunning Strike requires Rogue level 5.";
+        Crownfall5eAssassin2024.grantTools(mob);
         final State state=state(mob);
         synchronized(state)
         {
@@ -195,7 +197,10 @@ public final class Crownfall5eRogue2024
             else cost+=rider.cost;
         }
         final int dice=Crownfall5eActiveFeatures.sneakAttackDice(level)-cost;
-        return new Hit(state,riders,steps,turn,managed,dice);
+        final int assassin=Crownfall5eAssassin2024.level(source);
+        final boolean opening=assassin>=3 && Crownfall5eInitiative.openingRound(source,target);
+        return new Hit(state,riders,steps,turn,managed,dice,Crownfall5eAssassin2024.openingBonus(assassin,opening),
+            Crownfall5eAssassin2024.deathStrike(source,target,assassin,opening));
     }
 
     static final class Hit implements AutoCloseable
@@ -205,8 +210,10 @@ public final class Crownfall5eRogue2024
         private final int steps, dice;
         private final long turn;
         private final boolean managed;
+        final int openingBonus;
+        final boolean deathStrike;
 
-        Hit(final State state, final List<Rider> riders, final int steps, final long turn, final boolean managed, final int dice)
+        Hit(final State state, final List<Rider> riders, final int steps, final long turn, final boolean managed, final int dice, final int openingBonus, final boolean deathStrike)
         {
             this.state=state;
             this.riders=riders;
@@ -214,9 +221,11 @@ public final class Crownfall5eRogue2024
             this.dice=dice;
             this.turn=turn;
             this.managed=managed;
+            this.openingBonus=openingBonus;
+            this.deathStrike=deathStrike;
         }
 
-        int damage(final boolean critical) { return dice>0 ? CMLib.dice().roll(damageDice(dice,0,critical),6,0) : 0; }
+        int damage(final boolean critical) { return openingBonus+(dice>0 ? CMLib.dice().roll(damageDice(dice,0,critical),6,0) : 0); }
 
         void delivered(final MOB source, final MOB target, final Weapon weapon)
         {
@@ -250,8 +259,11 @@ public final class Crownfall5eRogue2024
                 else
                 {
                     final boolean repeat=rider==Rider.POISON || rider==Rider.KNOCKOUT;
+                    final java.util.function.Consumer<MOB> failedSave=rider==Rider.POISON?Crownfall5eAssassin2024.poisonFailure(source):null;
+                    if(failedSave!=null) failedSave.accept(target);
+                    if(target.amDead() || target.amDestroyed()) continue;
                     Crownfall5eMartialConditions.apply(target,rider.condition,
-                        repeat?null:Crownfall5eInitiative.throughUpcomingTurn(target),repeat?dc:0);
+                        repeat?null:Crownfall5eInitiative.throughUpcomingTurn(target),repeat?dc:0,failedSave);
                     target.tell("Cunning Strike inflicts "+rider.condition+".");
                 }
             }

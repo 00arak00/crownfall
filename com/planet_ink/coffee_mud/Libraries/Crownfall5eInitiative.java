@@ -204,7 +204,7 @@ public final class Crownfall5eInitiative
 
     private static int initiativeRoll(final MOB actor)
     {
-        return Crownfall5eDiviner2024.roll(actor,Crownfall5eDiviner2024.Test.CHECK,Crownfall5eBarbarian2024.initiativeAdvantage(actor) || Crownfall5eChampion2024.athlete(actor),Crownfall5eConditions.incapacitated(actor))
+        return Crownfall5eDiviner2024.roll(actor,Crownfall5eDiviner2024.Test.CHECK,Crownfall5eBarbarian2024.initiativeAdvantage(actor) || Crownfall5eChampion2024.athlete(actor) || Crownfall5eAssassin2024.initiativeAdvantage(actor),Crownfall5eConditions.incapacitated(actor))
             +Crownfall5eBattleMaster.checkBonus(actor,null,true);
     }
 
@@ -310,6 +310,17 @@ public final class Crownfall5eInitiative
         final Encounter encounter=MEMBERS.get(mob);
         if(encounter==null) return 0;
         return encounter.owner.mob==mob ? encounter.turn : -1;
+    }
+
+    static synchronized boolean openingRound(final MOB source, final MOB target)
+    {
+        final Encounter encounter=MEMBERS.get(source);
+        return encounter!=null && encounter.round==1 && MEMBERS.get(target)==encounter;
+    }
+
+    static synchronized boolean beforeFirstTurn(final MOB source, final MOB target)
+    {
+        return openingRound(source,target) && entry(MEMBERS.get(source),target).started==0;
     }
 
     static synchronized boolean surgeUsed(final MOB mob)
@@ -555,7 +566,9 @@ public final class Crownfall5eInitiative
     static synchronized boolean aim(final MOB mob)
     {
         final Encounter encounter=MEMBERS.get(mob);
-        if(encounter==null || encounter.owner.mob!=mob || !encounter.owner.budget.movement.lockSpeed()) return false;
+        if(encounter==null || encounter.owner.mob!=mob) return false;
+        final Crownfall5eMovement.Allowance movement=encounter.owner.budget.movement;
+        if(movement.moved() || (Crownfall5eAssassin2024.level(mob)<9 && !movement.lockSpeed())) return false;
         encounter.owner.budget.steadyAim=true;
         return true;
     }

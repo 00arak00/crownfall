@@ -1115,9 +1115,23 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             "Quivering Palm <DAMAGE> <T-NAMESELF>.",false,false,true);
     }
 
+    void envenomDamage(final MOB source, final MOB target, final int damage)
+    {
+        if(Crownfall5eCharacterData.findByName(target,"CROWNFALL5E_IMMUNE:POISON_DAMAGE")!=null) return;
+        postDamage(source,target,null,damage,CMMsg.MASK_MALICIOUS|CMMsg.TYP_POISON,Weapon.TYPE_GASSING,
+            "Envenom Weapons <DAMAGE> <T-NAMESELF> with poison.",false,false,false,true);
+    }
+
+    private void postDamage(final MOB attacker, final MOB target, final Environmental weapon,
+                            final int damage, final int originalCode, final int originalType, final String allDisplayMessage,
+                            final boolean critical, final boolean attackRoll, final boolean originalForce)
+    {
+        postDamage(attacker,target,weapon,damage,originalCode,originalType,allDisplayMessage,critical,attackRoll,originalForce,false);
+    }
+
     private void postDamage(final MOB attacker, final MOB target, final Environmental weapon,
                             int damage, final int originalCode, final int originalType, String allDisplayMessage,
-                            final boolean critical, final boolean attackRoll, final boolean originalForce)
+                            final boolean critical, final boolean attackRoll, final boolean originalForce, final boolean ignoresResistance)
     {
 		if((attacker==null)||(target==null)||(target.location()==null))
 			return;
@@ -1173,7 +1187,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
         }
         if(damage>0 && weapon instanceof Ability && !Crownfall5eSpellcasting.resolvesCombat(weapon))
             damage+=Crownfall5eDraconic2024.nativeBonus(attacker,(Ability)weapon,damageType);
-		damage=resistDamage(target,damageType,damageCode,force,damage)+markDamage;
+		damage=(ignoresResistance?Crownfall5eWildSurges.received(target,damageType,damage):resistDamage(target,damageType,damageCode,force,damage))+markDamage;
 		final CMMsg msg=CMClass.getMsg(attacker,target,weapon,srcMsgCode,srcMsgStr,
 															  damageTypeMsg,allDisplayMessage,
 															  messageCode,allDisplayMessage);
@@ -1483,14 +1497,14 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 	@Override
 	public CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, final int damageInt)
 	{
-		return postWeaponDamage(source,target,item,damageInt,false,false,false,0,0,false,null,null);
+		return postWeaponDamage(source,target,item,damageInt,false,false,false,0,0,false,null,null,1);
 	}
 
 	/** Graze delivers weapon-type damage without counting as a hit. */
 	private CMMsg postWeaponDamage(final MOB source, final MOB target, final Item item, int damageInt,
 								   final boolean graze, final boolean critical, final boolean force, int radiant, int extraForce,
                                    final boolean attackHit, final Crownfall5eZealot2024.Fury fury,
-                                   final Crownfall5eDraconic2024.Element element)
+                                   final Crownfall5eDraconic2024.Element element, final int multiplier)
 	{
 		if(graze && (source==null || target==null || source==target || source.amDead() || target.amDead()
 		|| source.amDestroyed() || target.amDestroyed() || source.location()==null
@@ -1505,7 +1519,10 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 		}
         if(element!=null) damageType=element.weapon;
         else if(force) damageType=Weapon.TYPE_BURSTING;
-        int divine=fury==null?0:fury.damage;
+        damageInt*=multiplier;
+        radiant*=multiplier;
+        extraForce*=multiplier;
+        int divine=fury==null?0:fury.damage*multiplier;
         if(weapon!=null && target!=null)
         {
             if(!graze && source!=null)
@@ -1739,7 +1756,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
             try
             {
                 delivered=postWeaponDamage(sourceM,targetM,item,damageInt+frenzyDamage+elementalBonus,false,criticalHit,
-                    forceStrike && element==null,radiant,marked,true,fury,element);
+                    forceStrike && element==null,radiant,marked,true,fury,element,sneak!=null && sneak.deathStrike?2:1);
             }
             finally
             {
@@ -1758,7 +1775,12 @@ public class MUDFight extends StdLibrary implements CombatLibrary
                 Crownfall5eBattleMaster.delivered(sourceM,targetM,weapon,maneuver);
                 if(fury!=null) sourceM.tell("Divine Fury channels "+Crownfall5eZealot2024.damageName(fury.type)+" damage.");
                 if(retaliation>0) Crownfall5eWarlockSpells.retaliate(targetM,sourceM,retaliation);
-                if(sneak!=null && delivered.value()>0) sneak.delivered(sourceM,targetM,weapon);
+                if(sneak!=null && delivered.value()>0)
+                {
+                    if(sneak.openingBonus>0) sourceM.tell("Assassinate adds "+sneak.openingBonus+" weapon damage.");
+                    if(sneak.deathStrike) sourceM.tell("Death Strike doubles the attack's damage.");
+                    sneak.delivered(sourceM,targetM,weapon);
+                }
                 if(rolledAttack)
                 {
                     if(unarmed)
@@ -1809,7 +1831,7 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 				R.send(sourceM,msg);
 				// Only real, delivered misses can Graze. No hit-only riders, bonus damage or hit counters.
 				if(grazeDamage>0 && sourceM.location()==R && targetM.location()==R)
-					postWeaponDamage(sourceM,targetM,item,grazeDamage,true,false,false,0,0,false,null,null);
+					postWeaponDamage(sourceM,targetM,item,grazeDamage,true,false,false,0,0,false,null,null,1);
 				return msg;
 			}
 		}

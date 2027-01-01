@@ -31,6 +31,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eShadowMonk2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eElements2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMercy2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eThief2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eAssassin2024;
 import com.planet_ink.coffee_mud.Items.interfaces.Item;
 import com.planet_ink.coffee_mud.Items.interfaces.Weapon;
 import com.planet_ink.coffee_mud.Items.interfaces.Wearable;
@@ -245,6 +246,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E UNPREPARE <ability ID> Remove a preparation when above your class limit\n"
                 + "  5E PREPARED           Show your prepared spells\n"
                 + "  5E SPEND <resource> [amount]  Spend a class resource\n"
+                + "  5E ASSASSIN [DISGUISE|STUDY|SAY|WRITE|CANCEL]  Assassin Rogue features\n"
                 + "  5E THIEF [PICK|DISARM|POCKET|USE|MAGIC|SCROLL|ATTUNE|CLIMB|JUMP]  Thief Rogue features\n"
                 + "  5E MERCY [HEAL|HARM|FLURRY|ULTIMATE|HERBALISM]  Warrior of Mercy features\n"
                 + "  5E ELEMENTS [ATTUNE|STRIKE|BURST|RESIST|STRIDE|EMPOWER|ELEMENTALISM]  Warrior of the Elements features\n"
@@ -668,6 +670,12 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("SPEND"))
         {
             spendResource(mob,commands);
+            return false;
+        }
+        if(sub.equals("ASSASSIN"))
+        {
+            final String result=Crownfall5eAssassin2024.command(mob,commands.subList(2,commands.size()));
+            if(result!=null) mob.tell(result);
             return false;
         }
         if(sub.equals("THIEF"))
@@ -1270,6 +1278,7 @@ public class Crownfall5e extends StdCommand
             if(Crownfall5eSubclasses.choose(mob,record.characterClass.name(),record.level,requested))
             {
                 if(Crownfall5eDraconic2024.level(mob)>0) mob.recoverMaxState();
+                Crownfall5eAssassin2024.grantTools(mob);
                 mob.tell(Crownfall5eSubclasses.summary(record.characterClass.name(),record.level,Crownfall5eSubclasses.selected(mob)));
             }
             else

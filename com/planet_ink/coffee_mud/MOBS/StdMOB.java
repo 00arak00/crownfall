@@ -4154,6 +4154,7 @@ public class StdMOB implements MOB
 			com.planet_ink.coffee_mud.Libraries.Crownfall5eAberrant2024.tick(this);
 			com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024.tick(this);
 			com.planet_ink.coffee_mud.Libraries.Crownfall5eDraconic2024.tick(this);
+			com.planet_ink.coffee_mud.Libraries.Crownfall5eAssassin2024.tick(this);
 			Crownfall5eInitiative.tick(this);
 			Crownfall5eRest.tick(this);
 			Crownfall5eWarlock2024.tick(this);

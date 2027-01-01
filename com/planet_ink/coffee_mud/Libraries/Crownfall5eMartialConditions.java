@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
 
@@ -19,13 +20,15 @@ public final class Crownfall5eMartialConditions
         final BooleanSupplier boundary;
         final long until, appliedTurn;
         final int repeatDC;
+        final Consumer<MOB> failedSave;
         boolean grantsAdvantage=true;
-        Effect(final BooleanSupplier boundary, final long until, final long appliedTurn, final int repeatDC)
+        Effect(final BooleanSupplier boundary, final long until, final long appliedTurn, final int repeatDC, final Consumer<MOB> failedSave)
         {
             this.boundary=boundary;
             this.until=until;
             this.appliedTurn=appliedTurn;
             this.repeatDC=repeatDC;
+            this.failedSave=failedSave;
         }
     }
 
@@ -119,9 +122,15 @@ public final class Crownfall5eMartialConditions
 
     static void apply(final MOB target, final Kind kind, final BooleanSupplier boundary, final int repeatDC)
     {
+        apply(target,kind,boundary,repeatDC,null);
+    }
+
+    static void apply(final MOB target, final Kind kind, final BooleanSupplier boundary, final int repeatDC,
+                      final Consumer<MOB> failedSave)
+    {
         if(Crownfall5eCharacterData.findByName(target,"CROWNFALL5E_IMMUNE:"+kind.name())!=null) return;
         final long until=boundary==null ? System.currentTimeMillis()+MINUTE : Long.MAX_VALUE;
-        final Effect effect=new Effect(boundary,until,Crownfall5eInitiative.encounterTurn(target),repeatDC);
+        final Effect effect=new Effect(boundary,until,Crownfall5eInitiative.encounterTurn(target),repeatDC,failedSave);
         synchronized(Crownfall5eMartialConditions.class)
         {
             EFFECTS.computeIfAbsent(target,key->new EnumMap<>(Kind.class)).put(kind,effect);
@@ -162,12 +171,13 @@ public final class Crownfall5eMartialConditions
     private static void repeatSave(final MOB mob, final Kind kind)
     {
         final Effect effect=current(mob,kind);
-        if(effect!=null && effect.repeatDC>0 && !mob.amDead() && !mob.amDestroyed()
-        && Crownfall5eSpellcasting.rollSpellSave(mob,Crownfall5eCombat.SavingThrow.CONSTITUTION,effect.repeatDC)>=effect.repeatDC)
+        if(effect==null || effect.repeatDC<=0 || mob.amDead() || mob.amDestroyed()) return;
+        if(Crownfall5eSpellcasting.rollSpellSave(mob,Crownfall5eCombat.SavingThrow.CONSTITUTION,effect.repeatDC)>=effect.repeatDC)
         {
             remove(mob,kind,effect);
             mob.tell("You shake off "+kind.name().toLowerCase(java.util.Locale.ROOT)+".");
         }
+        else if(effect.failedSave!=null) effect.failedSave.accept(mob);
     }
 
     static void tick(final MOB mob, final long owned)

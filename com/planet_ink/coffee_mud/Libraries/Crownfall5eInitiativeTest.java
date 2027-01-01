@@ -93,6 +93,8 @@ public final class Crownfall5eInitiativeTest
         final String opening=Crownfall5eInitiative.enter(first,second,10,13);
         check(opening.contains("Round 1. Turn: First") && opening.contains("First (13), Second (13)"),
             "Dexterity contributes to initiative and ties follow enrollment order");
+        check(Crownfall5eInitiative.openingRound(first,second) && Crownfall5eInitiative.beforeFirstTurn(first,second),
+            "Assassinate grants advantage before the target's first turn");
         final long firstTurn=Crownfall5eInitiative.ownedTurn(first);
         final BooleanSupplier untilStart=Crownfall5eInitiative.masteryBoundary(first,false);
         final BooleanSupplier untilEnd=Crownfall5eInitiative.masteryBoundary(first,true);
@@ -116,10 +118,14 @@ public final class Crownfall5eInitiativeTest
         timing.finishSlotCast(1,firstTurn,true);
         check(!timing.beginSlotCast(10,firstTurn),"passing wall-clock time does not reopen the same turn");
         check(Crownfall5eInitiative.endTurn(first).contains("Round 1. Turn: Second"),"end turn advances within the round");
+        check(Crownfall5eInitiative.openingRound(first,second) && !Crownfall5eInitiative.beforeFirstTurn(first,second),
+            "the target's turn ends attack advantage while the first-round damage window stays open");
         check(Crownfall5eInitiative.dodging(first),"Dodge lasts through another combatant's turn");
         check(untilStart.getAsBoolean() && untilEnd.getAsBoolean(),"mastery tokens survive the source's current turn");
         check(!timing.beginSlotCast(10,Crownfall5eInitiative.ownedTurn(first)),"off-turn casts remain blocked");
         check(Crownfall5eInitiative.endTurn(second).contains("Round 2. Turn: Late"),"round wraps to highest initiative");
+        check(!Crownfall5eInitiative.openingRound(first,second)
+            && !Crownfall5eInitiative.beforeFirstTurn(first,second),"round two ends both Assassinate windows");
         check(Crownfall5eInitiative.leave(late) && Crownfall5eInitiative.ownedTurn(first)>firstTurn,
             "removing the active combatant advances to the next valid entry");
         check(!Crownfall5eInitiative.dodging(first),"Dodge expires at the start of the dodging creature's next turn");
@@ -136,6 +142,12 @@ public final class Crownfall5eInitiativeTest
             "Second-Story Work can use Dexterity and halves standing jump distance");
         check(Crownfall5eThiefItems.scrollDC(0)==0 && Crownfall5eThiefItems.scrollDC(1)==0
             && Crownfall5eThiefItems.scrollDC(6)==16,"Use Magic Device scroll thresholds");
+        check(Crownfall5eAssassin2024.openingBonus(2,true)==0 && Crownfall5eAssassin2024.openingBonus(3,true)==3
+            && Crownfall5eAssassin2024.openingBonus(17,true)==17 && Crownfall5eAssassin2024.openingBonus(17,false)==0,
+            "Assassinate adds Rogue level to first-round Sneak Attack damage");
+        final long hour=java.util.concurrent.TimeUnit.HOURS.toNanos(1);
+        check(!Crownfall5eAssassin2024.studyComplete(hour-1) && Crownfall5eAssassin2024.studyComplete(hour),
+            "Masterful Mimicry requires one full hour of study");
         System.out.println("Crownfall5eInitiativeTest passed");
     }
 }
