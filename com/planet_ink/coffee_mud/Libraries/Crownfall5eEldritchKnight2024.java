@@ -23,9 +23,6 @@ import com.planet_ink.coffee_mud.core.CMLib;
 public final class Crownfall5eEldritchKnight2024
 {
     public static final String CLASS="ELDRITCH_KNIGHT";
-    private static final String CANTRIP="CROWNFALL2024_KNIGHT_CANTRIP:";
-    private static final String SPELL_SWAP="CROWNFALL2024_KNIGHT_SPELL_SWAP:";
-    private static final String CANTRIP_SWAP="CROWNFALL2024_KNIGHT_CANTRIP_SWAP:";
     private static final String SHIELD_READY="CROWNFALL2024_KNIGHT_SHIELD_READY";
     private static final int[] PREPARED={0,0,0,3,4,4,4,5,6,6,7,8,8,9,10,10,11,11,11,12,13};
     private static final Map<MOB,Map<MOB,BooleanSupplier>> STRIKES=new WeakHashMap<>();
@@ -63,12 +60,6 @@ public final class Crownfall5eEldritchKnight2024
         return record.characterClass==Crownfall5eCombat.CoreClass.FIGHTER && record.level>=3?record.level:0;
     }
 
-    public static String spellClass(final MOB mob, final Crownfall5eCharacterData.Record record)
-    {
-        if(record.characterClass==null) return "";
-        return record.characterClass==Crownfall5eCombat.CoreClass.FIGHTER && level(mob)>0?CLASS:record.characterClass.name();
-    }
-
     static int preparationLimit(final int level) { return level>=3 && level<=20?PREPARED[level]:0; }
     static int cantripLimit(final int level) { return level>=10?3:level>=3?2:0; }
 
@@ -77,71 +68,22 @@ public final class Crownfall5eEldritchKnight2024
 
     private static boolean eligible(final int level, final Spell spell)
     {
-        return level>=3 && wizardSpell(spell)
-            && spell.level<=Crownfall5eSpellSlots.maximumSlots(CLASS,level).length;
+        return Crownfall5eThirdCaster.eligible(CLASS,level,spell);
     }
-
-    private static boolean cantrip(final MOB mob, final Spell spell)
-    { return spell!=null && spell.level==0 && mob.findTattoo(CANTRIP+spell.id)!=null; }
 
     public static boolean knows(final MOB mob, final Spell spell)
-    {
-        return eligible(level(mob),spell) && (spell.level==0?cantrip(mob,spell):Crownfall5ePreparedSpells.isPrepared(mob,spell.id));
-    }
+    { return Crownfall5eThirdCaster.KNIGHT.knows(mob,spell); }
 
     public static String learn(final MOB mob, final String id)
-    {
-        final int level=level(mob);
-        final Spell spell=Crownfall5eSpellCatalog.find(id);
-        if(!eligible(level,spell)) return "Choose a mapped Wizard spell at an available spell level.";
-        synchronized(mob)
-        {
-            if(spell.level>0)
-                return Crownfall5ePreparedSpells.prepare(mob,CLASS,level,spell.id)?spell.name+" is now prepared."
-                    :"Your prepared spell choices are full or the spell is already prepared.";
-            if(cantrip(mob,spell) || cantrips(mob).size()>=cantripLimit(level)) return "Your cantrip choices are full or you already know that cantrip.";
-            mob.addTattoo(CANTRIP+spell.id);
-            return spell.name+" is now an Eldritch Knight cantrip.";
-        }
-    }
+    { return Crownfall5eThirdCaster.KNIGHT.learn(mob,id); }
 
     public static String replace(final MOB mob, final String from, final String to)
-    {
-        final int level=level(mob);
-        final Spell old=Crownfall5eSpellCatalog.find(from), spell=Crownfall5eSpellCatalog.find(to);
-        if(!knows(mob,old) || !eligible(level,spell) || (old.level==0)!=(spell.level==0))
-            return "Choose a selected spell and a replacement of the same kind (cantrip or leveled spell).";
-        synchronized(mob)
-        {
-            final String prefix=spell.level==0?CANTRIP_SWAP:SPELL_SWAP;
-            final com.planet_ink.coffee_mud.Common.interfaces.Tattoo used=Crownfall5eCharacterData.findByName(mob,prefix);
-            if(!knows(mob,old) || knows(mob,spell)) return "Choose a spell you have not selected.";
-            if(level<4 || (used!=null && used.getTattooName().equalsIgnoreCase(prefix+level)))
-                return "You can replace one cantrip and one prepared spell per Fighter level gained after level 3.";
-            final String key=spell.level==0?CANTRIP:Crownfall5ePreparedSpells.PREFIX;
-            if(!mob.delTattoo(key+old.id)) return "The original spell could not be replaced.";
-            mob.addTattoo(key+spell.id);
-            if(used!=null) mob.delTattoo(used.getTattooName());
-            mob.addTattoo(prefix+level);
-            return old.name+" replaced with "+spell.name+".";
-        }
-    }
-
-    private static List<String> cantrips(final MOB mob)
-    {
-        final List<String> names=new ArrayList<>();
-        for(final Spell spell:Crownfall5eSpellCatalog.all())
-            if(cantrip(mob,spell)) names.add(spell.name+" ("+spell.id+")");
-        return names;
-    }
+    { return Crownfall5eThirdCaster.KNIGHT.replace(mob,from,to); }
 
     public static String status(final MOB mob)
     {
-        final int level=level(mob);
-        if(level==0) return "Eldritch Knight features require Fighter level 3 and the Eldritch Knight subclass.";
-        final List<String> cantrips=cantrips(mob);
-        return "Eldritch Knight cantrips ("+cantrips.size()+"/"+cantripLimit(level)+"): "+cantrips+".\n"
-            +Crownfall5ePreparedSpells.summary(mob,CLASS,level)+"\n"+Crownfall5eWarBond.status(mob);
+        return level(mob)==0?"Eldritch Knight features require Fighter level 3 and the Eldritch Knight subclass."
+            :Crownfall5eThirdCaster.KNIGHT.status(mob)+"\n"+Crownfall5eWarBond.status(mob);
     }
 
     static int replacementCost(final int level, final int slot, final Spell spell)
@@ -278,12 +220,14 @@ public final class Crownfall5eEldritchKnight2024
 
     public static String mistyStep(final MOB mob, final int slot, final int steps)
     {
-        if(!knows(mob,Crownfall5eSpellCatalog.find(Crownfall5eArchfey2024.MISTY)) || slot<2) return "Prepare Misty Step and choose a slot of level 2 or higher.";
+        final Spell misty=Crownfall5eSpellCatalog.find(Crownfall5eArchfey2024.MISTY);
+        if((!knows(mob,misty) && !Crownfall5eArcaneTrickster2024.knows(mob,misty)) || slot<2) return "Prepare Misty Step and choose a slot of level 2 or higher.";
         if(!canAct(mob)) return "You cannot cast Misty Step right now.";
         try(final Use use=Crownfall5eInitiative.reserve(mob,Cost.BONUS,true))
         {
             if(!Crownfall5eClassSpell.bonusAvailable(mob,use)) return null;
-            final CastResult result=Crownfall5eSpellSlots.castWithSlot(mob,CLASS,level(mob),slot,()->shift(mob,steps));
+            final CastResult result=Crownfall5eSpellSlots.castWithSlot(mob,Crownfall5eThirdCaster.spellClass(mob,Crownfall5eCharacterData.load(mob)),
+                Crownfall5eCharacterData.load(mob).level,slot,()->shift(mob,steps));
             if(result==CastResult.NO_SLOT) return "You have no level "+slot+" spell slots remaining.";
             if(result==CastResult.TURN_LIMIT) return "You can expend only one spell slot to cast a spell per turn.";
             if(result==CastResult.NOT_YOUR_TURN) return "Wait for your Crownfall turn.";

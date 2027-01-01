@@ -3086,7 +3086,8 @@ public class MUDFight extends StdLibrary implements CombatLibrary
 					chanceToFail = 95;
 
 				final boolean hindered=msg.tool() instanceof Ability && Crownfall5eSpellcasting.isSpellAbility((Ability)msg.tool())
-                    && Crownfall5eEldritchKnight2024.disadvantage(msg.source(),mob);
+                    && (Crownfall5eEldritchKnight2024.disadvantage(msg.source(),mob)
+                        || Crownfall5eArcaneTrickster2024.ambush(msg.source(),mob));
                 final int first=CMLib.dice().rollPercentage();
 				if ((hindered?Math.max(first,CMLib.dice().rollPercentage()):first) < chanceToFail)
 					CMLib.combat().resistanceMsgs(msg.source(), mob, msg); // also applies the +1 to msg.value()

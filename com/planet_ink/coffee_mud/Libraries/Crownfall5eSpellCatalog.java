@@ -77,6 +77,8 @@ public final class Crownfall5eSpellCatalog
     }
 
     private static final Spell[] SPELLS = {
+        new Spell(Crownfall5eArcaneTrickster2024.HAND,"Mage Hand",0,"BARD|SORCERER|WARLOCK|WIZARD","Action","30 feet","1 minute",
+            "A spectral hand that can manipulate light objects. Arcane Tricksters can use bonus actions and perform Sleight of Hand."),
         new Spell(Crownfall5eWildHeart2024.BEAST,"Beast Sense",2,"","Ritual","Touch","Up to 1 hour",
             "Share a willing beast's senses.",3600,true),
         new Spell(Crownfall5eWildHeart2024.NATURE,"Commune with Nature",5,"","Ritual","Self","Instantaneous",
@@ -342,7 +344,7 @@ public final class Crownfall5eSpellCatalog
         final StringBuilder b=new StringBuilder("Crownfall 5e mapped spells for ").append(className).append(":\n");
         boolean any=false;
         for(final Spell s : SPELLS)
-            if(Crownfall5eEldritchKnight2024.CLASS.equalsIgnoreCase(className)?Crownfall5eEldritchKnight2024.wizardSpell(s):s.availableTo(className))
+            if(Crownfall5eThirdCaster.isThirdCaster(className)?Crownfall5eEldritchKnight2024.wizardSpell(s):s.availableTo(className))
             {
                 any=true;
                 b.append("  ").append(s.name).append(" (").append(levelLabel(s))

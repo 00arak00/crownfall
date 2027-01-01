@@ -114,9 +114,20 @@ public final class Crownfall5eThief2024
 
     private static String sleight(final MOB actor, final int level, final String mode, final String name)
     {
+        return sleight(actor,level,mode,name,null);
+    }
+
+    static String sleightWithMageHand(final MOB actor, final int level, final String mode, final String name, final MOB hand)
+    {
+        return sleight(actor,level,mode,name,hand);
+    }
+
+    private static String sleight(final MOB actor, final int level, final String mode, final String name, final MOB hand)
+    {
         final Room room=actor.location();
         if(room==null || name.isEmpty()) return "Choose a target for Fast Hands.";
         final boolean pocket=mode.equals("POCKET");
+        if(hand!=null && !pocket && hand!=actor) return "Move the hand to SELF to reach room objects.";
         if(!pocket && !tools(actor)) return "Picking locks and disarming traps require thieves' tools.";
         final Physical target=pocket?room.fetchInhabitant(name)
             :mode.equals("DISARM") && name.equalsIgnoreCase("ROOM")?room:object(actor,name);
@@ -140,7 +151,8 @@ public final class Crownfall5eThief2024
             break;
         default:
             final MOB victim=(MOB)target;
-            if(victim==actor || !Crownfall5ePaladin2024.canTouch(actor,victim)) return "Choose another creature within reach.";
+            if(victim==actor || !(hand==null?Crownfall5ePaladin2024.canTouch(actor,victim):Crownfall5eArcaneTrickster2024.nearHand(hand,victim)))
+                return "Choose another creature within reach.";
             id="Thief_Swipe";
             dc=10+Crownfall5eCombat.abilityModifier(victim.charStats().getStat(CharStats.STAT_WISDOM));
             break;
@@ -161,8 +173,8 @@ public final class Crownfall5eThief2024
                 final boolean applied=ability.invoke(actor,new ArrayList<>(Arrays.asList(name)),target,false,0);
                 final boolean resolved=mode.equals("PICK")?(target instanceof Exit?!((Exit)target).isLocked():!((Container)target).isLocked())
                     :mode.equals("DISARM")?(CMLib.utensils().fetchMyTrap(target)==null || CMLib.utensils().fetchMyTrap(target).disabled()):applied;
-                return resolved?"Fast Hands: "+mode.toLowerCase(Locale.ROOT)+" succeeded."
-                    :"Fast Hands: "+mode.toLowerCase(Locale.ROOT)+" did not succeed.";
+                final String feature=hand==null?"Fast Hands":"Mage Hand";
+                return feature+": "+mode.toLowerCase(Locale.ROOT)+(resolved?" succeeded.":" did not succeed.");
             }
             finally
             {

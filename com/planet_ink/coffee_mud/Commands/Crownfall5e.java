@@ -23,6 +23,9 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eFeatureData.Entry;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eActiveFeatures;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eChampion2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eEldritchKnight2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eThirdCaster;
+import com.planet_ink.coffee_mud.Abilities.Spells.Spell_CrownfallMageHand;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eArcaneTrickster2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWarBond;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5ePsiWarrior2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5ePsiMotion;
@@ -246,6 +249,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E UNPREPARE <ability ID> Remove a preparation when above your class limit\n"
                 + "  5E PREPARED           Show your prepared spells\n"
                 + "  5E SPEND <resource> [amount]  Spend a class resource\n"
+                + "  5E MAGEHAND [MOVE|GET|PICK|DISARM|POCKET|TRIP]  Control a Mage Hand\n"
                 + "  5E ASSASSIN [DISGUISE|STUDY|SAY|WRITE|CANCEL]  Assassin Rogue features\n"
                 + "  5E THIEF [PICK|DISARM|POCKET|USE|MAGIC|SCROLL|ATTUNE|CLIMB|JUMP]  Thief Rogue features\n"
                 + "  5E MERCY [HEAL|HARM|FLURRY|ULTIMATE|HERBALISM]  Warrior of Mercy features\n"
@@ -670,6 +674,12 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("SPEND"))
         {
             spendResource(mob,commands);
+            return false;
+        }
+        if(sub.equals("MAGEHAND"))
+        {
+            final String result=Crownfall5eArcaneTrickster2024.control(mob,commands.subList(2,commands.size()));
+            if(result!=null) mob.tell(result);
             return false;
         }
         if(sub.equals("ASSASSIN"))
@@ -2153,7 +2163,7 @@ public class Crownfall5e extends StdCommand
             showPactSlots(mob);
             return;
         }
-        final String cls=Crownfall5eEldritchKnight2024.spellClass(mob,r);
+        final String cls=Crownfall5eThirdCaster.spellClass(mob,r);
         final List<Crownfall5eSpellSlots.Slot> slots=Crownfall5eSpellSlots.load(mob,cls,r.level);
         mob.tell(Crownfall5eSpellSlots.summary(cls,r.level,slots));
         mob.tell("5E CAST can invoke a learned CoffeeMud spell/prayer/chant; see 5E HELP for the current bridge limitations.");
@@ -2177,13 +2187,14 @@ public class Crownfall5e extends StdCommand
     {
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
-        mob.tell(Crownfall5eSpellCatalog.listFor(Crownfall5eEldritchKnight2024.spellClass(mob,r)));
+        mob.tell(Crownfall5eSpellCatalog.listFor(Crownfall5eThirdCaster.spellClass(mob,r)));
     }
 
     private void showPreparedSpells(final MOB mob)
     {
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
+        if(Crownfall5eArcaneTrickster2024.level(mob)>0) { mob.tell(Crownfall5eArcaneTrickster2024.status(mob)); return; }
         if(Crownfall5eEldritchKnight2024.level(mob)>0) { mob.tell(Crownfall5eEldritchKnight2024.status(mob)); return; }
         if(Crownfall5ePsiWarrior2024.level(mob)>=18) { mob.tell("Always prepared: Telekinesis. Use 5E PSI TELEKINESIS."); return; }
         if(!Crownfall5eSpellcasting.isSpellcastingClass(r.characterClass.name()))
@@ -2199,6 +2210,7 @@ public class Crownfall5e extends StdCommand
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
         if(commands.size()<3) { mob.tell("Usage: 5E PREPARE <ability ID>"); return; }
+        if(Crownfall5eArcaneTrickster2024.level(mob)>0) { mob.tell(Crownfall5eArcaneTrickster2024.learn(mob,commands.get(2))); return; }
         if(Crownfall5eEldritchKnight2024.level(mob)>0) { mob.tell(Crownfall5eEldritchKnight2024.learn(mob,commands.get(2))); return; }
         final String className=r.characterClass.name();
         if(!Crownfall5ePreparedSpells.isPreparedCaster(className))
@@ -2231,6 +2243,7 @@ public class Crownfall5e extends StdCommand
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
         if(commands.size()<3) { mob.tell("Usage: 5E LEARN <ability ID>"); return; }
+        if(Crownfall5eArcaneTrickster2024.level(mob)>0) { mob.tell(Crownfall5eArcaneTrickster2024.learn(mob,commands.get(2))); return; }
         if(Crownfall5eEldritchKnight2024.level(mob)>0) { mob.tell(Crownfall5eEldritchKnight2024.learn(mob,commands.get(2))); return; }
         final String id=commands.get(2);
         final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(id);
@@ -2285,6 +2298,12 @@ public class Crownfall5e extends StdCommand
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
         final String className=r.characterClass.name();
+        if(Crownfall5eArcaneTrickster2024.level(mob)>0)
+        {
+            mob.tell(commands.size()==4?Crownfall5eArcaneTrickster2024.replace(mob,commands.get(2),commands.get(3))
+                :"Use 5E REPLACE <old ability ID> <new ability ID> after gaining a Rogue level.");
+            return;
+        }
         if(Crownfall5eEldritchKnight2024.level(mob)>0)
         {
             mob.tell(commands.size()==4?Crownfall5eEldritchKnight2024.replace(mob,commands.get(2),commands.get(3))
@@ -2328,7 +2347,7 @@ public class Crownfall5e extends StdCommand
     {
         final Record r=requireCharacter(mob);
         if(r.characterClass==null) return;
-        final String cls=Crownfall5eEldritchKnight2024.spellClass(mob,r);
+        final String cls=Crownfall5eThirdCaster.spellClass(mob,r);
         final int stat=Crownfall5eSpellcasting.abilityStat(cls);
         if(stat<0) { mob.tell("Your 5e class does not have spellcasting."); return; }
         final int score=mob.charStats().getStat(stat);
@@ -2363,7 +2382,8 @@ public class Crownfall5e extends StdCommand
             return false;
         }
         final boolean knight=Crownfall5eEldritchKnight2024.level(mob)>0;
-        final String spellClass=Crownfall5eEldritchKnight2024.spellClass(mob,r);
+        final boolean trickster=Crownfall5eArcaneTrickster2024.level(mob)>0;
+        final String spellClass=Crownfall5eThirdCaster.spellClass(mob,r);
         if(!Crownfall5eSpellcasting.isSpellcastingClass(spellClass))
         { mob.tell("Your 5e class does not have spellcasting."); return false; }
         if(commands.size()<4)
@@ -2374,7 +2394,7 @@ public class Crownfall5e extends StdCommand
         final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(requested);
         if(spell==null)
         { mob.tell("That ability is not yet in the Crownfall 5e spell catalog. Use 5E SPELL LIST to see supported spells."); return false; }
-        if(knight && !Crownfall5eEldritchKnight2024.knows(mob,spell))
+        if((knight && !Crownfall5eEldritchKnight2024.knows(mob,spell)) || (trickster && !Crownfall5eArcaneTrickster2024.knows(mob,spell)))
         { mob.tell("Select this Wizard spell before casting it. Use 5E LEARN or 5E PREPARE."); return false; }
         if(!Crownfall5eDruid2024.canCastShaped(mob,spell))
         { mob.tell("You cannot cast that spell in Wild Shape. Beast Spells unlocks at Druid level 18."); return false; }
@@ -2382,7 +2402,7 @@ public class Crownfall5e extends StdCommand
         { mob.tell("You lack training with your worn armor."); return false; }
         if(spell.id.equals(Crownfall5eArchfey2024.MISTY))
         {
-            final String result=knight
+            final String result=(knight || trickster)
                 ?Crownfall5eEldritchKnight2024.mistyStep(mob,featureSlot(commands.get(2)),
                     commands.size()==6?knightSteps(commands.get(4),commands.get(5)):0)
                 :Crownfall5eArchfey2024.cast(mob,commands.get(2),commands.subList(4,commands.size()));
@@ -2421,7 +2441,7 @@ public class Crownfall5e extends StdCommand
         if(spell.castingTime.equals("Reaction") && Crownfall5eInitiative.enrolled(mob))
         { mob.tell(spell.name+" needs a reaction trigger. Its trigger is not connected in Crownfall initiative."); return false; }
         final boolean tome=r.characterClass==Crownfall5eCombat.CoreClass.WARLOCK && Crownfall5eInvocations.tomeGrants(mob,spell.id);
-        if(!knight && !tome && !draconicPrepared && !originPrepared && !Crownfall5eIllusionist2024.alwaysPrepared(mob,spell.id)
+        if(!knight && !trickster && !tome && !draconicPrepared && !originPrepared && !Crownfall5eIllusionist2024.alwaysPrepared(mob,spell.id)
             && !Crownfall5eBardFeatures.spellList(r.characterClass.name(),r.level,spell))
         { mob.tell("Your 5e class does not have access to "+spell.name+"."); return false; }
         if(!tome && !draconicPrepared && !originPrepared && Crownfall5eKnownSpells.isKnownCaster(r.characterClass.name()) && !Crownfall5eKnownSpells.knows(mob,spell.id))
@@ -2491,14 +2511,16 @@ public class Crownfall5e extends StdCommand
             { selected=a; break; }
         }
         final boolean warlockSpell=Crownfall5eWarlockSpells.isMapped(spell.id);
+        final boolean hand=Crownfall5eArcaneTrickster2024.HAND.equals(spell.id);
         final boolean custom=warlockSpell || spell.id.equals(Crownfall5eCleric2024.FLAME) || spell.id.equals(Crownfall5eDruid2024.WISP);
         final boolean secret=r.characterClass==Crownfall5eCombat.CoreClass.BARD && !spell.availableTo("BARD");
         final boolean granted=Crownfall5eCleric2024.grantsCantrip(mob,spell.id) || Crownfall5eDruid2024.grantsCantrip(mob,spell.id);
-        if(selected==null && (wizard || knight || draconicPrepared || originPrepared || secret || granted || tome || spell.id.equals("Spell_CrownfallEldritchBlast")))
+        if(selected==null && (wizard || knight || trickster || draconicPrepared || originPrepared || secret || granted || tome || spell.id.equals("Spell_CrownfallEldritchBlast")))
         {
             selected=CMClass.getAbility(Crownfall5eArchfey2024.nativeId(spell.id));
             if(selected!=null) selected.setProficiency(100);
         }
+        if(hand) selected=new Spell_CrownfallMageHand();
         if(illusion.custom()) selected=illusion.castingAbility();
         final Crownfall5eCelestialSpells celestial=Crownfall5eCelestialSpells.create(spell.id);
         if(celestial!=null) selected=celestial;
@@ -2517,16 +2539,20 @@ public class Crownfall5e extends StdCommand
         final CastResult result;
         final boolean breathBonus=Crownfall5eDraconic2024.BREATH.equals(spell.id);
         final boolean wildBonus=Crownfall5eWildSurges.quick(mob) && (spell.castingTime.equals("Action") || spell.castingTime.equals("Action or ritual"));
-        final Cost cost=dispelBonus || illusion.bonus() || wildBonus || metamagic.quickened() || spell.castingTime.equals("Bonus action") ? Cost.BONUS : Cost.MAGIC;
+        final boolean handBonus=hand && trickster && !spellArgs.isEmpty() && spellArgs.get(0).equalsIgnoreCase("BONUS");
+        if(handBonus) spellArgs.remove(0);
+        final Cost cost=handBonus || dispelBonus || illusion.bonus() || wildBonus || metamagic.quickened() || spell.castingTime.equals("Bonus action") ? Cost.BONUS : Cost.MAGIC;
         try(final Use use=warMagic?null:Crownfall5eInitiative.reserve(mob,cost,true))
         {
             if(warMagic && cost!=Cost.MAGIC) return false;
             if(!warMagic && (!metamagic.actionAvailable(use) || (warlockSpell && !Crownfall5eWarlockSpells.bonusAvailable(mob,use))
+                || (handBonus && !Crownfall5eArcaneTrickster2024.bonusAvailable(mob,use))
                 || !illusion.bonusAvailable(use)
                 || ((breathBonus || wildBonus) && !Crownfall5eDraconic2024.bonusAvailable(mob,use))
                 || (dispelBonus && !Crownfall5eAbjurer2024.bonusAvailable(mob,use)))) return false;
             final java.util.function.BooleanSupplier authorized=()->Crownfall5eInitiative.invokeSpell(mob,
                 ()->knight?Crownfall5eEldritchKnight2024.invoke(mob,invoke)
+                    :trickster?Crownfall5eArcaneTrickster2024.invoke(mob,invoke)
                     :psionic?Crownfall5eAberrant2024.cast(mob,spell,invoke):invoke.getAsBoolean());
             result=usesSlot
                 ? Crownfall5eSpellSlots.castWithSlot(mob,spellClass,r.level,slotLevel,authorized)
@@ -2534,7 +2560,8 @@ public class Crownfall5e extends StdCommand
                     ? CastResult.CAST : CastResult.INVOKE_FAILED);
             if(!warMagic && (result==CastResult.CAST || result==CastResult.SPEND_FAILED || abjurer.retainedSlot()))
             {
-                if(illusion.bonus()) illusion.spendBonus(use);
+                if(handBonus) Crownfall5eArcaneTrickster2024.spendBonus(mob,use);
+                else if(illusion.bonus()) illusion.spendBonus(use);
                 else if(breathBonus || wildBonus) Crownfall5eDraconic2024.spendBonus(mob,use);
                 else if(dispelBonus) Crownfall5eAbjurer2024.spendBonus(mob,use);
                 else if(warlockSpell) Crownfall5eWarlockSpells.spendBonus(mob,use);
@@ -2600,8 +2627,9 @@ public class Crownfall5e extends StdCommand
     private boolean invokeMapped(final MOB mob, final Record record, final Crownfall5eSpellCatalog.Spell spell,
                                  final Ability ability, final List<String> args, final int slot, final boolean intervention)
     {
-        final String cls=Crownfall5eEldritchKnight2024.spellClass(mob,record);
+        final String cls=Crownfall5eThirdCaster.spellClass(mob,record);
         final int score=mob.charStats().getStat(Crownfall5eSpellcasting.abilityStat(cls));
+        if(spell.id.equals(Crownfall5eArcaneTrickster2024.HAND)) return Crownfall5eArcaneTrickster2024.castHand(mob,ability,args);
         if(spell.id.equals(Crownfall5eWarlockSpells.HEX))
             return Crownfall5eWarlockSpells.applyHex(mob,args.size()<2?null:classTarget(mob,String.join(" ",args.subList(1,args.size()))),
                 slot,args.isEmpty()?"":args.get(0));

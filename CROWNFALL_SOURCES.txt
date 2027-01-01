@@ -68,6 +68,9 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eFeralSensesTest.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eFighterFeatures.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eChampion2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eEldritchKnight2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eArcaneTrickster2024.java
+com/planet_ink/coffee_mud/Abilities/Spells/Spell_CrownfallMageHand.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eThirdCaster.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5ePsiWarrior2024.java
 com/planet_ink/coffee_mud/core/CMClass.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eOpenHand2024.java

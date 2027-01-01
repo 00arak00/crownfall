@@ -43,7 +43,7 @@ public final class Crownfall5eSpellcasting
             return CharStats.STAT_CHARISMA;
         if(c.equals("CLERIC")||c.equals("DRUID")||c.equals("RANGER"))
             return CharStats.STAT_WISDOM;
-        if(c.equals("WIZARD") || c.equals(Crownfall5eEldritchKnight2024.CLASS)) return CharStats.STAT_INTELLIGENCE;
+        if(c.equals("WIZARD") || Crownfall5eThirdCaster.isThirdCaster(c)) return CharStats.STAT_INTELLIGENCE;
         return -1;
     }
 
@@ -163,7 +163,7 @@ public final class Crownfall5eSpellcasting
                                           final boolean advantage, final boolean disadvantage)
     {
         return rollSpellSave(target,save,dc,false,advantage || Crownfall5eAbjurer2024.level(target)>=14,
-            Crownfall5eEldritchKnight2024.disadvantage(target) || disadvantage);
+            Crownfall5eEldritchKnight2024.disadvantage(target) || Crownfall5eArcaneTrickster2024.ambush(null,target) || disadvantage);
     }
 
     private static int rollSpellSave(final MOB target, final SavingThrow save, final int dc, final boolean fearOrCharm,

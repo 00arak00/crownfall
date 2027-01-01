@@ -249,6 +249,7 @@ public final class Crownfall5eRogue2024
                     continue;
                 }
                 if(target.amDead() || target.amDestroyed() || source.location()!=target.location()) continue;
+                if(rider==Rider.TRIP) Crownfall5eArcaneTrickster2024.trip(source,target,weapon,dc);
                 if(Crownfall5eSpellcasting.rollSpellSave(target,rider.save,dc)>=dc)
                 {
                     target.tell("You resist Cunning Strike: "+rider+".");

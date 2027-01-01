@@ -33,7 +33,7 @@ public final class Crownfall5eSpellSlots2024
         if(level<1 || level>20) return new int[0];
         final String c=normalized(className);
         if(c.equals("PALADIN") || c.equals("RANGER")) return HALF[level].clone();
-        if(c.equals(Crownfall5eEldritchKnight2024.CLASS)) return THIRD[level].clone();
+        if(Crownfall5eThirdCaster.isThirdCaster(c)) return THIRD[level].clone();
         if(c.equals("BARD") || c.equals("CLERIC") || c.equals("DRUID") ||
            c.equals("SORCERER") || c.equals("WIZARD")) return FULL[level].clone();
         return new int[0]; // Warlock Pact Magic is separate; no default slots for subclasses.

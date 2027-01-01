@@ -15,7 +15,7 @@ public final class Crownfall5ePreparedSpells
     {
         if(className==null) return false;
         final String c=className.toUpperCase();
-        return c.equals("CLERIC")||c.equals("DRUID")||c.equals("PALADIN")||c.equals("WIZARD")||c.equals(Crownfall5eEldritchKnight2024.CLASS);
+        return c.equals("CLERIC")||c.equals("DRUID")||c.equals("PALADIN")||c.equals("WIZARD")||Crownfall5eThirdCaster.isThirdCaster(c);
     }
 
     public static int capacity(final String className, final int level)
@@ -116,7 +116,9 @@ public final class Crownfall5ePreparedSpells
             if(level>=10 && Crownfall5eAbjurer2024.spellBreaker(mob)) b.append("Always prepared: Counterspell and Dispel Magic.\n");
             b.append("Only spells in your spellbook can be prepared.\n");
         }
-        if(Crownfall5eEldritchKnight2024.CLASS.equalsIgnoreCase(className))
+        if(Crownfall5eArcaneTrickster2024.CLASS.equalsIgnoreCase(className))
+            b.append("Use 5E REPLACE <old ID> <new ID> when you gain a Rogue level.");
+        else if(Crownfall5eEldritchKnight2024.CLASS.equalsIgnoreCase(className))
             b.append("Use 5E REPLACE <old ID> <new ID> when you gain a Fighter level.");
         else b.append("Use 5E REST LONG SWAP <old ID> <new ID> to replace preparations during a long rest.");
         if(className.equalsIgnoreCase("WIZARD") && level>=5)
