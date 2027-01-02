@@ -15,6 +15,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eMetamagic;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMonkDefense;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eMobTopple2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellThief;
 import com.planet_ink.coffee_mud.Libraries.MUDFight;
 import com.planet_ink.coffee_mud.Locales.interfaces.Room;
 import com.planet_ink.coffee_mud.MOBS.interfaces.MOB;
@@ -98,7 +99,7 @@ public abstract class Crownfall5eCombatSpell extends Spell
             final int raw=Crownfall5eEvoker2024.damage(caster,dice,sides,Crownfall5eDraconic2024.damageBonus(caster,damageType));
             for(final MOB target:unprotected)
             {
-                if(!present(caster,target,room)) continue;
+                if(!present(caster,target,room) || Crownfall5eSpellThief.negates(caster,target)) continue;
                 final int save=Crownfall5eSpellcasting.rollSaveAgainstSpell(target,savingThrow,dc,false,
                     com.planet_ink.coffee_mud.Libraries.Crownfall5eWildSurges.disadvantage(caster) || Crownfall5eMetamagic.heightened(target) || (disadvantage!=null && disadvantage.test(target)));
                 final boolean saved=save>=dc;
@@ -135,7 +136,7 @@ public abstract class Crownfall5eCombatSpell extends Spell
             if(targets.size()==1) while(targets.size()<count) targets.add(targets.get(0));
             for(final MOB target:targets)
             {
-                if(!present(caster,target,room)) continue;
+                if(!present(caster,target,room) || Crownfall5eSpellThief.negates(caster,target)) continue;
                 if(automatic)
                 {
                     if(target.fetchEffect("Spell_Shield")!=null)

@@ -250,6 +250,7 @@ public final class Crownfall5eConcentration
         if(Crownfall5eWizard2024.armorBlocksSpells(caster)) return "Remove armor or your shield before casting a Wizard ritual.";
         if(!canCastRitual(caster,spell))
             return "Choose a mapped ritual from your prepared list, spellbook, or class features.";
+        if(!Crownfall5eSpellThief.allowCasting(caster,spell.id)) return "You cannot begin that ritual.";
         if(Crownfall5eWildHeart2024.ritual(caster,spell.id))
         {
             final String problem=com.planet_ink.coffee_mud.Abilities.Spells.Crownfall5eWildRitual.validate(caster,spell.id,args);
@@ -288,17 +289,19 @@ public final class Crownfall5eConcentration
             interruptRitual(caster);
             return;
         }
+        final BooleanSupplier ritual=()->Crownfall5eSpellThief.invoke(caster,cast.spell,cast.spell.level,ability,
+            ()->ability.invoke(caster,cast.ritualArgs,null,false,0));
         final boolean success;
         if(cast.spell.concentrationSeconds>0)
         {
             final Cast effect=new Cast(caster,cast.spell,null,System.nanoTime(),cast.spell.concentrationSeconds);
             if(!ACTIVE.replace(caster,cast,effect)) return;
-            success=invoke(caster,effect,cast,()->ability.invoke(caster,cast.ritualArgs,null,false,0));
+            success=invoke(caster,effect,cast,ritual);
         }
         else
         {
             if(!end(caster,cast)) return;
-            success=ability.invoke(caster,cast.ritualArgs,null,false,0);
+            success=ritual.getAsBoolean();
         }
         if(success && Crownfall5eWildHeart2024.SPEAK.equals(cast.spell.id) && Crownfall5eWildHeart2024.ritual(caster,cast.spell.id))
         {

@@ -374,6 +374,7 @@ public class Prayer extends StdAbility
 		if((!auto)
 		&&(!mob.isMonster())
 		&&(!A.disregardsArmorCheck(mob))
+		&&(!com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellThief.borrowedCasting(mob,A))
 		&&(mob.isMine(A))
 		&&(!A.appropriateToMyFactions(mob))
 		&&(A.flags()!=0))

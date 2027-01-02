@@ -100,7 +100,8 @@ public class Spell_ShockingGrasp extends Spell
 		if(!proficiencyCheck(mob,0,false))
 			return maliciousFizzle(mob,target,L("<S-NAME> grab(s) at <T-NAMESELF>, but fizzle(s) the spell."));
 		room.send(mob,cast);
-		if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()) return true;
+		if(mob.location()!=room || target.location()!=room || target.amDead() || target.amDestroyed()
+		|| com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellThief.negates(mob,target)) return true;
 
 		final int armorClass=Crownfall5eCombat.armorClass(target);
         final com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024.Roll rolled=Crownfall5eSpellcasting.attackRoll(mob,target,false,attackBonus,armorClass);

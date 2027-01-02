@@ -10,6 +10,6 @@ Mage Hand is always known. Cast it with `5E CAST 0 Spell_CrownfallMageHand [BONU
 - At level 9, Magical Ambush imposes disadvantage on saves made during your cast when you cast the spell from invisibility or Hide.
 - At level 13, `5E MAGEHAND TRIP <creature>` designates the second target for Trip Cunning Strike. Move the hand near that creature before attacking a different target with Trip readied. The second target makes a separate Dexterity save.
 
-Spell Thief remains for a follow-up that can interrupt one target’s spell effects and track temporary spell access for both casters.
+[Stage 145](README_STAGE145.md) adds Spell Thief at Rogue level 17.
 
 [2024 Arcane Trickster rules](https://d20hero.online/2024/subclasses/arcane-trickster/)

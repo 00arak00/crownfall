@@ -81,6 +81,7 @@ public final class Crownfall5eCelestialSpells extends Spell
                 "<S-NAME> launch(es) a Guiding Bolt toward <T-NAMESELF>.");
             if(!room.okMessage(caster,cast)) return false;
             room.send(caster,cast);
+            if(com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellThief.negates(caster,target)) return true;
             final int ac=Crownfall5eCombat.armorClass(target);
             final Crownfall5eWildMagic2024.Roll roll=Crownfall5eSpellcasting.attackRoll(caster,target,true,attack,ac);
             if(!Crownfall5eSpellcasting.attackLands(caster,target,roll.natural,attack+roll.modifier,ac))

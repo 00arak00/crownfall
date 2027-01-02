@@ -58,6 +58,7 @@ public final class Crownfall5eDraconicSpells extends Crownfall5eCombatSpell
             {
                 if(seen.size()>slot || !Crownfall5eSpellcasting.inSpellRange(last,target,6) && target!=first
                     || !seen.add(target) || !caster.mayIFight(target) || target.location()!=caster.location()) break;
+                if(com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellThief.negates(caster,target)) break;
                 final int ac=Crownfall5eCombat.armorClass(target);
                 final com.planet_ink.coffee_mud.Libraries.Crownfall5eWildMagic2024.Roll rolled=Crownfall5eSpellcasting.attackRoll(caster,target,true,bonus,ac);
                 final int die=rolled.natural;

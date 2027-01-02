@@ -59,7 +59,8 @@ public class Spell_CrownfallEldritchBlast extends Spell
             if(!room.okMessage(caster,casting)) return false;
             room.send(caster,casting);
             for(final MOB target : targets)
-                if(caster.location()==room && valid(caster,target,range))
+                if(caster.location()==room && valid(caster,target,range)
+                    && !com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellThief.negates(caster,target))
                     Crownfall5eInvocations.fireBeam(caster,target,this,level,charisma);
             return true;
         });

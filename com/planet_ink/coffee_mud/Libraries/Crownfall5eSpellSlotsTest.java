@@ -38,6 +38,7 @@ public class Crownfall5eSpellSlotsTest
   check(Crownfall5eSpellSlots.maximumSlots("BARBARIAN",20),new int[]{});
   verifyKnight();
   verifyTrickster();
+  verifySpellThief();
   verifyPsiWarrior();
   if(Crownfall5eSpellSlots.warlockPactSlotCount(1)!=1 || Crownfall5eSpellSlots.warlockPactSlotCount(2)!=2 || Crownfall5eSpellSlots.warlockPactSlotCount(11)!=3 || Crownfall5eSpellSlots.warlockPactSlotCount(17)!=4) throw new RuntimeException("Warlock pact slot count progression mismatch");
   if(Crownfall5eSpellSlots.warlockPactSlotLevel(3)!=2 || Crownfall5eSpellSlots.warlockPactSlotLevel(5)!=3 || Crownfall5eSpellSlots.warlockPactSlotLevel(7)!=4 || Crownfall5eSpellSlots.warlockPactSlotLevel(9)!=5) throw new RuntimeException("Warlock pact slot level progression mismatch");
@@ -170,6 +171,33 @@ public class Crownfall5eSpellSlotsTest
   require(Crownfall5eArcaneTrickster2024.replace(rogue.mob,hand,"Spell_CrownfallAcidSplash").contains("selected spell")
       && Crownfall5eArcaneTrickster2024.replace(rogue.mob,"Spell_Frost","Spell_CrownfallAcidSplash").contains("replaced"),
       "level-up replacement applies to electives and preserves Mage Hand");
+ }
+
+ private static void verifySpellThief()
+ {
+  require(!Crownfall5eSpellThief.canSteal(16,1,1) && !Crownfall5eSpellThief.canSteal(17,0,0),
+      "Spell Thief requires Rogue 17 and cannot learn cantrips");
+  require(Crownfall5eSpellThief.canSteal(17,1,3) && !Crownfall5eSpellThief.canSteal(17,1,4)
+      && Crownfall5eSpellThief.canSteal(19,4,4) && !Crownfall5eSpellThief.canSteal(20,5,5),
+      "Spell Thief checks the slot used by the cast against slots the Rogue can cast");
+  require(Crownfall5eSpellThief.active(1001,1000) && !Crownfall5eSpellThief.active(1000,1000),
+      "Spell Thief access expires at the recorded instant");
+  final FakeMob rogue=new FakeMob();
+  Crownfall5eCharacterData.save(rogue.mob,Crownfall5eCombat.CoreClass.ROGUE,Crownfall5eCombat.xpForLevel(17));
+  require(Crownfall5eSubclasses.choose(rogue.mob,"ROGUE",17,Crownfall5eArcaneTrickster2024.CLASS),"choose Arcane Trickster for Spell Thief");
+  require(Crownfall5eSpellThief.command(rogue.mob,"ON").contains("readied")
+      && Crownfall5eSpellThief.command(rogue.mob,"OFF").contains("off"),"Spell Thief can be readied and disabled");
+  final String prefix="CROWNFALL2024_SPELL_THIEF:";
+  final Crownfall5eSpellCatalog.Spell heal=Crownfall5eSpellCatalog.find("Prayer_CureLight");
+  rogue.mob.addTattoo(prefix+"PREPARED:"+heal.id+":"+(System.currentTimeMillis()+60000));
+  rogue.mob.addTattoo(prefix+"SPENT");
+  require(Crownfall5eSpellThief.prepared(rogue.mob,heal) && !Crownfall5eArcaneTrickster2024.knows(rogue.mob,heal)
+      && Crownfall5eSpellThief.command(rogue.mob,"").contains("needs a long rest"),
+      "stolen off-list preparation is separate from permanent choices and has its own use ledger");
+  Crownfall5eSpellThief.onLongRest(rogue.mob);
+  require(Crownfall5eSpellThief.prepared(rogue.mob,heal)
+      && !Crownfall5eSpellThief.command(rogue.mob,"").contains("needs a long rest"),
+      "long rest resets the use while leaving the original spell expiration intact");
  }
 
  private static void verifyCastAndRecovery() throws Exception

@@ -191,7 +191,7 @@ public final class Crownfall5eSubclasses
             return "Wizard / Evoker (level "+level+"). Level 3: Evocation Savant and Potent Cantrip. Level 6: Sculpt Spells. "
                 +"Level 10: Empowered Evocation. Level 14: Overchannel. Use 5E EVOKER for current feature status.";
         if(c.equals("ROGUE") && chosen.equals(Crownfall5eArcaneTrickster2024.CLASS))
-            return "Rogue / Arcane Trickster (level "+level+"). Intelligence spellcasting, Mage Hand Legerdemain, Magical Ambush and Versatile Trickster.";
+            return "Rogue / Arcane Trickster (level "+level+"). Intelligence spellcasting, Mage Hand Legerdemain, Magical Ambush, Versatile Trickster and Spell Thief.";
         if(c.equals("ROGUE") && chosen.equals("ASSASSIN"))
             return "Rogue / Assassin (level "+level+"). Assassinate, Assassin's Tools, Infiltration Expertise, Envenom Weapons and Death Strike. Use 5E ASSASSIN.";
         if(c.equals("ROGUE") && chosen.equals("THIEF"))

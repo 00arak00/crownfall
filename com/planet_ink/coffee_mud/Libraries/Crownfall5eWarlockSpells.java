@@ -79,6 +79,7 @@ public final class Crownfall5eWarlockSpells
             caster.tell("Use 5E CAST <Pact slot level> "+HEX+" <STR|DEX|CON|INT|WIS|CHA> <visible foe within 90 feet>.");
             return false;
         }
+        if(Crownfall5eSpellThief.negates(caster,target)) return true;
         final int duration=slot>=5?86400:slot>=3?28800:3600;
         return Crownfall5eConcentration.invokeTimed(caster,Crownfall5eSpellCatalog.find(HEX),duration,()->{
             final Curse effect=new Curse(target,ability,Crownfall5eGreatOldOne2024.psychic(caster));

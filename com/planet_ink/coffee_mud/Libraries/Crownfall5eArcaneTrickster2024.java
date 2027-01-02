@@ -57,7 +57,10 @@ public final class Crownfall5eArcaneTrickster2024
     public static boolean knows(final MOB actor, final Spell spell)
     { return Crownfall5eThirdCaster.TRICKSTER.knows(actor,spell); }
 
-    public static String status(final MOB actor) { return Crownfall5eThirdCaster.TRICKSTER.status(actor); }
+    public static String status(final MOB actor)
+    {
+        return Crownfall5eThirdCaster.TRICKSTER.status(actor)+Crownfall5eSpellThief.preparedSummary(actor);
+    }
     public static String learn(final MOB actor, final String id) { return Crownfall5eThirdCaster.TRICKSTER.learn(actor,id); }
     public static String replace(final MOB actor, final String from, final String to)
     { return Crownfall5eThirdCaster.TRICKSTER.replace(actor,from,to); }
@@ -135,8 +138,8 @@ public final class Crownfall5eArcaneTrickster2024
             actor.tell("Choose SELF or a visible creature within 30 feet.");
             return false;
         }
-        final CMMsg msg=CMClass.getMsg(actor,anchor,ability,CMMsg.MSG_CAST_VERBAL_SPELL,invisible
-            ?"<S-NAME> gesture(s) and cast(s) a spell.":"A spectral hand appears near <T-NAME>.");
+        final CMMsg msg=CMClass.getMsg(actor,null,ability,CMMsg.MSG_CAST_VERBAL_SPELL,invisible
+            ?"<S-NAME> gesture(s) and cast(s) a spell.":"<S-NAME> conjure(s) a spectral hand.");
         if(!room.okMessage(actor,msg)) return false;
         room.send(actor,msg);
         HANDS.put(actor,new Hand(room,anchor,invisible));

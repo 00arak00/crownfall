@@ -87,48 +87,51 @@ public final class Crownfall5eRanger2024
 
     public static String castMark(final MOB ranger, final MOB target, final int slot, final boolean move)
     {
-        final int level=level(ranger);
-        if(level==0) return "Favored Enemy requires a Ranger.";
-        if(slot<0 || slot>5) return "Choose FREE or a Ranger spell slot from 1 to 5.";
-        if(!Crownfall5eClassSpell.canCast(ranger)) return null;
+        final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(MARK);
+        final boolean borrowed=Crownfall5eSpellThief.prepared(ranger,spell);
+        final int level=borrowed?Crownfall5eArcaneTrickster2024.level(ranger):level(ranger);
+        final String cls=borrowed?Crownfall5eArcaneTrickster2024.CLASS:CLASS;
+        if(level==0) return "Hunter's Mark requires a Ranger or an Arcane Trickster who stole the spell.";
+        if(slot<0 || slot>5 || (borrowed && slot==0 && !move)) return "Choose an available spell slot for Hunter's Mark.";
+        if(!Crownfall5eClassSpell.canCast(ranger) || (!move && !Crownfall5eSpellThief.allowCasting(ranger,MARK))) return null;
         if(!Crownfall5eSpellcasting.inSpellRange(ranger,target,18)
         || (!CMLib.flags().canBeSeenBy(target,ranger) && !seesWithFeralSenses(ranger,target)) || !ranger.mayIFight(target))
             return "Choose a visible foe within 90 feet.";
-        synchronized(ranger)
+        try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(ranger,Crownfall5eInitiative.Cost.BONUS,true))
         {
-            Crownfall5eConcentration.refresh(ranger);
-            final Mark prior=mark(ranger);
+            if(!Crownfall5eClassSpell.bonusAvailable(ranger,use)) return null;
             if(move)
             {
-                final MOB quarry=prior==null?null:prior.quarry;
-                if(quarry==null || (!quarry.amDead() && quarry.curState().getHitPoints()>0))
-                    return "Hunter's Mark can move only after its target drops to 0 HP.";
-            }
-            try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(ranger,Crownfall5eInitiative.Cost.BONUS,true))
-            {
-                if(!Crownfall5eClassSpell.bonusAvailable(ranger,use)) return null;
-                if(move)
+                synchronized(ranger)
                 {
+                    Crownfall5eConcentration.refresh(ranger);
+                    final Mark prior=mark(ranger);
+                    final MOB quarry=prior==null?null:prior.quarry;
+                    if(quarry==null || (!quarry.amDead() && quarry.curState().getHitPoints()>0))
+                        return "Hunter's Mark can move only after its target drops to 0 HP.";
                     prior.quarry=target;
                     Crownfall5eClassSpell.spendBonus(ranger,use);
-                    return "Hunter's Mark moves to "+target.name()+".";
                 }
-                final Crownfall5eSpellSlots.CastResult result=Crownfall5eClassSpell.resolve(ranger,CLASS,level,slot,FAVORED,
-                    ()->Crownfall5eConcentration.invokeTimed(ranger,Crownfall5eSpellCatalog.find(MARK),markSeconds(slot),()->{
-                        final Mark effect=new Mark(target);
-                        effect.setInvoker(ranger);
-                        effect.setSavable(false);
-                        ranger.addEffect(effect);
-                        return ranger.fetchEffect(MARK)==effect;
-                    }));
-                if(Crownfall5eClassSpell.occurred(result))
-                {
-                    Crownfall5eClassSpell.spendBonus(ranger,use);
-                    Crownfall5eRest.cast(ranger,null);
-                    ranger.tell("You mark "+target.name()+" with Hunter's Mark.");
-                }
-                return Crownfall5eClassSpell.feedback(result,slot,"Hunter's Mark");
+                return "Hunter's Mark moves to "+target.name()+".";
             }
+            final Crownfall5eSpellSlots.CastResult result=Crownfall5eClassSpell.resolve(ranger,cls,level,slot,FAVORED,()->{
+                if(Crownfall5eSpellThief.negates(ranger,target,spell,slot)) return true;
+                return Crownfall5eConcentration.invokeTimed(ranger,spell,markSeconds(slot),()->{
+                    final Mark effect=new Mark(target);
+                    effect.setInvoker(ranger);
+                    effect.setSavable(false);
+                    ranger.addEffect(effect);
+                    if(ranger.fetchEffect(MARK)!=effect) return false;
+                    ranger.tell("You mark "+target.name()+" with Hunter's Mark.");
+                    return true;
+                });
+            });
+            if(Crownfall5eClassSpell.occurred(result))
+            {
+                Crownfall5eClassSpell.spendBonus(ranger,use);
+                Crownfall5eRest.cast(ranger,null);
+            }
+            return Crownfall5eClassSpell.feedback(result,slot,"Hunter's Mark");
         }
     }
 

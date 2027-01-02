@@ -1,5 +1,6 @@
 com/planet_ink/coffee_mud/Abilities/Misc/Crownfall5eProneEffect2024.java
 com/planet_ink/coffee_mud/Abilities/Misc/Crownfall5eSlowEffect2024.java
+com/planet_ink/coffee_mud/Abilities/Prayers/Prayer.java
 com/planet_ink/coffee_mud/Abilities/Prayers/Prayer_CureLight.java
 com/planet_ink/coffee_mud/Abilities/Spells/Spell_BurningHands.java
 com/planet_ink/coffee_mud/Abilities/Spells/Spell_ShockingGrasp.java
@@ -69,6 +70,7 @@ com/planet_ink/coffee_mud/Libraries/Crownfall5eFighterFeatures.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eChampion2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eEldritchKnight2024.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eArcaneTrickster2024.java
+com/planet_ink/coffee_mud/Libraries/Crownfall5eSpellThief.java
 com/planet_ink/coffee_mud/Abilities/Spells/Spell_CrownfallMageHand.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5eThirdCaster.java
 com/planet_ink/coffee_mud/Libraries/Crownfall5ePsiWarrior2024.java

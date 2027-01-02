@@ -26,6 +26,7 @@ import com.planet_ink.coffee_mud.Libraries.Crownfall5eEldritchKnight2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eThirdCaster;
 import com.planet_ink.coffee_mud.Abilities.Spells.Spell_CrownfallMageHand;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eArcaneTrickster2024;
+import com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellThief;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5eWarBond;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5ePsiWarrior2024;
 import com.planet_ink.coffee_mud.Libraries.Crownfall5ePsiMotion;
@@ -249,6 +250,7 @@ public class Crownfall5e extends StdCommand
                 + "  5E UNPREPARE <ability ID> Remove a preparation when above your class limit\n"
                 + "  5E PREPARED           Show your prepared spells\n"
                 + "  5E SPEND <resource> [amount]  Spend a class resource\n"
+                + "  5E SPELLTHIEF [ON|OFF|STATUS]  Ready the Arcane Trickster reaction\n"
                 + "  5E MAGEHAND [MOVE|GET|PICK|DISARM|POCKET|TRIP]  Control a Mage Hand\n"
                 + "  5E ASSASSIN [DISGUISE|STUDY|SAY|WRITE|CANCEL]  Assassin Rogue features\n"
                 + "  5E THIEF [PICK|DISARM|POCKET|USE|MAGIC|SCROLL|ATTUNE|CLIMB|JUMP]  Thief Rogue features\n"
@@ -674,6 +676,18 @@ public class Crownfall5e extends StdCommand
         if(sub.equals("SPEND"))
         {
             spendResource(mob,commands);
+            return false;
+        }
+        if(sub.equals("SPELLTHIEF"))
+        {
+            if(commands.size()>3 && commands.get(2).equalsIgnoreCase("COUNTER")
+                && Crownfall5eArcaneTrickster2024.level(mob)>=17)
+            {
+                final String name=String.join(" ",commands.subList(3,commands.size()));
+                mob.tell(Crownfall5eAbjurer2024.declare(mob,classTarget(mob,name),true,name.equalsIgnoreCase("OFF")));
+            }
+            else if(commands.size()>3) mob.tell("Use 5E SPELLTHIEF [ON|OFF|STATUS|COUNTER <caster|OFF>].");
+            else mob.tell(Crownfall5eSpellThief.command(mob,commands.size()==3?commands.get(2):""));
             return false;
         }
         if(sub.equals("MAGEHAND"))
@@ -2394,7 +2408,9 @@ public class Crownfall5e extends StdCommand
         final Crownfall5eSpellCatalog.Spell spell=Crownfall5eSpellCatalog.find(requested);
         if(spell==null)
         { mob.tell("That ability is not yet in the Crownfall 5e spell catalog. Use 5E SPELL LIST to see supported spells."); return false; }
-        if((knight && !Crownfall5eEldritchKnight2024.knows(mob,spell)) || (trickster && !Crownfall5eArcaneTrickster2024.knows(mob,spell)))
+        if(!Crownfall5eSpellThief.allowCasting(mob,spell.id)) return false;
+        if((knight && !Crownfall5eEldritchKnight2024.knows(mob,spell))
+            || (trickster && !Crownfall5eArcaneTrickster2024.knows(mob,spell) && !Crownfall5eSpellThief.prepared(mob,spell)))
         { mob.tell("Select this Wizard spell before casting it. Use 5E LEARN or 5E PREPARE."); return false; }
         if(!Crownfall5eDruid2024.canCastShaped(mob,spell))
         { mob.tell("You cannot cast that spell in Wild Shape. Beast Spells unlocks at Druid level 18."); return false; }
@@ -2435,7 +2451,7 @@ public class Crownfall5e extends StdCommand
         if(slotLevel<0 || (freeRequested && !eyeCast && !phantasmalFree && !freeDragon))
         { mob.tell("Spell-slot level must be 0 for a cantrip or 1 to 9 for a leveled spell."); return false; }
         if(spell.id.equals(Crownfall5eAbjurer2024.COUNTER))
-        { mob.tell("Set the Counterspell reaction with 5E "+(knight?"KNIGHT":"ABJURER")+" COUNTER <caster>."); return false; }
+        { mob.tell("Set the Counterspell reaction with 5E "+(knight?"KNIGHT":trickster?"SPELLTHIEF":"ABJURER")+" COUNTER <caster>."); return false; }
         if(knight && spell.id.equals("Spell_Shield"))
         { mob.tell("Use 5E KNIGHT SHIELD ON to ready the Shield reaction."); return false; }
         if(spell.castingTime.equals("Reaction") && Crownfall5eInitiative.enrolled(mob))
@@ -2551,9 +2567,10 @@ public class Crownfall5e extends StdCommand
                 || ((breathBonus || wildBonus) && !Crownfall5eDraconic2024.bonusAvailable(mob,use))
                 || (dispelBonus && !Crownfall5eAbjurer2024.bonusAvailable(mob,use)))) return false;
             final java.util.function.BooleanSupplier authorized=()->Crownfall5eInitiative.invokeSpell(mob,
-                ()->knight?Crownfall5eEldritchKnight2024.invoke(mob,invoke)
-                    :trickster?Crownfall5eArcaneTrickster2024.invoke(mob,invoke)
-                    :psionic?Crownfall5eAberrant2024.cast(mob,spell,invoke):invoke.getAsBoolean());
+                ()->Crownfall5eSpellThief.invoke(mob,spell,psionic?spell.level:slotLevel,castingAbility,
+                    ()->knight?Crownfall5eEldritchKnight2024.invoke(mob,invoke)
+                        :trickster?Crownfall5eArcaneTrickster2024.invoke(mob,invoke)
+                        :psionic?Crownfall5eAberrant2024.cast(mob,spell,invoke):invoke.getAsBoolean()));
             result=usesSlot
                 ? Crownfall5eSpellSlots.castWithSlot(mob,spellClass,r.level,slotLevel,authorized)
                 : ((freeSignature?Crownfall5eWizardCapstones.castSignature(mob,spell.id,authorized):authorized.getAsBoolean())

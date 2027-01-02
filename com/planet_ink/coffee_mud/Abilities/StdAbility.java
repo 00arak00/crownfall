@@ -1966,6 +1966,8 @@ public class StdAbility implements Ability
 	@Override
 	public boolean invoke(final MOB mob, final List<String> commands, final Physical target, final boolean auto, final int asLevel)
 	{
+		if(mob!=null && com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting.isSpellAbility(this)
+		&& !com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellThief.allowNativeCasting(mob,this)) return false;
 		//expertiseCache=null; // this was insane!
 		if((mob!=null)&&(getXMAXRANGELevel(mob)>0)) // wut? this must be preventing an npe in some edge case...
 			setInvoker(mob);

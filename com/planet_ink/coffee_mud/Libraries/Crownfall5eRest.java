@@ -454,6 +454,7 @@ public final class Crownfall5eRest
             Crownfall5eMobMastery2024.onLongRest(mob);
             Crownfall5eMonkFeatures.clearTemporaryEffects(mob);
             Crownfall5eSpellSlots.restoreLongRest(mob);
+            Crownfall5eSpellThief.onLongRest(mob);
             if(r.characterClass==Crownfall5eCombat.CoreClass.WIZARD)
             {
                 Crownfall5eWizard2024.onLongRest(mob,r.level);

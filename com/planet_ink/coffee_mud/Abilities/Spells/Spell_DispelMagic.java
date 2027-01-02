@@ -95,6 +95,7 @@ public class Spell_DispelMagic extends Spell
 		if(!room.okMessage(mob,message)) return false;
 		room.send(mob,message);
 		if(mob.location()!=room || CMLib.map().roomLocation(target)!=room) return false;
+		if(target instanceof MOB && com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellThief.negates(mob,(MOB)target)) return true;
 		final List<Ability> active=Collections.list(target.effects());
 		int ended=0;
 		for(final Ability effect:active)

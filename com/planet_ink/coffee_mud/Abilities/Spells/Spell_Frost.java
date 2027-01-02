@@ -88,6 +88,7 @@ public class Spell_Frost extends Crownfall5eCombatSpell
 		return Crownfall5eSpellcasting.withResolvedCombat(this,()->{
 			final List<MOB> targets=namedTargets(caster,args,12,-1);
 			if(targets.size()!=1 || !resolvedCasting(caster,args,targets,targets)) return false;
+			if(com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellThief.negates(caster,targets.get(0))) return true;
 			final MOB target=targets.get(0);
 			if(present(caster,target,caster.location()))
 			{

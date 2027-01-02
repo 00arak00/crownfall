@@ -16,7 +16,8 @@ public final class Crownfall5eDivineSmite
     {
         if(mob==null) return false;
         final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
-        return r.characterClass==Crownfall5eCombat.CoreClass.PALADIN && r.level>=2;
+        return (r.characterClass==Crownfall5eCombat.CoreClass.PALADIN && r.level>=2)
+            || Crownfall5eSpellThief.prepared(mob,Crownfall5eSpellCatalog.find(Crownfall5ePaladin2024.SMITE_SPELL));
     }
 
     public static int diceCount(final int slotLevel)
@@ -43,11 +44,14 @@ public final class Crownfall5eDivineSmite
 
     public static String ready(final MOB mob, final int slotLevel)
     {
-        if(!eligible(mob)) return "Divine Smite requires a Paladin of level 2 or higher.";
+        if(!eligible(mob)) return "Divine Smite requires a Paladin of level 2 or an Arcane Trickster who stole the spell.";
+        if(!Crownfall5eSpellThief.allowCasting(mob,Crownfall5ePaladin2024.SMITE_SPELL)) return null;
         final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
-        final java.util.List<Crownfall5eSpellSlots.Slot> slots=Crownfall5eSpellSlots.load(mob,"PALADIN",r.level);
+        final String cls=Crownfall5eThirdCaster.spellClass(mob,r);
+        final java.util.List<Crownfall5eSpellSlots.Slot> slots=Crownfall5eSpellSlots.load(mob,cls,r.level);
         if(slotLevel==0)
         {
+            if(Crownfall5eArcaneTrickster2024.CLASS.equals(cls)) return "Choose a spell slot for the stolen Divine Smite.";
             if(Crownfall5eResourceLedger2024.current(mob,Crownfall5ePaladin2024.CLASS,Crownfall5ePaladin2024.SMITE,r.level)<1)
                 return "Your free Divine Smite returns after a long rest.";
         }
@@ -89,11 +93,16 @@ public final class Crownfall5eDivineSmite
             if(t==null) return 0;
             try { slotLevel=Integer.parseInt(t.getTattooName().substring(READY.length())); }
             catch(final NumberFormatException e) { cancel(mob); return 0; }
+            if(!Crownfall5eSpellThief.allowCasting(mob,Crownfall5ePaladin2024.SMITE_SPELL))
+            {
+                cancel(mob);
+                return 0;
+            }
             final Crownfall5eCharacterData.Record r=Crownfall5eCharacterData.load(mob);
             try(final Crownfall5eInitiative.Use use=Crownfall5eInitiative.reserve(mob,Crownfall5eInitiative.Cost.BONUS,true))
             {
                 if(!Crownfall5eClassSpell.bonusAvailable(mob,use)) return 0;
-                result=Crownfall5eClassSpell.resolve(mob,Crownfall5ePaladin2024.CLASS,r.level,slotLevel,Crownfall5ePaladin2024.SMITE,()->true);
+                result=Crownfall5eClassSpell.resolve(mob,Crownfall5eThirdCaster.spellClass(mob,r),r.level,slotLevel,Crownfall5ePaladin2024.SMITE,()->true);
                 if(Crownfall5eClassSpell.occurred(result))
                 {
                     Crownfall5eClassSpell.spendBonus(mob,use);
@@ -104,7 +113,8 @@ public final class Crownfall5eDivineSmite
         }
         if(result==CastResult.TURN_LIMIT)
             mob.tell("Divine Smite remains readied. Only one spell can expend a slot per turn.");
-        if(result!=CastResult.CAST) return 0;
+        if(result!=CastResult.CAST || Crownfall5eSpellThief.negates(mob,target,
+            Crownfall5eSpellCatalog.find(Crownfall5ePaladin2024.SMITE_SPELL),slotLevel)) return 0;
         final boolean bonusTarget=(target!=null)
             &&(CMLib.flags().isUndead(target)||isFiend(target));
         final int baseDice=diceCount(Math.max(1,slotLevel),bonusTarget);

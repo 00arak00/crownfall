@@ -79,6 +79,7 @@ public abstract class Crownfall5ePsionicSpell extends Crownfall5eCombatSpell
         if(!room.okMessage(caster,message) || !super.invoke(caster,args,null,false,0) || !proficiencyCheck(caster,0,false))
             return false;
         room.send(caster,message);
+        if(com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellThief.negates(caster,peer)) return true;
         peer.tell("Sending from "+caster.name()+": "+String.join(" ",args.subList(1,args.size())));
         caster.tell("Your Sending reaches "+peer.name()+".");
         return true;

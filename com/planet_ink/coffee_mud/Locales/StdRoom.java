@@ -911,9 +911,13 @@ public class StdRoom implements Room
 					return false;
 			}
 		}
-		return msg.sourceMinor()!=CMMsg.TYP_CAST_SPELL || msg.sourceMajor(CMMsg.MASK_ALWAYS)
-			|| msg.targetMinor()==CMMsg.TYP_DAMAGE || !(msg.tool() instanceof Ability) || !isInhabitant(msg.source())
-			|| com.planet_ink.coffee_mud.Libraries.Crownfall5eAbjurer2024.allowCastMessage(msg.source(),(Ability)msg.tool());
+		if(msg.sourceMinor()!=CMMsg.TYP_CAST_SPELL || msg.targetMinor()==CMMsg.TYP_DAMAGE
+		|| !(msg.tool() instanceof Ability) || !isInhabitant(msg.source())) return true;
+		final Ability spell=(Ability)msg.tool();
+		if(!msg.sourceMajor(CMMsg.MASK_ALWAYS)
+		&& !com.planet_ink.coffee_mud.Libraries.Crownfall5eAbjurer2024.allowCastMessage(msg.source(),spell)) return false;
+		return !com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellcasting.isSpellAbility(spell)
+			|| com.planet_ink.coffee_mud.Libraries.Crownfall5eSpellThief.allowCastMessage(msg,spell);
 	}
 
 	@Override
